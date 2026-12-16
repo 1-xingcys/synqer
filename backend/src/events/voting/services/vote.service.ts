@@ -236,22 +236,31 @@ export class VoteService {
   async commitStagedVotes(eventId: string, userId: string) {
     const allSlotIds = await this.validateEventAndGetAllSlotIds(eventId);
     await this.validateParticipantAndGetVoteStatus(eventId, userId);
-    const stagedVote = await this.voteRepository.findUserStagedVote(
+
+    const result = await this.voteRepository.runInStagedVoteLock(
       eventId,
       userId,
-    );
+      async (tx) => {
+        const stagedVote = await this.voteRepository.findUserStagedVote(
+          eventId,
+          userId,
+          tx,
+        );
 
-    if (!stagedVote) {
-      throw new BadRequestException('尚無暫存投票可提交');
-    }
+        if (!stagedVote) {
+          throw new BadRequestException('尚無暫存投票可提交');
+        }
 
-    const stagedSlotIds = [...new Set(stagedVote.slotIds)];
-    this.validateSlotIdsBelongToEvent(allSlotIds, stagedSlotIds);
+        const stagedSlotIds = [...new Set(stagedVote.slotIds)];
+        this.validateSlotIdsBelongToEvent(allSlotIds, stagedSlotIds);
 
-    const result = await this.voteRepository.commitStagedVotesInTransaction(
-      eventId,
-      userId,
-      stagedSlotIds,
+        return this.voteRepository.commitStagedVotes(
+          eventId,
+          userId,
+          stagedSlotIds,
+          tx,
+        );
+      },
     );
 
     return {

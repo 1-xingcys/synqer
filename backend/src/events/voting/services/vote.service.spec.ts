@@ -27,7 +27,7 @@ describe('VoteService', () => {
     findUserStagedVote: jest.fn(),
     upsertStagedVote: jest.fn(),
     deleteStagedVote: jest.fn(),
-    commitStagedVotesInTransaction: jest.fn(),
+    commitStagedVotes: jest.fn(),
     runInStagedVoteLock: jest.fn(
       async (
         _eventId: string,
@@ -142,7 +142,10 @@ describe('VoteService', () => {
         votingDeadline: null,
         isDeleted: false,
       });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1', 'slot-2']);
+      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
+        'slot-1',
+        'slot-2',
+      ]);
       mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
         availableSlotIds: ['slot-1'],
       });
@@ -301,7 +304,10 @@ describe('VoteService', () => {
         votingDeadline: null,
         isDeleted: false,
       });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1', 'slot-2']);
+      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
+        'slot-1',
+        'slot-2',
+      ]);
       mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
         availableSlotIds: [],
       });
@@ -326,7 +332,10 @@ describe('VoteService', () => {
         votingDeadline: null,
         isDeleted: false,
       });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1', 'slot-2']);
+      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
+        'slot-1',
+        'slot-2',
+      ]);
       mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
         availableSlotIds: ['slot-1', 'slot-2'],
       });
@@ -778,6 +787,159 @@ describe('VoteService', () => {
     });
   });
 
+  describe('commitStagedVotes racing updateStagedVotes', () => {
+    const eventId = 'event-123';
+    const userId = 'user-123';
+    const allSlotIds = ['slot-1', 'slot-2', 'slot-3', 'slot-4'];
+
+    let db: {
+      draft: { slotIds: string[]; baselineSlotIds: string[] } | null;
+      committed: string[];
+      hasVoted: boolean;
+    };
+    let lockHeld: boolean;
+    let onBlockedOnLock: () => void;
+    let gateCommitRead: Promise<void>;
+    let releaseCommitRead: () => void;
+    let onCommitReadReached: () => void;
+
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    beforeEach(() => {
+      lockHeld = false;
+      onBlockedOnLock = () => undefined;
+      gateCommitRead = new Promise((resolve) => (releaseCommitRead = resolve));
+      let lockChain: Promise<unknown> = Promise.resolve();
+      let stagedReads = 0;
+
+      mockVoteRepository.findEventVotingInfo.mockImplementation(async () => {
+        await tick();
+        return { votingDeadline: null, isDeleted: false };
+      });
+      mockTimeSlotRepository.findIdsByEventId.mockImplementation(async () => {
+        await tick();
+        return allSlotIds;
+      });
+      mockVoteRepository.findParticipantVoteStatus.mockImplementation(
+        async () => {
+          await tick();
+          return { hasVoted: db.hasVoted };
+        },
+      );
+      mockVoteRepository.findUserCommittedSlotIds.mockImplementation(
+        async () => {
+          await tick();
+          return [...db.committed];
+        },
+      );
+      // The first draft read is the commit's: hold it there so the PATCH
+      // lands inside the window the race needs.
+      mockVoteRepository.findUserStagedVote.mockImplementation(async () => {
+        await tick();
+        const snapshot = db.draft
+          ? { ...db.draft, updatedAt: new Date() }
+          : null;
+        if (stagedReads++ === 0) {
+          onCommitReadReached();
+          await gateCommitRead;
+        }
+        return snapshot;
+      });
+      mockVoteRepository.upsertStagedVote.mockImplementation(
+        async (
+          _eventId: string,
+          _userId: string,
+          slotIds: string[],
+          baselineSlotIds: string[],
+        ) => {
+          await tick();
+          db.draft = { slotIds, baselineSlotIds };
+          return {};
+        },
+      );
+      mockVoteRepository.deleteStagedVote.mockImplementation(async () => {
+        await tick();
+        db.draft = null;
+        return { count: 1 };
+      });
+      mockVoteRepository.commitStagedVotes.mockImplementation(
+        async (_eventId: string, _userId: string, slotIds: string[]) => {
+          await tick();
+          db.committed = slotIds;
+          db.hasVoted = true;
+          db.draft = null;
+          return { availableSlotIds: slotIds };
+        },
+      );
+      mockVoteRepository.runInStagedVoteLock.mockImplementation(
+        async (
+          _eventId: string,
+          _userId: string,
+          fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
+        ) => {
+          if (lockHeld) onBlockedOnLock();
+          const run = lockChain.then(async () => {
+            lockHeld = true;
+            try {
+              return await fn(mockTransactionClient);
+            } finally {
+              lockHeld = false;
+            }
+          });
+          lockChain = run.catch(() => undefined);
+          return run;
+        },
+      );
+    });
+
+    /**
+     * Start the commit, hold it right after it reads the draft, fire a PATCH,
+     * and let the commit go only once the PATCH has either finished or is
+     * waiting on the lock. Both outcomes are reached without timing guesses.
+     */
+    const raceCommitAgainstPatch = async (patch: {
+      addSlotIds: string[];
+      removeSlotIds: string[];
+    }) => {
+      const commitReadReached = new Promise<void>(
+        (resolve) => (onCommitReadReached = resolve),
+      );
+      const commit = service.commitStagedVotes(eventId, userId);
+      await commitReadReached;
+
+      const patchBlocked = new Promise<void>(
+        (resolve) => (onBlockedOnLock = resolve),
+      );
+      const update = service.updateStagedVotes(eventId, userId, {
+        ...patch,
+        voteMode: VoteMode.AVAILABLE,
+      });
+      await Promise.race([update, patchBlocked]);
+
+      releaseCommitRead();
+      await Promise.all([commit, update]);
+    };
+
+    it('keeps a PATCH that lands while the commit is in flight', async () => {
+      db = {
+        draft: { slotIds: ['slot-1', 'slot-2'], baselineSlotIds: ['slot-1'] },
+        committed: ['slot-1'],
+        hasVoted: true,
+      };
+
+      await raceCommitAgainstPatch({
+        addSlotIds: ['slot-3'],
+        removeSlotIds: [],
+      });
+
+      expect(db.committed).toEqual(['slot-1', 'slot-2']);
+      expect(db.draft).toEqual({
+        slotIds: ['slot-1', 'slot-2', 'slot-3'],
+        baselineSlotIds: ['slot-1', 'slot-2'],
+      });
+    });
+  });
+
   describe('commitStagedVotes', () => {
     const eventId = 'event-123';
     const userId = 'user-123';
@@ -796,16 +958,22 @@ describe('VoteService', () => {
         baselineSlotIds: ['slot-1'],
         updatedAt: new Date(),
       });
-      mockVoteRepository.commitStagedVotesInTransaction.mockResolvedValue({
+      mockVoteRepository.commitStagedVotes.mockResolvedValue({
         availableSlotIds: ['slot-1'],
       });
 
       const result = await service.commitStagedVotes(eventId, userId);
 
-      expect(voteRepository.commitStagedVotesInTransaction).toHaveBeenCalledWith(
+      expect(voteRepository.findUserStagedVote).toHaveBeenCalledWith(
+        eventId,
+        userId,
+        mockTransactionClient,
+      );
+      expect(voteRepository.commitStagedVotes).toHaveBeenCalledWith(
         eventId,
         userId,
         ['slot-1'],
+        mockTransactionClient,
       );
       expect(result).toEqual({ success: true, committedSlots: 1 });
     });

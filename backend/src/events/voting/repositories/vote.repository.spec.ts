@@ -88,9 +88,14 @@ describe('VoteRepository', () => {
         mockStatus,
       );
 
-      const result = await repository.findParticipantVoteStatus(eventId, userId);
+      const result = await repository.findParticipantVoteStatus(
+        eventId,
+        userId,
+      );
 
-      expect(prismaService.eventExpectedParticipant.findFirst).toHaveBeenCalledWith({
+      expect(
+        prismaService.eventExpectedParticipant.findFirst,
+      ).toHaveBeenCalledWith({
         where: {
           eventId,
           userId,
@@ -140,7 +145,10 @@ describe('VoteRepository', () => {
         mockStagedVote,
       );
 
-      const result = await repository.findUserStagedVote('event-123', 'user-123');
+      const result = await repository.findUserStagedVote(
+        'event-123',
+        'user-123',
+      );
 
       expect(prismaService.eventStagedVote.findUnique).toHaveBeenCalledWith({
         where: {
@@ -311,7 +319,9 @@ describe('VoteRepository', () => {
         true,
       );
 
-      expect(prismaService.eventExpectedParticipant.updateMany).toHaveBeenCalledWith({
+      expect(
+        prismaService.eventExpectedParticipant.updateMany,
+      ).toHaveBeenCalledWith({
         where: {
           eventId,
           userId,
@@ -339,7 +349,9 @@ describe('VoteRepository', () => {
         mockTransactionClient as any,
       );
 
-      expect(mockTransactionClient.eventExpectedParticipant.updateMany).toHaveBeenCalled();
+      expect(
+        mockTransactionClient.eventExpectedParticipant.updateMany,
+      ).toHaveBeenCalled();
       expect(result).toEqual({ count: 1 });
     });
   });
@@ -428,7 +440,11 @@ describe('VoteRepository', () => {
         return callback(mockPrisma);
       });
 
-      await repository.submitVoteInTransaction(eventId, userId, availableSlotIds);
+      await repository.submitVoteInTransaction(
+        eventId,
+        userId,
+        availableSlotIds,
+      );
 
       expect(callOrder).toEqual(['delete', 'create', 'update']);
     });
@@ -577,43 +593,42 @@ describe('VoteRepository', () => {
     });
   });
 
-  describe('commitStagedVotesInTransaction', () => {
-    it('should replace committed votes, mark hasVoted, and clear staged in transaction', async () => {
+  describe('commitStagedVotes', () => {
+    it('should replace committed votes, mark hasVoted, and clear staged on the given transaction', async () => {
       const callOrder: string[] = [];
-      mockPrismaService.$transaction.mockImplementation(async (callback) => {
-        const mockPrisma = {
-          eventVote: {
-            deleteMany: jest.fn().mockImplementation(() => {
-              callOrder.push('delete-votes');
-              return Promise.resolve({ count: 1 });
-            }),
-            createMany: jest.fn().mockImplementation(() => {
-              callOrder.push('create-votes');
-              return Promise.resolve({ count: 2 });
-            }),
-          },
-          eventExpectedParticipant: {
-            updateMany: jest.fn().mockImplementation(() => {
-              callOrder.push('update-status');
-              return Promise.resolve({ count: 1 });
-            }),
-          },
-          eventStagedVote: {
-            deleteMany: jest.fn().mockImplementation(() => {
-              callOrder.push('delete-staged');
-              return Promise.resolve({ count: 1 });
-            }),
-          },
-        };
-        return callback(mockPrisma as any);
-      });
+      const mockTx = {
+        eventVote: {
+          deleteMany: jest.fn().mockImplementation(() => {
+            callOrder.push('delete-votes');
+            return Promise.resolve({ count: 1 });
+          }),
+          createMany: jest.fn().mockImplementation(() => {
+            callOrder.push('create-votes');
+            return Promise.resolve({ count: 2 });
+          }),
+        },
+        eventExpectedParticipant: {
+          updateMany: jest.fn().mockImplementation(() => {
+            callOrder.push('update-status');
+            return Promise.resolve({ count: 1 });
+          }),
+        },
+        eventStagedVote: {
+          deleteMany: jest.fn().mockImplementation(() => {
+            callOrder.push('delete-staged');
+            return Promise.resolve({ count: 1 });
+          }),
+        },
+      };
 
-      const result = await repository.commitStagedVotesInTransaction(
+      const result = await repository.commitStagedVotes(
         'event-123',
         'user-123',
         ['slot-1', 'slot-2'],
+        mockTx as any,
       );
 
+      expect(prismaService.$transaction).not.toHaveBeenCalled();
       expect(callOrder).toEqual([
         'delete-votes',
         'create-votes',
