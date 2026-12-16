@@ -1,4 +1,4 @@
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Request } from 'express';
 
 export const SESSION_COOKIE_NAME = 'synqer.sid';
 
@@ -14,4 +14,25 @@ export function sessionCookieOptions(isProduction: boolean): CookieOptions {
     sameSite: 'lax',
     domain: isProduction ? '.synqer.club' : undefined,
   };
+}
+
+/**
+ * Logs the user in on a fresh session id, so an id planted before login
+ * (session fixation) never becomes authenticated.
+ */
+export async function establishSession(
+  req: Request,
+  userId: string,
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    req.session.regenerate((err?: Error) => (err ? reject(err) : resolve()));
+  });
+
+  req.session.userId = userId;
+
+  // Persist before the response goes out, so the redirect or JSON reply
+  // never races ahead of the store write.
+  await new Promise<void>((resolve, reject) => {
+    req.session.save((err?: Error) => (err ? reject(err) : resolve()));
+  });
 }
