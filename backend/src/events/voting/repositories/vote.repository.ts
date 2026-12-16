@@ -26,8 +26,13 @@ export class VoteRepository {
   /**
    * Find a user's hasVoted status for an event
    */
-  async findParticipantVoteStatus(eventId: string, userId: string) {
-    return this.prisma.eventExpectedParticipant.findFirst({
+  async findParticipantVoteStatus(
+    eventId: string,
+    userId: string,
+    prismaClient?: Prisma.TransactionClient,
+  ) {
+    const client = prismaClient || this.prisma;
+    return client.eventExpectedParticipant.findFirst({
       where: {
         eventId,
         userId,

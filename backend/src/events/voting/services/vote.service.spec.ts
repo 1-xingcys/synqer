@@ -938,6 +938,25 @@ describe('VoteService', () => {
         baselineSlotIds: ['slot-1', 'slot-2'],
       });
     });
+
+    it('bases a first-time voter PATCH on the votes the racing commit wrote', async () => {
+      db = {
+        draft: { slotIds: ['slot-1', 'slot-2'], baselineSlotIds: [] },
+        committed: [],
+        hasVoted: false,
+      };
+
+      await raceCommitAgainstPatch({
+        addSlotIds: ['slot-3'],
+        removeSlotIds: [],
+      });
+
+      expect(db.committed).toEqual(['slot-1', 'slot-2']);
+      expect(db.draft).toEqual({
+        slotIds: ['slot-1', 'slot-2', 'slot-3'],
+        baselineSlotIds: ['slot-1', 'slot-2'],
+      });
+    });
   });
 
   describe('commitStagedVotes', () => {

@@ -124,8 +124,7 @@ export class VoteService {
     } = updateStagedVoteDto;
 
     const allSlotIds = await this.validateEventAndGetAllSlotIds(eventId);
-    const participantVoteStatus =
-      await this.validateParticipantAndGetVoteStatus(eventId, userId);
+    await this.validateParticipantAndGetVoteStatus(eventId, userId);
 
     if (addSlotIds.length === 0 && removeSlotIds.length === 0) {
       const existingStagedVote = await this.voteRepository.findUserStagedVote(
@@ -171,6 +170,12 @@ export class VoteService {
             existingStagedVote.baselineSlotIds,
           );
         } else {
+          const participantVoteStatus =
+            await this.voteRepository.findParticipantVoteStatus(
+              eventId,
+              userId,
+              tx,
+            );
           const hasVoted = Boolean(participantVoteStatus?.hasVoted);
 
           if (hasVoted) {
