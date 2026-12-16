@@ -26,8 +26,13 @@ export class VoteRepository {
   /**
    * Find a user's hasVoted status for an event
    */
-  async findParticipantVoteStatus(eventId: string, userId: string) {
-    return this.prisma.eventExpectedParticipant.findFirst({
+  async findParticipantVoteStatus(
+    eventId: string,
+    userId: string,
+    prismaClient?: Prisma.TransactionClient,
+  ) {
+    const client = prismaClient || this.prisma;
+    return client.eventExpectedParticipant.findFirst({
       where: {
         eventId,
         userId,
@@ -312,26 +317,24 @@ export class VoteRepository {
   }
 
   /**
-   * Commit a staged draft into committed votes and clear the draft
+   * Commit a staged draft into committed votes and clear the draft. Runs on
+   * the caller's transaction, which must hold the staged-vote lock.
    */
-  async commitStagedVotesInTransaction(
+  async commitStagedVotes(
     eventId: string,
     userId: string,
     availableSlotIds: string[],
+    tx: Prisma.TransactionClient,
   ) {
-    return this.prisma.$transaction(
-      async (prisma: Prisma.TransactionClient) => {
-        await this.deleteUserVotes(eventId, userId, prisma);
+    await this.deleteUserVotes(eventId, userId, tx);
 
-        if (availableSlotIds.length > 0) {
-          await this.createVotes(eventId, userId, availableSlotIds, prisma);
-        }
+    if (availableSlotIds.length > 0) {
+      await this.createVotes(eventId, userId, availableSlotIds, tx);
+    }
 
-        await this.updateParticipantVoteStatus(eventId, userId, true, prisma);
-        await this.deleteStagedVote(eventId, userId, prisma);
+    await this.updateParticipantVoteStatus(eventId, userId, true, tx);
+    await this.deleteStagedVote(eventId, userId, tx);
 
-        return { availableSlotIds };
-      },
-    );
+    return { availableSlotIds };
   }
 }
