@@ -5,7 +5,6 @@ import {
   Query,
   Body,
   Redirect,
-  Session,
   Req,
   Res,
   HttpStatus,
@@ -17,7 +16,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import type { SessionData } from 'express-session';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { SessionAuthGuard } from './guards';
@@ -28,6 +26,11 @@ import {
   LogoutResponseDto,
 } from './dto/auth.dto';
 import { EnvVars } from '../config/env.validation';
+import {
+  SESSION_COOKIE_NAME,
+  establishSession,
+  sessionCookieOptions,
+} from './session-cookie';
 
 @Controller('auth')
 export class AuthController {
@@ -51,7 +54,6 @@ export class AuthController {
   async googleCallback(
     @Query('code') code: string,
     @Query('state') state: string,
-    @Session() session: SessionData,
     @Req() req: Request,
   ) {
     try {
@@ -60,16 +62,7 @@ export class AuthController {
         state,
       );
 
-      // Store user ID in session
-      session.userId = user.id.toString();
-
-      // 等待 session 保存完成，確保 cookie 正確發送
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err: Error | null) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await establishSession(req, user.id.toString());
 
       // Redirect to frontend
       const webOrigin = this.config.get('WEB_ORIGIN', { infer: true });
@@ -98,7 +91,6 @@ export class AuthController {
   async lineCallback(
     @Query('code') code: string,
     @Query('state') state: string,
-    @Session() session: SessionData,
     @Req() req: Request,
   ) {
     try {
@@ -107,16 +99,7 @@ export class AuthController {
         state,
       );
 
-      // Store user ID in session
-      session.userId = user.id.toString();
-
-      // 等待 session 保存完成，確保 cookie 正確發送
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err: Error | null) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await establishSession(req, user.id.toString());
 
       // Redirect to frontend
       const webOrigin = this.config.get('WEB_ORIGIN', { infer: true });
@@ -131,12 +114,11 @@ export class AuthController {
     }
   }
 
-  // LIFF Login - 使用 LIFF Access Token 登入
+  // LIFF login with a LIFF access token
   @Post('liff/login')
   @HttpCode(HttpStatus.OK)
   async liffLogin(
     @Body() body: LiffLoginDto,
-    @Session() session: SessionData,
     @Req() req: Request,
   ): Promise<AuthUserResponseDto> {
     const { accessToken } = body;
@@ -148,16 +130,7 @@ export class AuthController {
     try {
       const { user } = await this.authService.handleLiffLogin(accessToken);
 
-      // Store user ID in session
-      session.userId = user.id.toString();
-
-      // 等待 session 保存完成，確保 cookie 正確發送
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err: Error | null) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await establishSession(req, user.id.toString());
 
       // Fetch user with identities to get providers
       const userWithIdentities = await this.usersService.findUserById(user.id);
@@ -227,12 +200,7 @@ export class AuthController {
     // Clear the session cookie with the same domain as it was set
     const isProduction =
       this.config.get('NODE_ENV', { infer: true }) === 'production';
-    res.clearCookie('synqer.sid', {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.synqer.club' : undefined,
-    });
+    res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions(isProduction));
 
     // Return response body (NestJS will serialize and send it)
     return { message: 'Logged out successfully' };
