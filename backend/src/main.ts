@@ -7,6 +7,10 @@ import session from 'express-session';
 import { EnvVars } from './config/env.validation';
 import { PrismaService } from './prisma/prisma.service';
 import { createSessionStore } from './auth/session-store';
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from './auth/session-cookie';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -51,23 +55,13 @@ async function bootstrap() {
   app.use(
     session({
       store: createSessionStore(prisma),
-      name: 'synqer.sid',
+      name: SESSION_COOKIE_NAME,
       secret: config.get('SESSION_SECRET', { infer: true }),
       resave: false,
       saveUninitialized: false,
       cookie: {
-        httpOnly: true,
-        secure: isProduction,
+        ...sessionCookieOptions(isProduction),
         maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-        // Locally the frontend and backend share one origin through nginx, so
-        // lax is enough. In production they are synqer.club and
-        // api.synqer.club, which makes every API call cross-site: only 'none'
-        // gets the cookie attached, and browsers require secure: true with it.
-        sameSite: isProduction ? 'none' : 'lax',
-        // Sharing the cookie across subdomains (synqer.club, api.synqer.club).
-        // Left unset locally, where the tunnel subdomain has nothing to do
-        // with this domain and the cookie would simply be discarded.
-        domain: isProduction ? '.synqer.club' : undefined,
       },
     }),
   );

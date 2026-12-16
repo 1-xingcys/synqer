@@ -28,6 +28,7 @@ import {
   LogoutResponseDto,
 } from './dto/auth.dto';
 import { EnvVars } from '../config/env.validation';
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from './session-cookie';
 
 @Controller('auth')
 export class AuthController {
@@ -227,12 +228,7 @@ export class AuthController {
     // Clear the session cookie with the same domain as it was set
     const isProduction =
       this.config.get('NODE_ENV', { infer: true }) === 'production';
-    res.clearCookie('synqer.sid', {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.synqer.club' : undefined,
-    });
+    res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions(isProduction));
 
     // Return response body (NestJS will serialize and send it)
     return { message: 'Logged out successfully' };
