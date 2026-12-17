@@ -8,7 +8,12 @@ import nestjsTyped from '@darraghor/eslint-plugin-nestjs-typed';
 export default tseslint.config(
   {
     // Ignore the ESLint config itself and test files
-    ignores: ['eslint.config.mjs', '**/*.spec.ts', '**/*.e2e-spec.ts'],
+    ignores: [
+      'eslint.config.mjs',
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/*.int-spec.ts',
+    ],
   },
   // Base recommended ESLint rules
   eslint.configs.recommended,
