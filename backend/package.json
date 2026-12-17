@@ -22,6 +22,7 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:int": "jest --config ./test/integration/jest-int.json --runInBand",
     "reset-rich-menu": "ts-node scripts/reset-rich-menu.ts",
     "openapi:generate": "npm run build && node scripts/generate-openapi.js"
   },

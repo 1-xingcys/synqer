@@ -7,6 +7,7 @@
 #   npm run db:pull    replace its contents with a dump of production
 #
 # DATABASE_URL in backend/.env must match the credentials and port below.
+# `npm run test:int` creates its own synqer_test database in the same server.
 
 services:
   postgres:

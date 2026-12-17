@@ -102,6 +102,23 @@ Then open your tunnel URL. Opening `localhost:3000` directly will look like it
 works and then fail on the first API call, because CORS and the session cookie
 are both bound to the tunnel host.
 
+## Tests
+
+```bash
+npm --prefix backend test
+npm --prefix backend run test:int
+```
+
+`test` runs the unit tests and needs nothing else. `test:int` runs the
+`*.int-spec.ts` files, which sit next to the code they cover like the unit
+specs, against a real Postgres, for behaviour that mocks cannot show, such as
+the advisory locks that serialize a voter's staged-vote requests. Their shared
+setup, helpers and data factories live in `backend/test/integration`. They use the docker-compose Postgres, so run
+`npm --prefix backend run db:up` first; the first run creates a separate
+`synqer_test` database and applies the migrations, and `synqer_dev` is never
+touched. Set `TEST_DATABASE_URL` to use another server; the database name has
+to end in `_test`, since every test empties all of its tables.
+
 ## The API contract
 
 The API types are generated, not hand-written. Nest emits
