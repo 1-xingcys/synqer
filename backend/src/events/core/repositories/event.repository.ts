@@ -217,11 +217,6 @@ export class EventRepository {
             hasVoted: true,
           },
         },
-        votes: {
-          select: {
-            userId: true,
-          },
-        },
         confirmedTimeSlots: {
           include: {
             slot: {
@@ -266,11 +261,6 @@ export class EventRepository {
             id: true,
             userId: true,
             hasVoted: true,
-          },
-        },
-        votes: {
-          select: {
-            userId: true,
           },
         },
         owner: {

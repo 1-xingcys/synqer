@@ -194,6 +194,15 @@ describe('EventRepository', () => {
       });
       expect(result).toEqual(mockEvents);
     });
+
+    it('should not load per-slot votes for the list view', async () => {
+      mockPrismaService.event.findMany.mockResolvedValue([]);
+
+      await repository.findByOwnerId('user-123');
+
+      const [args] = mockPrismaService.event.findMany.mock.calls[0];
+      expect(args.include).not.toHaveProperty('votes');
+    });
   });
 
   describe('createRecurringWithSlotsAndParticipants', () => {
@@ -283,6 +292,15 @@ describe('EventRepository', () => {
         orderBy: { createdAt: 'desc' },
       });
       expect(result).toEqual(mockEvents);
+    });
+
+    it('should not load per-slot votes for the list view', async () => {
+      mockPrismaService.event.findMany.mockResolvedValue([]);
+
+      await repository.findByParticipantUserId('user-123');
+
+      const [args] = mockPrismaService.event.findMany.mock.calls[0];
+      expect(args.include).not.toHaveProperty('votes');
     });
   });
 
