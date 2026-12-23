@@ -579,86 +579,6 @@
         ]
       }
     },
-    "/events/{eventId}/voting": {
-      "post": {
-        "operationId": "VotingController_vote",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoteEventDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoteEventResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "POST /events/:eventId/voting\n儲存使用者的有空時段投票",
-        "tags": [
-          "Voting"
-        ]
-      },
-      "patch": {
-        "operationId": "VotingController_updateVotes",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateVoteDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateVoteResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "PATCH /events/:eventId/voting\n更新投票（新增/移除特定 slots）",
-        "tags": [
-          "Voting"
-        ]
-      }
-    },
     "/events/{eventId}/voting/staged": {
       "patch": {
         "operationId": "VotingController_updateStagedVotes",
@@ -694,7 +614,7 @@
             }
           }
         },
-        "summary": "PATCH /events/:eventId/voting/staged\n更新 staged vote 草稿（新增/移除特定 slots）",
+        "summary": "PATCH /events/:eventId/voting/staged\nUpdate the staged draft by adding and removing slots",
         "tags": [
           "Voting"
         ]
@@ -725,7 +645,7 @@
             }
           }
         },
-        "summary": "POST /events/:eventId/voting/commit\n提交 staged vote 草稿為 committed votes",
+        "summary": "POST /events/:eventId/voting/commit\nCommit the staged draft into committed votes",
         "tags": [
           "Voting"
         ]
@@ -2488,86 +2408,6 @@
         "required": [
           "eventId",
           "unvotedParticipants"
-        ]
-      },
-      "VoteEventDto": {
-        "type": "object",
-        "properties": {
-          "selectedSlotIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "voteMode": {
-            "type": "string",
-            "enum": [
-              "available",
-              "unavailable"
-            ]
-          }
-        },
-        "required": [
-          "selectedSlotIds"
-        ]
-      },
-      "VoteEventResponseDto": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "votedSlots": {
-            "type": "number"
-          },
-          "voteMode": {
-            "type": "string",
-            "enum": [
-              "available",
-              "unavailable"
-            ]
-          }
-        },
-        "required": [
-          "success",
-          "votedSlots",
-          "voteMode"
-        ]
-      },
-      "UpdateVoteDto": {
-        "type": "object",
-        "properties": {
-          "addSlotIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "removeSlotIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "UpdateVoteResponseDto": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "added": {
-            "type": "number"
-          },
-          "removed": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "success",
-          "added",
-          "removed"
         ]
       },
       "UpdateStagedVoteDto": {

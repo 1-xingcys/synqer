@@ -4,12 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { VoteRepository } from '../repositories/vote.repository';
-import {
-  VoteEventDto,
-  VoteMode,
-  UpdateVoteDto,
-  UpdateStagedVoteDto,
-} from '../dto/vote-event.dto';
+import { VoteMode, UpdateStagedVoteDto } from '../dto/vote-event.dto';
 import { TimeSlotRepository } from '../../shared/repositories/time-slot.repository';
 import { zonedWallClockToInstant } from '../../../common/time';
 
@@ -22,92 +17,6 @@ export class VoteService {
     private voteRepository: VoteRepository,
     private timeSlotRepository: TimeSlotRepository,
   ) {}
-
-  /**
-   * Save a user's vote.
-   *
-   * Two modes: in available mode they pick the times they can make and
-   * everything unpicked counts as a no; in unavailable mode they pick the
-   * times they cannot make and everything unpicked counts as a yes.
-   */
-  async vote(
-    eventId: string,
-    userId: string,
-    voteDto: VoteEventDto,
-    now: Date = new Date(),
-  ) {
-    const { selectedSlotIds, voteMode = VoteMode.AVAILABLE } = voteDto;
-    const allSlotIds = await this.validateEventAndGetAllSlotIds(eventId, now);
-    await this.validateParticipantAndGetVoteStatus(eventId, userId);
-
-    // Dedupe, and check every selected slot belongs to this event
-    const uniqueSelectedSlotIds = [...new Set(selectedSlotIds)];
-    this.validateSlotIdsBelongToEvent(allSlotIds, uniqueSelectedSlotIds);
-
-    // Derive the available slots from the vote mode
-    let availableSlotIds: string[];
-
-    if (voteMode === VoteMode.UNAVAILABLE) {
-      // Picking unavailable times means every other slot counts as available
-      const unavailableSet = new Set(uniqueSelectedSlotIds);
-      availableSlotIds = allSlotIds.filter((id) => !unavailableSet.has(id));
-    } else {
-      // Picking available times means the deduped selection is the answer
-      availableSlotIds = uniqueSelectedSlotIds;
-    }
-
-    // Run the vote in a transaction
-    const result = await this.voteRepository.submitVoteInTransaction(
-      eventId,
-      userId,
-      availableSlotIds,
-    );
-
-    return {
-      success: true,
-      votedSlots: result.availableSlotIds.length,
-      voteMode,
-    };
-  }
-
-  /**
-   * Update a user's votes incrementally: add rows for addSlotIds and drop
-   * the rows for removeSlotIds.
-   */
-  async updateVotes(
-    eventId: string,
-    userId: string,
-    updateVoteDto: UpdateVoteDto,
-    now: Date = new Date(),
-  ) {
-    const { addSlotIds = [], removeSlotIds = [] } = updateVoteDto;
-    const allSlotIds = await this.validateEventAndGetAllSlotIds(eventId, now);
-    await this.validateParticipantAndGetVoteStatus(eventId, userId);
-
-    if (addSlotIds.length === 0 && removeSlotIds.length === 0) {
-      return { success: true, added: 0, removed: 0 };
-    }
-
-    const uniqueAddSlotIds = [...new Set(addSlotIds)];
-    const uniqueRemoveSlotIds = [...new Set(removeSlotIds)];
-
-    const allRequestedIds = [...uniqueAddSlotIds, ...uniqueRemoveSlotIds];
-    this.validateSlotIdsBelongToEvent(allSlotIds, allRequestedIds);
-
-    // Run the incremental update in a transaction
-    const result = await this.voteRepository.updateVotesInTransaction(
-      eventId,
-      userId,
-      uniqueAddSlotIds,
-      uniqueRemoveSlotIds,
-    );
-
-    return {
-      success: true,
-      added: result.addSlotIds.length,
-      removed: result.removeSlotIds.length,
-    };
-  }
 
   /**
    * Update the staged draft incrementally (canonical available slots)
@@ -277,10 +186,7 @@ export class VoteService {
   /**
    * Check the event is open for voting and return all of its slot IDs
    */
-  private async validateEventAndGetAllSlotIds(
-    eventId: string,
-    now: Date = new Date(),
-  ) {
+  private async validateEventAndGetAllSlotIds(eventId: string) {
     const event = await this.voteRepository.findEventVotingInfo(eventId);
 
     if (!event || event.isDeleted) {
@@ -294,7 +200,7 @@ export class VoteService {
         event.votingDeadline,
         event.timeZone,
       );
-      if (now > deadlineInstant) {
+      if (new Date() > deadlineInstant) {
         throw new BadRequestException('投票已截止');
       }
     }
