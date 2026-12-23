@@ -1,5 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/apiClient";
+import { refetchAfterLogin } from "@/lib/api/sessionRecovery";
 import type { LiffLoginRequest, LiffLoginResponse, User } from "@/types/auth";
 import {
   getLiffAccessToken,
@@ -28,7 +29,7 @@ let liffAttempted = false;
  * May navigate the browser away (LIFF login redirect); in that case the
  * promise stays pending until the page unloads, keeping the query loading.
  */
-async function resolveSession(): Promise<User | null> {
+async function resolveSession(queryClient: QueryClient): Promise<User | null> {
   const response = await apiFetch("/auth/me");
 
   if (response.ok) {
@@ -49,7 +50,7 @@ async function resolveSession(): Promise<User | null> {
 
   if (liffState.isInClient && !liffState.isLoggedIn) {
     try {
-      // 正常情況會立即跳轉到 LINE Login，回來後重新走 useAuth。
+      // Normally navigates to LINE Login at once; useAuth runs again on return.
       await liffLogin(window.location.href);
       return null;
     } catch {
@@ -75,6 +76,7 @@ async function resolveSession(): Promise<User | null> {
 
   if (loginResponse.ok) {
     const userData = (await loginResponse.json()) as LiffLoginResponse;
+    refetchAfterLogin(queryClient, authKeys.me);
     return userData;
   }
 
@@ -92,7 +94,7 @@ async function resolveSession(): Promise<User | null> {
 export function useAuth() {
   const query = useQuery({
     queryKey: authKeys.me,
-    queryFn: resolveSession,
+    queryFn: ({ client }) => resolveSession(client),
     retry: false,
     staleTime: Infinity,
   });
