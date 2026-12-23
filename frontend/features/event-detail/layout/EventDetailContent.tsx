@@ -40,7 +40,7 @@ export function EventDetailContent({
   const t = useTranslations();
   const eventId = params.eventId as string;
   const { data, isLoading } = useEventDetail(eventId);
-  const { user, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   // Resolved before the early returns below, because the auto-join hook cannot
   // be called conditionally.
@@ -54,7 +54,7 @@ export function EventDetailContent({
       : null;
 
   const { joinError, retryJoin } = useAutoJoinEvent(eventId, {
-    isAuthenticated: !!user,
+    isAuthenticated,
     isParticipant,
     eventExists: !!data,
     isDeleted: !!data?.isDeleted,

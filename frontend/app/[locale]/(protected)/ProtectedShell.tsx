@@ -56,10 +56,10 @@ function ProtectedShellContent({ children }: ProtectedShellProps) {
 export default function ProtectedShell({ children }: ProtectedShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!loading && !isAuthenticated) {
       const redirectPath = pathname || "/";
       // The cookie is still in the jar — the API just rejected it. The flag
       // tells the login page not to send us straight back here.
@@ -67,7 +67,7 @@ export default function ProtectedShell({ children }: ProtectedShellProps) {
         `/login?redirect=${encodeURIComponent(redirectPath)}&${SESSION_EXPIRED_PARAM}=1`,
       );
     }
-  }, [loading, user, pathname, router]);
+  }, [loading, isAuthenticated, pathname, router]);
 
   return (
     <SidebarProvider>
