@@ -313,15 +313,10 @@ export class EventRepository {
           },
           orderBy: [{ index: 'asc' }],
         },
+        // Voter names come from expectedParticipants; an event can hold
+        // thousands of votes, so keep each row minimal.
         votes: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                displayName: true,
-              },
-            },
-          },
+          select: { slotId: true, userId: true },
         },
         lineGroup: {
           select: {

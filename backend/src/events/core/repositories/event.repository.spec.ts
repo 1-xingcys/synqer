@@ -322,7 +322,7 @@ describe('EventRepository', () => {
         where: { id: eventId },
         include: expect.objectContaining({
           slots: expect.any(Object),
-          votes: expect.any(Object),
+          votes: { select: { slotId: true, userId: true } },
           lineGroup: expect.any(Object),
           expectedParticipants: expect.any(Object),
           confirmedTimeSlots: expect.any(Object),

@@ -87,13 +87,13 @@ export class EventQueryService {
       };
     }
 
-    const filteredVotes = this.filterVotesByActiveParticipants(
+    const activeVotes = this.attachActiveVoters(
       event.expectedParticipants,
       event.votes,
     );
 
-    const votes = this.eventMapper.mapVotes(filteredVotes);
-    const participants = this.eventMapper.extractParticipants(filteredVotes);
+    const votes = this.eventMapper.mapVotes(activeVotes);
+    const participants = this.eventMapper.extractParticipants(activeVotes);
 
     const stagedVote = await this.eventRepository.findStagedVoteByEventAndUser(
       eventId,
@@ -154,14 +154,14 @@ export class EventQueryService {
       };
     }
 
-    const filteredVotes = this.filterVotesByActiveParticipants(
+    const activeVotes = this.attachActiveVoters(
       event.expectedParticipants,
       event.votes,
     );
 
-    const votes = this.eventMapper.mapVotes(filteredVotes);
+    const votes = this.eventMapper.mapVotes(activeVotes);
     const participants =
-      this.eventMapper.extractParticipantsForHost(filteredVotes);
+      this.eventMapper.extractParticipantsForHost(activeVotes);
     const stagedConfirmation =
       await this.eventRepository.findStagedConfirmationByEventId(eventId);
 
@@ -235,16 +235,24 @@ export class EventQueryService {
     };
   }
 
-  private filterVotesByActiveParticipants<T extends { userId: string }>(
-    expectedParticipants: Array<{ userId: string | null }>,
-    votes: T[],
-  ): T[] {
-    const activeParticipantUserIds = new Set(
-      expectedParticipants
-        .filter((ep) => ep.userId)
-        .map((ep) => ep.userId as string),
-    );
+  /**
+   * Keep only active participants' votes, each paired with its voter.
+   */
+  private attachActiveVoters<
+    TVote extends { userId: string },
+    TUser extends { displayName: string | null },
+  >(
+    expectedParticipants: Array<{ userId: string | null; user: TUser | null }>,
+    votes: TVote[],
+  ): Array<TVote & { user: TUser | null }> {
+    const usersById = new Map<string, TUser | null>();
+    for (const { userId, user } of expectedParticipants) {
+      if (userId) usersById.set(userId, user);
+    }
 
-    return votes.filter((v) => activeParticipantUserIds.has(v.userId));
+    return votes.flatMap((vote) => {
+      const user = usersById.get(vote.userId);
+      return user === undefined ? [] : [{ ...vote, user }];
+    });
   }
 }
