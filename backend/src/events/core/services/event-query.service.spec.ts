@@ -110,6 +110,39 @@ describe('EventQueryService', () => {
       });
     });
 
+    it('names voters from the participant list and drops removed ones', async () => {
+      mockEventRepository.findOneWithDetails.mockResolvedValue({
+        id: 'event-123',
+        isDeleted: false,
+        expectedParticipants: [
+          {
+            id: 'ep-1',
+            userId: 'user-1',
+            user: { id: 'user-1', displayName: 'User 1', avatarUrl: null },
+          },
+        ],
+        votes: [
+          { slotId: 'slot-1', userId: 'user-1' },
+          { slotId: 'slot-1', userId: 'removed-user' },
+        ],
+        slots: [],
+        lineGroup: null,
+      });
+      mockEventRepository.findStagedVoteByEventAndUser.mockResolvedValue(null);
+
+      await service.findOne('event-123', 'user-1');
+
+      const namedVotes = [
+        {
+          slotId: 'slot-1',
+          userId: 'user-1',
+          user: expect.objectContaining({ displayName: 'User 1' }),
+        },
+      ];
+      expect(eventMapper.mapVotes).toHaveBeenCalledWith(namedVotes);
+      expect(eventMapper.extractParticipants).toHaveBeenCalledWith(namedVotes);
+    });
+
     it('should return null when event not found', async () => {
       const userId = 'user-1';
       mockEventRepository.findOneWithDetails.mockResolvedValue(null);
