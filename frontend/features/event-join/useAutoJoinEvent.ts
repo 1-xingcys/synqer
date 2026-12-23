@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api/apiClient";
-import { myEventsKeys } from "@/hooks/useMyEvents";
-import { eventDetailKeys } from "@/hooks/useEventDetail";
 import type { operations } from "@/generated/openapi";
-import { eventJoinKeys } from "./queryKeys";
 import { shouldAutoJoin } from "./autoJoin";
+import { invalidateAfterJoin } from "./joinCache";
 
 type JoinEventResponse =
   operations["ParticipationController_joinEvent"]["responses"][200]["content"]["application/json"];
@@ -39,11 +37,14 @@ async function joinEvent(eventId: string): Promise<JoinEventResponse> {
 export interface UseAutoJoinEventOptions {
   /** The join request sits behind SessionAuthGuard, so this must be true. */
   isAuthenticated: boolean;
-  /** null while the participation check is still unresolved. */
+  /**
+   * null while unresolved. Pass false when unknown: the join endpoint answers
+   * `alreadyJoined` for an existing participant.
+   */
   isParticipant: boolean | null;
   eventExists: boolean;
   isDeleted: boolean;
-  /** Runs once the join has landed and the affected queries are stale. */
+  /** Runs once the join has landed, including for an existing participant. */
   onJoined?: () => void;
 }
 
@@ -74,16 +75,8 @@ export function useAutoJoinEvent(
 
   const { mutate: join } = useMutation({
     mutationFn: () => joinEvent(eventId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: myEventsKeys.all }),
-        queryClient.invalidateQueries({
-          queryKey: eventDetailKeys.detail(eventId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: eventJoinKeys.participation(eventId),
-        }),
-      ]);
+    onSuccess: (result) => {
+      invalidateAfterJoin(queryClient, eventId, result);
       onJoined?.();
     },
     onError: (error) => {
