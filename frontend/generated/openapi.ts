@@ -341,30 +341,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/events/{eventId}/voting": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * POST /events/:eventId/voting
-         *     儲存使用者的有空時段投票
-         */
-        post: operations["VotingController_vote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * PATCH /events/:eventId/voting
-         *     更新投票（新增/移除特定 slots）
-         */
-        patch: operations["VotingController_updateVotes"];
-        trace?: never;
-    };
     "/events/{eventId}/voting/staged": {
         parameters: {
             query?: never;
@@ -380,7 +356,7 @@ export interface paths {
         head?: never;
         /**
          * PATCH /events/:eventId/voting/staged
-         *     更新 staged vote 草稿（新增/移除特定 slots）
+         *     Update the staged draft by adding and removing slots
          */
         patch: operations["VotingController_updateStagedVotes"];
         trace?: never;
@@ -396,7 +372,7 @@ export interface paths {
         put?: never;
         /**
          * POST /events/:eventId/voting/commit
-         *     提交 staged vote 草稿為 committed votes
+         *     Commit the staged draft into committed votes
          */
         post: operations["VotingController_commitStagedVotes"];
         delete?: never;
@@ -1027,26 +1003,6 @@ export interface components {
             lineGroupLineId?: string;
             unvotedParticipants: components["schemas"]["UnvotedParticipantDto"][];
         };
-        VoteEventDto: {
-            selectedSlotIds: string[];
-            /** @enum {string} */
-            voteMode?: "available" | "unavailable";
-        };
-        VoteEventResponseDto: {
-            success: boolean;
-            votedSlots: number;
-            /** @enum {string} */
-            voteMode: "available" | "unavailable";
-        };
-        UpdateVoteDto: {
-            addSlotIds?: string[];
-            removeSlotIds?: string[];
-        };
-        UpdateVoteResponseDto: {
-            success: boolean;
-            added: number;
-            removed: number;
-        };
         UpdateStagedVoteDto: {
             addSlotIds?: string[];
             removeSlotIds?: string[];
@@ -1540,56 +1496,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnvotedParticipantsResponseDto"];
-                };
-            };
-        };
-    };
-    VotingController_vote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VoteEventDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VoteEventResponseDto"];
-                };
-            };
-        };
-    };
-    VotingController_updateVotes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateVoteDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpdateVoteResponseDto"];
                 };
             };
         };

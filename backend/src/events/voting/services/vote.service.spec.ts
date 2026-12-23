@@ -16,12 +16,9 @@ const mockTransactionClient = {} as unknown as Prisma.TransactionClient;
 describe('VoteService', () => {
   let service: VoteService;
   let voteRepository: jest.Mocked<VoteRepository>;
-  let timeSlotRepository: jest.Mocked<TimeSlotRepository>;
 
   const mockVoteRepository = {
     findEventVotingInfo: jest.fn(),
-    submitVoteInTransaction: jest.fn(),
-    updateVotesInTransaction: jest.fn(),
     findParticipantVoteStatus: jest.fn(),
     findUserCommittedSlotIds: jest.fn(),
     findUserStagedVote: jest.fn(),
@@ -52,7 +49,6 @@ describe('VoteService', () => {
 
     service = module.get<VoteService>(VoteService);
     voteRepository = module.get(VoteRepository);
-    timeSlotRepository = module.get(TimeSlotRepository);
 
     jest.clearAllMocks();
     mockVoteRepository.findParticipantVoteStatus.mockResolvedValue({
@@ -64,464 +60,97 @@ describe('VoteService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('vote', () => {
-    const eventId = 'event-123';
-    const userId = 'user-123';
-
-    it('should vote with AVAILABLE mode successfully', async () => {
-      const voteDto = {
-        selectedSlotIds: ['slot-1', 'slot-2'],
-        voteMode: VoteMode.AVAILABLE,
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
+  describe.each([
+    {
+      method: 'updateStagedVotes',
+      call: () =>
+        service.updateStagedVotes('event-123', 'user-123', {
+          addSlotIds: ['slot-1'],
+        }),
+    },
+    {
+      method: 'commitStagedVotes',
+      call: () => service.commitStagedVotes('event-123', 'user-123'),
+    },
+  ])('$method event checks', ({ call }) => {
+    beforeEach(() => {
+      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1']);
+      mockVoteRepository.findUserStagedVote.mockResolvedValue({
+        slotIds: ['slot-1'],
+        baselineSlotIds: [],
+        updatedAt: new Date(),
       });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-        'slot-3',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: ['slot-1', 'slot-2'],
-      });
-
-      const result = await service.vote(eventId, userId, voteDto);
-
-      expect(voteRepository.findEventVotingInfo).toHaveBeenCalledWith(eventId);
-      expect(timeSlotRepository.findIdsByEventId).toHaveBeenCalledWith(eventId);
-      expect(voteRepository.submitVoteInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-1', 'slot-2'],
-      );
-      expect(result).toEqual({
-        success: true,
-        votedSlots: 2,
-        voteMode: VoteMode.AVAILABLE,
-      });
-    });
-
-    it('should vote with UNAVAILABLE mode successfully', async () => {
-      const voteDto = {
-        selectedSlotIds: ['slot-1'], // slot-1 is unavailable
-        voteMode: VoteMode.UNAVAILABLE,
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-        'slot-3',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: ['slot-2', 'slot-3'], // all except slot-1
-      });
-
-      const result = await service.vote(eventId, userId, voteDto);
-
-      expect(voteRepository.submitVoteInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-2', 'slot-3'], // available slots (inverse of unavailable)
-      );
-      expect(result.voteMode).toBe(VoteMode.UNAVAILABLE);
-    });
-
-    it('should use AVAILABLE as default vote mode', async () => {
-      const voteDto = {
-        selectedSlotIds: ['slot-1'],
-        // voteMode not specified
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
+      mockVoteRepository.commitStagedVotes.mockResolvedValue({
         availableSlotIds: ['slot-1'],
       });
-
-      const result = await service.vote(eventId, userId, voteDto);
-
-      expect(result.voteMode).toBe(VoteMode.AVAILABLE);
     });
 
-    it('should throw BadRequestException when event not found', async () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const expectNothingWritten = () => {
+      expect(voteRepository.runInStagedVoteLock).not.toHaveBeenCalled();
+    };
+
+    it('rejects an event that does not exist', async () => {
       mockVoteRepository.findEventVotingInfo.mockResolvedValue(null);
 
-      await expect(
-        service.vote(eventId, userId, { selectedSlotIds: [] }),
-      ).rejects.toThrow(new BadRequestException('活動不存在'));
+      await expect(call()).rejects.toThrow(
+        new BadRequestException('活動不存在'),
+      );
+      expectNothingWritten();
     });
 
-    it('should throw BadRequestException when event is deleted', async () => {
+    it('rejects a deleted event', async () => {
       mockVoteRepository.findEventVotingInfo.mockResolvedValue({
         votingDeadline: null,
         isDeleted: true,
       });
 
-      await expect(
-        service.vote(eventId, userId, { selectedSlotIds: [] }),
-      ).rejects.toThrow(new BadRequestException('活動不存在'));
+      await expect(call()).rejects.toThrow(
+        new BadRequestException('活動不存在'),
+      );
+      expectNothingWritten();
     });
 
-    it('should throw BadRequestException when voting deadline has passed', async () => {
-      const pastDeadline = new Date();
-      pastDeadline.setDate(pastDeadline.getDate() - 1);
+    // The deadline is stored as naive wall-clock digits: 08:00 in Taipei is
+    // really 00:00Z, so each case sits on one side of that instant.
+    const taipeiDeadline = {
+      votingDeadline: new Date('2024-12-24T08:00:00Z'),
+      isDeleted: false,
+      timeZone: 'Asia/Taipei',
+    };
 
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: pastDeadline,
-        isDeleted: false,
-        timeZone: 'Asia/Taipei',
-      });
-
-      await expect(
-        service.vote(eventId, userId, { selectedSlotIds: [] }),
-      ).rejects.toThrow(new BadRequestException('投票已截止'));
-    });
-
-    it('should resolve naive votingDeadline via event.timeZone before comparing to now (hour-scale skew)', async () => {
-      // votingDeadline is stored naive: UTC fields carry the wall-clock digits
-      // for event.timeZone. Wall-clock digits "08:00" in Asia/Taipei (UTC+8)
-      // resolve to real instant 2024-12-24T00:00:00Z. System clock below sits
-      // between the real deadline instant and the raw naive digits, so a
-      // naive-vs-real comparison (the bug) says "not yet expired" while the
-      // correctly resolved comparison says "expired". Uses fake timers so the
-      // ambient `new Date()` default is exercised, not an injected override.
+    it("rejects once the deadline has passed in the event's time zone", async () => {
       jest.useFakeTimers().setSystemTime(new Date('2024-12-24T04:00:00Z'));
-      try {
-        const naiveDeadline = new Date('2024-12-24T08:00:00Z');
+      mockVoteRepository.findEventVotingInfo.mockResolvedValue(taipeiDeadline);
 
-        mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-          votingDeadline: naiveDeadline,
-          isDeleted: false,
-          timeZone: 'Asia/Taipei',
-        });
-
-        await expect(
-          service.vote(eventId, userId, { selectedSlotIds: [] }),
-        ).rejects.toThrow(new BadRequestException('投票已截止'));
-      } finally {
-        jest.useRealTimers();
-      }
+      await expect(call()).rejects.toThrow(
+        new BadRequestException('投票已截止'),
+      );
+      expectNothingWritten();
     });
 
-    it('should throw BadRequestException for invalid slot IDs', async () => {
-      const voteDto = {
-        selectedSlotIds: ['slot-1', 'invalid-slot'],
-      };
+    it("accepts until the deadline in the event's time zone", async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2024-12-23T23:59:00Z'));
+      mockVoteRepository.findEventVotingInfo.mockResolvedValue(taipeiDeadline);
 
+      await expect(call()).resolves.toMatchObject({ success: true });
+    });
+
+    it('rejects slots that belong to another event', async () => {
       mockVoteRepository.findEventVotingInfo.mockResolvedValue({
         votingDeadline: null,
         isDeleted: false,
       });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
+      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-2']);
 
-      await expect(service.vote(eventId, userId, voteDto)).rejects.toThrow(
+      await expect(call()).rejects.toThrow(
         new BadRequestException('部分時段不屬於此活動'),
       );
-    });
-
-    it('should throw ForbiddenException when user is not expected participant', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1']);
-      mockVoteRepository.findParticipantVoteStatus.mockResolvedValue(null);
-
-      await expect(
-        service.vote(eventId, userId, { selectedSlotIds: ['slot-1'] }),
-      ).rejects.toThrow(new ForbiddenException('非活動參與者不可投票'));
-    });
-
-    it('should deduplicate selected slot IDs', async () => {
-      const voteDto = {
-        selectedSlotIds: ['slot-1', 'slot-1', 'slot-2', 'slot-2'],
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: ['slot-1', 'slot-2'],
-      });
-
-      await service.vote(eventId, userId, voteDto);
-
-      expect(voteRepository.submitVoteInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-1', 'slot-2'], // deduplicated
-      );
-    });
-
-    it('should allow voting when deadline is in the future', async () => {
-      const futureDeadline = new Date();
-      futureDeadline.setDate(futureDeadline.getDate() + 7);
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: futureDeadline,
-        isDeleted: false,
-        timeZone: 'Asia/Taipei',
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1']);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: ['slot-1'],
-      });
-
-      const result = await service.vote(eventId, userId, {
-        selectedSlotIds: ['slot-1'],
-      });
-
-      expect(result.success).toBe(true);
-    });
-
-    it('should handle empty selected slot IDs with AVAILABLE mode', async () => {
-      const voteDto = {
-        selectedSlotIds: [],
-        voteMode: VoteMode.AVAILABLE,
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: [],
-      });
-
-      const result = await service.vote(eventId, userId, voteDto);
-
-      expect(voteRepository.submitVoteInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        [], // no available slots
-      );
-      expect(result.votedSlots).toBe(0);
-    });
-
-    it('should handle empty selected slot IDs with UNAVAILABLE mode (all slots available)', async () => {
-      const voteDto = {
-        selectedSlotIds: [], // no unavailable slots
-        voteMode: VoteMode.UNAVAILABLE,
-      };
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-      mockVoteRepository.submitVoteInTransaction.mockResolvedValue({
-        availableSlotIds: ['slot-1', 'slot-2'],
-      });
-
-      const result = await service.vote(eventId, userId, voteDto);
-
-      expect(voteRepository.submitVoteInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-1', 'slot-2'], // all slots available
-      );
-      expect(result.votedSlots).toBe(2);
-    });
-  });
-
-  describe('updateVotes', () => {
-    const eventId = 'event-123';
-    const userId = 'user-123';
-
-    it('should return early when no add/remove slot ids', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-
-      const result = await service.updateVotes(eventId, userId, {
-        addSlotIds: [],
-        removeSlotIds: [],
-      });
-
-      expect(result).toEqual({ success: true, added: 0, removed: 0 });
-      expect(voteRepository.findEventVotingInfo).toHaveBeenCalledWith(eventId);
-      expect(timeSlotRepository.findIdsByEventId).toHaveBeenCalledWith(eventId);
-      expect(voteRepository.findParticipantVoteStatus).toHaveBeenCalledWith(
-        eventId,
-        userId,
-      );
-      expect(voteRepository.updateVotesInTransaction).not.toHaveBeenCalled();
-    });
-
-    it('should update votes successfully', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-        'slot-3',
-      ]);
-      mockVoteRepository.updateVotesInTransaction.mockResolvedValue({
-        addSlotIds: ['slot-1'],
-        removeSlotIds: ['slot-2'],
-      });
-
-      const result = await service.updateVotes(eventId, userId, {
-        addSlotIds: ['slot-1'],
-        removeSlotIds: ['slot-2'],
-      });
-
-      expect(voteRepository.findEventVotingInfo).toHaveBeenCalledWith(eventId);
-      expect(timeSlotRepository.findIdsByEventId).toHaveBeenCalledWith(eventId);
-      expect(voteRepository.updateVotesInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-1'],
-        ['slot-2'],
-      );
-      expect(result).toEqual({ success: true, added: 1, removed: 1 });
-    });
-
-    it('should deduplicate add/remove slot ids before updating', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-        'slot-3',
-      ]);
-      mockVoteRepository.updateVotesInTransaction.mockResolvedValue({
-        addSlotIds: ['slot-1'],
-        removeSlotIds: ['slot-2'],
-      });
-
-      await service.updateVotes(eventId, userId, {
-        addSlotIds: ['slot-1', 'slot-1'],
-        removeSlotIds: ['slot-2', 'slot-2'],
-      });
-
-      expect(voteRepository.updateVotesInTransaction).toHaveBeenCalledWith(
-        eventId,
-        userId,
-        ['slot-1'],
-        ['slot-2'],
-      );
-    });
-
-    it('should throw BadRequestException when event not found', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue(null);
-
-      await expect(
-        service.updateVotes(eventId, userId, { addSlotIds: ['slot-1'] }),
-      ).rejects.toThrow(new BadRequestException('活動不存在'));
-    });
-
-    it('should throw BadRequestException when event is deleted', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: true,
-      });
-
-      await expect(
-        service.updateVotes(eventId, userId, { addSlotIds: ['slot-1'] }),
-      ).rejects.toThrow(new BadRequestException('活動不存在'));
-    });
-
-    it('should throw BadRequestException when voting deadline has passed', async () => {
-      const pastDeadline = new Date();
-      pastDeadline.setDate(pastDeadline.getDate() - 1);
-
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: pastDeadline,
-        isDeleted: false,
-        timeZone: 'Asia/Taipei',
-      });
-
-      await expect(
-        service.updateVotes(eventId, userId, { addSlotIds: ['slot-1'] }),
-      ).rejects.toThrow(new BadRequestException('投票已截止'));
-    });
-
-    it('should resolve naive votingDeadline via event.timeZone before comparing to now (hour-scale skew)', async () => {
-      // Same discriminating scenario as VoteService#vote — see comment there.
-      jest.useFakeTimers().setSystemTime(new Date('2024-12-24T04:00:00Z'));
-      try {
-        const naiveDeadline = new Date('2024-12-24T08:00:00Z');
-
-        mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-          votingDeadline: naiveDeadline,
-          isDeleted: false,
-          timeZone: 'Asia/Taipei',
-        });
-
-        await expect(
-          service.updateVotes(eventId, userId, { addSlotIds: ['slot-1'] }),
-        ).rejects.toThrow(new BadRequestException('投票已截止'));
-      } finally {
-        jest.useRealTimers();
-      }
-    });
-
-    it('should throw BadRequestException for invalid slot IDs', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue([
-        'slot-1',
-        'slot-2',
-      ]);
-
-      await expect(
-        service.updateVotes(eventId, userId, {
-          addSlotIds: ['slot-1'],
-          removeSlotIds: ['invalid-slot'],
-        }),
-      ).rejects.toThrow(new BadRequestException('部分時段不屬於此活動'));
-    });
-
-    it('should throw ForbiddenException when user is not expected participant', async () => {
-      mockVoteRepository.findEventVotingInfo.mockResolvedValue({
-        votingDeadline: null,
-        isDeleted: false,
-      });
-      mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(['slot-1']);
-      mockVoteRepository.findParticipantVoteStatus.mockResolvedValue(null);
-
-      await expect(
-        service.updateVotes(eventId, userId, { addSlotIds: ['slot-1'] }),
-      ).rejects.toThrow(new ForbiddenException('非活動參與者不可投票'));
+      expect(voteRepository.upsertStagedVote).not.toHaveBeenCalled();
+      expect(voteRepository.commitStagedVotes).not.toHaveBeenCalled();
     });
   });
 
