@@ -40,24 +40,21 @@ export function EventDetailContent({
   const t = useTranslations();
   const eventId = params.eventId as string;
   const { data, isLoading } = useEventDetail(eventId);
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   // Resolved before the early returns below, because the auto-join hook cannot
   // be called conditionally.
   const isParticipant =
-    data && user
-      ? data.expectedParticipants.some(
-          (p) =>
-            p.userId === user.id.toString() ||
-            p.user?.id === user.id.toString(),
-        )
-      : null;
+    !!data &&
+    !!user &&
+    data.expectedParticipants.some(
+      (p) =>
+        p.userId === user.id.toString() || p.user?.id === user.id.toString(),
+    );
 
+  // The participants are already loaded here, so only a stranger needs to join.
   const { joinError, retryJoin } = useAutoJoinEvent(eventId, {
-    isAuthenticated,
-    isParticipant,
-    eventExists: !!data,
-    isDeleted: !!data?.isDeleted,
+    enabled: !!user && !!data && !data.isDeleted && !isParticipant,
   });
 
   if (isLoading || authLoading) {
@@ -82,7 +79,8 @@ export function EventDetailContent({
     );
   }
 
-  // 非參與者：auto-join 正在進行，完成後 useEventDetail 失效重取，本分支自然消失。
+  // Auto-join is in flight; once it lands the event refetches and this branch
+  // goes away.
   if (!isParticipant) {
     if (joinError) {
       return <ErrorView error={joinError} onRetry={retryJoin} />;

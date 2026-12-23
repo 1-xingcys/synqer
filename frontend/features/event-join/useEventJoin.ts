@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/routing";
-import { apiFetch, apiFetchJson } from "@/lib/api/apiClient";
+import { apiFetchJson } from "@/lib/api/apiClient";
+import { PUBLIC_QUERY_META } from "@/lib/api/sessionRecovery";
 import { useAuth } from "@/hooks/useAuth";
 import type { operations } from "@/generated/openapi";
 import { normalizeEventPublicInfoResponse } from "@/lib/event/event-normalizers";
@@ -16,12 +17,9 @@ type EventPublicInfoResponse =
 export type EventPublicInfo = ReturnType<
   typeof normalizeEventPublicInfoResponse
 >;
-type ParticipationStatus =
-  operations["ParticipationController_checkParticipantStatus"]["responses"][200]["content"]["application/json"];
 
 export interface UseEventJoinResult {
   eventInfo: EventPublicInfo | null;
-  isParticipant: boolean | null;
   loading: boolean;
   /** Failure loading the event itself; not recoverable by retrying the join. */
   error: string | null;
@@ -37,18 +35,6 @@ async function fetchEventPublicInfo(
   });
 }
 
-async function fetchParticipationStatus(
-  eventId: string,
-): Promise<ParticipationStatus | null> {
-  const response = await apiFetch(`/events/${eventId}/participation`);
-
-  if (!response.ok) {
-    return null;
-  }
-
-  return response.json() as Promise<ParticipationStatus>;
-}
-
 /**
  * Backs the bare event link: resolves the event, enrols whoever opened it and
  * reports what the page should show while that happens.
@@ -62,24 +48,10 @@ export function useEventJoin(eventId: string): UseEventJoinResult {
     queryFn: () => fetchEventPublicInfo(eventId),
     select: normalizeEventPublicInfoResponse,
     enabled: !!eventId,
+    meta: PUBLIC_QUERY_META,
   });
 
   const eventInfo = eventQuery.data ?? null;
-
-  // Gated on the session: without one this endpoint answers 401, which
-  // fetchParticipationStatus would flatten into an indistinguishable "no".
-  const participationQuery = useQuery({
-    queryKey: eventJoinKeys.participation(eventId),
-    queryFn: () => fetchParticipationStatus(eventId),
-    enabled:
-      !!eventId && !!eventInfo && !eventInfo.isDeleted && isAuthenticated,
-  });
-
-  // A settled-but-empty response now means the check failed while holding a
-  // valid session; treat that as "not a participant" and let the join answer.
-  const isParticipant = participationQuery.isSuccess
-    ? (participationQuery.data?.isParticipant ?? false)
-    : null;
 
   const status = eventInfo?.status;
   const onJoined = useCallback(() => {
@@ -88,26 +60,16 @@ export function useEventJoin(eventId: string): UseEventJoinResult {
   }, [eventId, router, status]);
 
   const { joinError, retryJoin } = useAutoJoinEvent(eventId, {
-    isAuthenticated,
-    isParticipant,
-    eventExists: !!eventInfo,
-    isDeleted: !!eventInfo?.isDeleted,
+    // Existing participants are not filtered out: joining is idempotent, so
+    // checking first would only add a round trip.
+    enabled: isAuthenticated && !!eventInfo && !eventInfo.isDeleted,
     onJoined,
   });
 
-  const loading =
-    authLoading || eventQuery.isLoading || participationQuery.isLoading;
-  const error = useMemo(() => {
-    if (eventQuery.error) return eventQuery.error.message;
-    if (participationQuery.error) return participationQuery.error.message;
-    return null;
-  }, [eventQuery.error, participationQuery.error]);
-
   return {
     eventInfo,
-    isParticipant,
-    loading,
-    error,
+    loading: authLoading || eventQuery.isLoading,
+    error: eventQuery.error?.message ?? null,
     joinError,
     retryJoin,
   };

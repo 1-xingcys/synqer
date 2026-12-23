@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useEventJoin } from "./useEventJoin";
-import { postJoinRedirectPath } from "./autoJoin";
 import { ErrorView } from "./ErrorView";
 import { DeletedEventView } from "@/components/event/DeletedEventView";
 import { LoadingState } from "@/components/ui/loading-state";
-import { useRouter } from "@/i18n/routing";
 import { DEFAULT_OVERVIEW_PATH } from "@/lib/routing/eventRoutes";
 
 interface EventJoinPageProps {
@@ -21,14 +18,8 @@ interface EventJoinPageProps {
  */
 export default function EventJoinPage({ eventId }: EventJoinPageProps) {
   const t = useTranslations();
-  const router = useRouter();
-  const { eventInfo, isParticipant, loading, error, joinError, retryJoin } =
+  const { eventInfo, loading, error, joinError, retryJoin } =
     useEventJoin(eventId);
-
-  useEffect(() => {
-    if (!eventInfo || eventInfo.isDeleted || !isParticipant) return;
-    router.replace(postJoinRedirectPath(eventId, eventInfo.status));
-  }, [eventId, eventInfo, isParticipant, router]);
 
   if (loading) {
     return (
