@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api/apiClient";
 import type { operations } from "@/generated/openapi";
-import { shouldAutoJoin } from "./autoJoin";
 import { invalidateAfterJoin } from "./joinCache";
 
 type JoinEventResponse =
@@ -35,15 +34,11 @@ async function joinEvent(eventId: string): Promise<JoinEventResponse> {
 }
 
 export interface UseAutoJoinEventOptions {
-  /** The join request sits behind SessionAuthGuard, so this must be true. */
-  isAuthenticated: boolean;
   /**
-   * null while unresolved. Pass false when unknown: the join endpoint answers
-   * `alreadyJoined` for an existing participant.
+   * Whether to join now. Requires a session, since the endpoint rejects anyone
+   * without one, and an event that still exists.
    */
-  isParticipant: boolean | null;
-  eventExists: boolean;
-  isDeleted: boolean;
+  enabled: boolean;
   /** Runs once the join has landed, including for an existing participant. */
   onJoined?: () => void;
 }
@@ -54,20 +49,14 @@ export interface UseAutoJoinEventResult {
 }
 
 /**
- * Enrols the current user in an event they opened but are not part of.
+ * Enrols the current user in an event they opened.
  *
- * Fires at most once per mount. Retrying clears the error, which lets the
- * effect run again.
+ * Fires at most once per mount, and is safe for an existing participant. After
+ * a failure it waits for retryJoin.
  */
 export function useAutoJoinEvent(
   eventId: string,
-  {
-    isAuthenticated,
-    isParticipant,
-    eventExists,
-    isDeleted,
-    onJoined,
-  }: UseAutoJoinEventOptions,
+  { enabled, onJoined }: UseAutoJoinEventOptions,
 ): UseAutoJoinEventResult {
   const queryClient = useQueryClient();
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -87,25 +76,16 @@ export function useAutoJoinEvent(
   });
 
   const retryJoin = useCallback(() => {
-    attemptedRef.current = false;
     setJoinError(null);
-  }, []);
+    join();
+  }, [join]);
 
   useEffect(() => {
-    const ready = shouldAutoJoin({
-      isAuthenticated,
-      isParticipant,
-      eventExists,
-      isDeleted,
-      hasError: !!joinError,
-      hasAttempted: attemptedRef.current,
-    });
-
-    if (!ready) return;
+    if (!enabled || attemptedRef.current) return;
 
     attemptedRef.current = true;
     join();
-  }, [isAuthenticated, isParticipant, eventExists, isDeleted, joinError, join]);
+  }, [enabled, join]);
 
   return { joinError, retryJoin };
 }

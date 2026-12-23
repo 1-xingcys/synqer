@@ -58,12 +58,9 @@ export function useEventJoin(eventId: string): UseEventJoinResult {
   }, [eventId, router, status]);
 
   const { joinError, retryJoin } = useAutoJoinEvent(eventId, {
-    isAuthenticated,
-    // Not checked first: joining is idempotent, so asking would only add a
-    // round trip.
-    isParticipant: false,
-    eventExists: !!eventInfo,
-    isDeleted: !!eventInfo?.isDeleted,
+    // Existing participants are not filtered out: joining is idempotent, so
+    // checking first would only add a round trip.
+    enabled: isAuthenticated && !!eventInfo && !eventInfo.isDeleted,
     onJoined,
   });
 
