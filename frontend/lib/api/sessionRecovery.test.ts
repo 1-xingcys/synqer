@@ -1,7 +1,11 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { ApiError } from "./apiClient";
-import { refetchAfterLogin, shouldRetryQuery } from "./sessionRecovery";
+import {
+  PUBLIC_QUERY_META,
+  refetchAfterLogin,
+  shouldRetryQuery,
+} from "./sessionRecovery";
 
 const unauthorized = () => new ApiError("Not authenticated", 401);
 const authKey = ["auth", "me"];
@@ -77,6 +81,26 @@ describe("refetchAfterLogin", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(observer.getCurrentResult().data).toBe("event");
+  });
+
+  it("does not restart a public request that is still in flight", async () => {
+    let calls = 0;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: ["public"],
+      queryFn: async () => {
+        calls += 1;
+        await flush();
+        return "public event";
+      },
+      meta: PUBLIC_QUERY_META,
+    });
+    unsubscribes.push(observer.subscribe(() => undefined));
+
+    refetchAfterLogin(queryClient, authKey);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(calls).toBe(1);
+    expect(observer.getCurrentResult().data).toBe("public event");
   });
 
   it("leaves loaded data and unrelated failures alone", async () => {

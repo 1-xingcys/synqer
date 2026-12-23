@@ -15,8 +15,13 @@ export function shouldRetryQuery(failureCount: number, error: Error): boolean {
   return !isUnauthorized(error) && failureCount < 1;
 }
 
+/** `meta` for a query sent without credentials, which a login cannot affect. */
+export const PUBLIC_QUERY_META = { isPublic: true };
+
 /** Whether a query was sent, or may have been sent, without the session cookie. */
-function ranWithoutSession({ state }: Query): boolean {
+function ranWithoutSession({ state, meta }: Query): boolean {
+  if (meta?.isPublic) return false;
+
   const wasRejected = isUnauthorized(state.error);
   const isFirstLoadInFlight =
     state.status === "pending" && state.fetchStatus === "fetching";

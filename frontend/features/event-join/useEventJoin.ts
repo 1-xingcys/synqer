@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/routing";
 import { apiFetchJson } from "@/lib/api/apiClient";
+import { PUBLIC_QUERY_META } from "@/lib/api/sessionRecovery";
 import { useAuth } from "@/hooks/useAuth";
 import type { operations } from "@/generated/openapi";
 import { normalizeEventPublicInfoResponse } from "@/lib/event/event-normalizers";
@@ -47,6 +48,7 @@ export function useEventJoin(eventId: string): UseEventJoinResult {
     queryFn: () => fetchEventPublicInfo(eventId),
     select: normalizeEventPublicInfoResponse,
     enabled: !!eventId,
+    meta: PUBLIC_QUERY_META,
   });
 
   const eventInfo = eventQuery.data ?? null;
