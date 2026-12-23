@@ -16,7 +16,9 @@
 #
 # The services' own runtime environment variables are not set here. They live
 # on the Cloud Run services in GCP, and `gcloud run deploy --image` leaves them
-# untouched, so adding a new one means adding it there by hand as well.
+# untouched, so adding a new one means adding it there by hand as well. For the
+# same reason, a service has to exist with its variables set before this
+# workflow can deploy it to a new region.
 
 name: Deploy to GCP
 
@@ -32,6 +34,8 @@ concurrency:
 env:
   PROJECT_ID: no-invite-478215
   REGION: asia-east1
+  # Same region as Neon: one API request makes many sequential queries.
+  BACKEND_REGION: asia-southeast1
   BACKEND_SERVICE: backend
   FRONTEND_SERVICE: frontend
   AR_REPO: no-invite
@@ -115,7 +119,7 @@ jobs:
         run: |
           gcloud run deploy ${{ env.BACKEND_SERVICE }} \
             --image=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.AR_REPO }}/backend:${{ github.sha }} \
-            --region=${{ env.REGION }} \
+            --region=${{ env.BACKEND_REGION }} \
             --platform=managed \
             --allow-unauthenticated
 
@@ -129,5 +133,5 @@ jobs:
 
       - name: Show Deployment URLs
         run: |
-          echo "Backend URL: $(gcloud run services describe ${{ env.BACKEND_SERVICE }} --region=${{ env.REGION }} --format='value(status.url)')"
+          echo "Backend URL: $(gcloud run services describe ${{ env.BACKEND_SERVICE }} --region=${{ env.BACKEND_REGION }} --format='value(status.url)')"
           echo "Frontend URL: $(gcloud run services describe ${{ env.FRONTEND_SERVICE }} --region=${{ env.REGION }} --format='value(status.url)')"

@@ -12,7 +12,7 @@ slot that works — without anybody installing an app or creating an account.
 flowchart LR
   L["LINE app<br/>chat + LIFF"] --> F["Next.js<br/>synqer.club"]
   B["Web browser"] --> F
-  F -->|"REST + session cookie"| A["NestJS<br/>api.synqer.club"]
+  F -->|"REST + session cookie"| A["NestJS<br/>api-sg.synqer.club"]
   A --> DB[("PostgreSQL")]
   A <-->|"webhooks in, cards out"| M["LINE Messaging API"]
   A -->|"reads busy times"| G["Google Calendar API"]
@@ -136,4 +136,4 @@ npm --prefix frontend run api:gen
 Merging a pull request into `main` runs
 [`deploy-to-gcp.yml`](.github/workflows/deploy-to-gcp.yml): migrate Neon, build
 and push both images to Artifact Registry, then deploy each to Cloud Run. The
-frontend serves `synqer.club` and the backend `api.synqer.club`.
+frontend serves `synqer.club` and the backend `api-sg.synqer.club`.
