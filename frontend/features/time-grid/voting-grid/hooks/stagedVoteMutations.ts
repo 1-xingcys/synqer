@@ -36,15 +36,28 @@ export const stagedVoteMutationScope = (eventId: string) => ({
   id: `stagedVote:${eventId}`,
 });
 
+/** Events whose cached detail may have drifted from the server. */
+const pendingResyncs = new WeakMap<QueryClient, Set<string>>();
+
+/** Ask for a refetch once the event's staged-vote mutations go quiet. */
+export function requestEventDetailResync(
+  queryClient: QueryClient,
+  eventId: string,
+): void {
+  const eventIds = pendingResyncs.get(queryClient) ?? new Set<string>();
+  eventIds.add(eventId);
+  pendingResyncs.set(queryClient, eventIds);
+}
+
 /**
- * Refetch the event detail once the staged-vote mutations have gone quiet.
+ * Run the requested refetch, if any, once the mutations have gone quiet.
  *
  * `onSettled` runs while its own mutation still counts as pending, so a count
  * above one means another one is queued behind it. Refetching then would race
  * that mutation's write and paint the pre-write server state over the grid
  * until the next round trip corrects it.
  */
-export function invalidateEventDetailWhenSettled(
+export function resyncEventDetailWhenSettled(
   queryClient: QueryClient,
   eventId: string,
 ): void {
@@ -54,6 +67,10 @@ export function invalidateEventDetailWhenSettled(
     return;
   }
 
+  const eventIds = pendingResyncs.get(queryClient);
+  if (!eventIds?.has(eventId)) return;
+
+  eventIds.delete(eventId);
   void queryClient.invalidateQueries({
     queryKey: eventDetailKeys.detail(eventId),
   });
@@ -114,9 +131,12 @@ export function createPatchStagedVotesMutationOptions({
     mutationFn: ({ addSlotIds, removeSlotIds, voteMode }) =>
       patchStagedVotesApi(eventId, addSlotIds, removeSlotIds, voteMode),
     onMutate: async ({ addSlotIds, removeSlotIds, voteMode }) => {
-      await queryClient.cancelQueries({
-        queryKey: eventDetailKeys.detail(eventId),
-      });
+      const queryKey = eventDetailKeys.detail(eventId);
+      // The fetch cancelled below still has to happen eventually.
+      if (queryClient.isFetching({ queryKey }) > 0) {
+        requestEventDetailResync(queryClient, eventId);
+      }
+      await queryClient.cancelQueries({ queryKey });
 
       const previousData = queryClient.getQueryData<EventDetailData>(
         eventDetailKeys.detail(eventId),
@@ -192,7 +212,10 @@ export function createPatchStagedVotesMutationOptions({
           context.previousData,
         );
       }
+      // The rollback also drops any patch queued behind this one.
+      requestEventDetailResync(queryClient, eventId);
     },
-    onSettled: () => invalidateEventDetailWhenSettled(queryClient, eventId),
+    // On success the optimistic draft already matches the server.
+    onSettled: () => resyncEventDetailWhenSettled(queryClient, eventId),
   };
 }

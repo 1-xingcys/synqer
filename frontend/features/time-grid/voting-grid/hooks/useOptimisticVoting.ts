@@ -7,8 +7,9 @@ import { commitStagedVotesApi } from "./votingApi";
 import {
   createPatchStagedVotesMutationOptions,
   getCurrentUserHasVoted,
-  invalidateEventDetailWhenSettled,
   orderByAllSlotIds,
+  requestEventDetailResync,
+  resyncEventDetailWhenSettled,
   stagedVoteMutationKey,
   stagedVoteMutationScope,
 } from "./stagedVoteMutations";
@@ -212,7 +213,11 @@ export function useOptimisticVoting({
       setCommitFeedback("error");
       setCommitShareFeedback("idle");
     },
-    onSettled: () => invalidateEventDetailWhenSettled(queryClient, eventId),
+    // Always refetch after a commit, to pick up other people's votes.
+    onSettled: () => {
+      requestEventDetailResync(queryClient, eventId);
+      resyncEventDetailWhenSettled(queryClient, eventId);
+    },
   });
 
   // useMutation returns a fresh object every render, so depending on the

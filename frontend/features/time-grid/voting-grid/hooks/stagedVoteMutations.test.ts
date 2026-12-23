@@ -4,6 +4,8 @@ import { eventDetailKeys, type EventDetailData } from "@/hooks/useEventDetail";
 import { VoteMode } from "@/types/event";
 import {
   createPatchStagedVotesMutationOptions,
+  requestEventDetailResync,
+  resyncEventDetailWhenSettled,
   stagedVoteMutationKey,
   stagedVoteMutationScope,
   type PatchStagedVotesVariables,
@@ -103,26 +105,91 @@ describe("createPatchStagedVotesMutationOptions", () => {
     await flush();
   });
 
-  it("refetches once, after the last patch has settled", async () => {
+  it("does not refetch when every patch succeeds", async () => {
     const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
-    const first = deferred<PatchResponse>();
+    patchStagedVotesApiMock.mockResolvedValue({
+      success: true,
+      stagedSlotCount: 1,
+    });
+
+    fire(queryClient, addSlot("slot-1"));
+    fire(queryClient, addSlot("slot-2"));
+    await flush();
+
+    expect(patchStagedVotesApiMock).toHaveBeenCalledTimes(2);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it("refetches once after the burst when an earlier patch failed", async () => {
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
     const second = deferred<PatchResponse>();
     patchStagedVotesApiMock
-      .mockReturnValueOnce(first.promise)
+      .mockRejectedValueOnce(new Error("network"))
       .mockReturnValueOnce(second.promise);
 
     fire(queryClient, addSlot("slot-1"));
     fire(queryClient, addSlot("slot-2"));
     await flush();
 
-    first.resolve({ success: true, stagedSlotCount: 1 });
-    await flush();
-
     // Refetching here would race the queued patch and paint the pre-write
     // server state over the grid for a round trip.
+    expect(patchStagedVotesApiMock).toHaveBeenCalledTimes(2);
     expect(invalidateSpy).not.toHaveBeenCalled();
 
-    second.resolve({ success: true, stagedSlotCount: 2 });
+    // The rollback also wiped the second patch off the grid, so its success
+    // still has to trigger the resync.
+    second.resolve({ success: true, stagedSlotCount: 1 });
+    await flush();
+
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+
+    patchStagedVotesApiMock.mockResolvedValueOnce({
+      success: true,
+      stagedSlotCount: 2,
+    });
+    fire(queryClient, addSlot("slot-3"));
+    await flush();
+
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("refetches when the patch cancelled a fetch in flight", async () => {
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    void queryClient
+      .fetchQuery({
+        queryKey: eventDetailKeys.detail(eventId),
+        queryFn: () => new Promise<EventDetailData>(() => undefined),
+      })
+      .catch(() => undefined);
+    patchStagedVotesApiMock.mockResolvedValue({
+      success: true,
+      stagedSlotCount: 1,
+    });
+
+    fire(queryClient, addSlot("slot-1"));
+    await flush();
+
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a commit's refetch when a patch is queued behind it", async () => {
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    patchStagedVotesApiMock.mockResolvedValue({
+      success: true,
+      stagedSlotCount: 1,
+    });
+    const commitObserver = new MutationObserver(queryClient, {
+      mutationKey: stagedVoteMutationKey(eventId),
+      scope: stagedVoteMutationScope(eventId),
+      mutationFn: () => Promise.resolve({ success: true, committedSlots: 1 }),
+      onSettled: () => {
+        requestEventDetailResync(queryClient, eventId);
+        resyncEventDetailWhenSettled(queryClient, eventId);
+      },
+    });
+
+    void commitObserver.mutate(undefined);
+    fire(queryClient, addSlot("slot-2"));
     await flush();
 
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
