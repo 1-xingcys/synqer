@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import compression from 'compression';
 import session from 'express-session';
 import { EnvVars } from './config/env.validation';
 import { PrismaService } from './prisma/prisma.service';
@@ -48,6 +49,9 @@ async function bootstrap() {
   // X-Forwarded-* headers from that hop. Otherwise it judges the connection
   // not to be https and withholds secure cookies.
   app.set('trust proxy', 1);
+
+  // Cloud Run does not compress responses on its own.
+  app.use(compression());
 
   // Configure session
   const prisma = app.get(PrismaService);
