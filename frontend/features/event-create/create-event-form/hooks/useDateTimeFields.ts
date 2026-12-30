@@ -28,41 +28,11 @@ export function useDateTimeFields(
     [setFormData],
   );
 
-  const handleStartDateChange = useCallback(
-    (day: CalendarDay | null) => {
-      setFormData((prev) => {
-        const newData = { ...prev, startDate: day };
-
-        // If end date is before start date, update it
-        if (day && prev.endDate && prev.endDate < day) {
-          newData.endDate = day;
-        }
-        // If end date is null, set it to start date
-        if (day && !prev.endDate) {
-          newData.endDate = day;
-        }
-
-        return withSyncedVotingDeadline(newData);
-      });
-    },
-    [setFormData],
-  );
-
-  const handleEndDateChange = useCallback(
-    (day: CalendarDay | null) => {
-      setFormData((prev) => {
-        const newData = { ...prev, endDate: day };
-
-        if (day && prev.startDate && prev.startDate > day) {
-          newData.startDate = day;
-        }
-
-        if (day && !prev.startDate) {
-          newData.startDate = day;
-        }
-
-        return newData;
-      });
+  const handleDatesChange = useCallback(
+    (update: (dates: CalendarDay[]) => CalendarDay[]) => {
+      setFormData((prev) =>
+        withSyncedVotingDeadline({ ...prev, dates: update(prev.dates) }),
+      );
     },
     [setFormData],
   );
@@ -119,8 +89,7 @@ export function useDateTimeFields(
 
   return {
     handleEventTypeChange,
-    handleStartDateChange,
-    handleEndDateChange,
+    handleDatesChange,
     handleStartTimeChange,
     handleEndTimeChange,
     handleTimeZoneChange,

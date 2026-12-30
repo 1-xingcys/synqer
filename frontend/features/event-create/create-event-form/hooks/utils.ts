@@ -37,7 +37,7 @@ export function parseTimeToMinutes(time: string): number {
 
 type VotingDeadlineDefaultInput = Pick<
   CreateEventFormData,
-  "eventType" | "startDate" | "startTime" | "endTime" | "timeZone"
+  "eventType" | "dates" | "startTime" | "endTime" | "timeZone"
 >;
 
 /**
@@ -63,7 +63,8 @@ export function getDefaultVotingDeadline(
     };
   }
 
-  if (!formData.startDate) {
+  const firstDate = formData.dates[0];
+  if (!firstDate) {
     return null;
   }
 
@@ -72,12 +73,11 @@ export function getDefaultVotingDeadline(
   // created, so fall back to the end of the same day's window.
   const wallNow = instantToZonedWallClock(now, formData.timeZone);
   const hasStartPassed =
-    wallClockToDate(
-      calendarDayToWallClock(formData.startDate, formData.startTime),
-    ) <= wallNow;
+    wallClockToDate(calendarDayToWallClock(firstDate, formData.startTime)) <=
+    wallNow;
 
   return {
-    date: formData.startDate,
+    date: firstDate,
     time: toDeadlineTime(
       hasStartPassed ? formData.endTime : formData.startTime,
     ),

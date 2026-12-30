@@ -20,12 +20,15 @@ export const DEFAULT_WEEKDAYS: Weekday[] = [
   "FRIDAY",
 ];
 
+/** Mirrors the backend limit on one-time events. */
+export const MAX_CANDIDATE_DATES = 92;
+
 export interface CreateEventFormData {
   eventType: EventType;
   title: string;
   description: string;
-  startDate: CalendarDay | null;
-  endDate: CalendarDay | null;
+  /** Candidate days of a one-time event, unique and ascending. */
+  dates: CalendarDay[];
   weekdays: Weekday[];
   startTime: string;
   endTime: string;

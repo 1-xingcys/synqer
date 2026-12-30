@@ -2,14 +2,16 @@
 
 import { useMemo } from "react";
 import { isVotingDeadlineComplete } from "@/lib/event/votingDeadline";
-import { CreateEventFormData } from "../types";
+import { CreateEventFormData, MAX_CANDIDATE_DATES } from "../types";
 import { todayInZone } from "@/lib/time";
 import { parseTimeToMinutes } from "./utils";
 
 export enum ValidationError {
   TitleRequired = "TitleRequired",
   StartTimeAfterEndTime = "StartTimeAfterEndTime",
-  StartDateInPast = "StartDateInPast",
+  DatesRequired = "DatesRequired",
+  DateInPast = "DateInPast",
+  TooManyDates = "TooManyDates",
   DeadlineRequired = "DeadlineRequired",
   WeekdaysRequired = "WeekdaysRequired",
 }
@@ -35,15 +37,18 @@ export function getCreateEventValidationErrors(
     errorSet.add(ValidationError.StartTimeAfterEndTime);
   }
 
-  // Only the calendar day matters: a voting window may legitimately start
-  // earlier today than "now" (e.g. creating a 09:00-18:00 window at noon),
-  // so the time of day is never compared against the clock.
-  if (
-    !isRecurring &&
-    formData.startDate &&
-    formData.startDate < todayInZone(formData.timeZone, now)
-  ) {
-    errorSet.add(ValidationError.StartDateInPast);
+  if (!isRecurring) {
+    if (formData.dates.length === 0) {
+      errorSet.add(ValidationError.DatesRequired);
+    }
+    if (formData.dates.length > MAX_CANDIDATE_DATES) {
+      errorSet.add(ValidationError.TooManyDates);
+    }
+    // Only the calendar day matters: today stays valid after its start time.
+    const today = todayInZone(formData.timeZone, now);
+    if (formData.dates.some((day) => day < today)) {
+      errorSet.add(ValidationError.DateInPast);
+    }
   }
 
   if (
@@ -92,8 +97,7 @@ export function hasCreateEventUnsavedChanges(
     formData.eventType !== initialFormData.eventType ||
     formData.title !== initialFormData.title ||
     formData.description !== initialFormData.description ||
-    formData.startDate !== initialFormData.startDate ||
-    formData.endDate !== initialFormData.endDate ||
+    !isSameStringArray(formData.dates, initialFormData.dates) ||
     !isSameStringArray(formData.weekdays, initialFormData.weekdays) ||
     formData.startTime !== initialFormData.startTime ||
     formData.endTime !== initialFormData.endTime ||
