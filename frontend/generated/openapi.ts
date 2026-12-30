@@ -735,6 +735,7 @@ export interface components {
         Weekday: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
         EventScheduleDto: {
             kind: components["schemas"]["EventType"];
+            dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
             /** Format: date-time */
             startDate?: string;
@@ -792,6 +793,13 @@ export interface components {
         EventVoteMode: "AVAILABLE" | "UNAVAILABLE";
         CreateEventDto: {
             type?: components["schemas"]["EventType"];
+            /**
+             * @example [
+             *       "2027-08-07",
+             *       "2027-08-14"
+             *     ]
+             */
+            dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
             /** @enum {number} */
             defaultGranularityMin?: 15 | 30 | 60;

@@ -35,6 +35,15 @@ export class EventScheduleDto {
   startDate?: Date;
   endDate?: Date;
 
+  // Candidate days of a one-time event, ascending
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    isArray: true,
+    required: false,
+  })
+  dates?: Date[];
+
   @ApiProperty({
     enum: Weekday,
     enumName: 'Weekday',

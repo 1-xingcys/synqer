@@ -76,6 +76,7 @@ export class EventUpdateService {
         kind: schedule.type,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
+        dates: schedule.dates,
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,

@@ -9,35 +9,28 @@ type RecurringSlot = {
 };
 
 /**
- * 時間槽生成和處理服務（純邏輯，不存取資料庫）
+ * Slot generation (pure logic, no database access)
  */
 @Injectable()
 export class TimeSlotService {
   /**
-   * 工具：將時間字串轉換為分鐘數（例如 "09:00" -> 540）
+   * Convert a time string to minutes of the day ("09:00" -> 540)
    */
   parseTimeToMinutes(time: string): number {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
   }
 
-  /**
-   * 工具：展開所有時間格子
-   * 從 startDate 到 endDate，每天從 startMinute 到 endMinute，以 slotDuration 切割
-   */
+  /** Split the daily window of every candidate date into slots. */
   generateTimeSlots(
-    startDate: Date,
-    endDate: Date,
+    dates: Date[],
     startMinuteOfDay: number,
     endMinuteOfDay: number,
     slotDurationMin: number,
   ): OneTimeSlot[] {
     const slots: OneTimeSlot[] = [];
 
-    // 遍歷每一天
-    const currentDate = new Date(startDate);
-    while (currentDate <= endDate) {
-      // 遍歷當天的每個時間段
+    for (const date of dates) {
       let currentMinute = startMinuteOfDay;
       while (currentMinute < endMinuteOfDay) {
         const nextMinute = Math.min(
@@ -45,15 +38,12 @@ export class TimeSlotService {
           endMinuteOfDay,
         );
         slots.push({
-          date: new Date(currentDate),
+          date: new Date(date),
           startMinute: currentMinute,
           endMinute: nextMinute,
         });
         currentMinute = nextMinute;
       }
-
-      // 移到下一天
-      currentDate.setDate(currentDate.getDate() + 1);
     }
 
     return slots;

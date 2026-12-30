@@ -171,6 +171,7 @@ describe('EventMapperService', () => {
       createdAt: new Date('2024-12-01'),
       timeZone: 'Asia/Taipei',
       oneTimeSchedule: {
+        dates: [new Date('2024-12-25'), new Date('2024-12-26')],
         startDate: new Date('2024-12-25'),
         endDate: new Date('2024-12-26'),
         startMinuteOfDay: 540,
@@ -200,6 +201,7 @@ describe('EventMapperService', () => {
         description: 'Description',
         schedule: {
           kind: EventType.ONE_TIME,
+          dates: [new Date('2024-12-25'), new Date('2024-12-26')],
           startDate: new Date('2024-12-25'),
           endDate: new Date('2024-12-26'),
           weekdays: undefined,
@@ -314,6 +316,7 @@ describe('EventMapperService', () => {
       description: 'Description',
       createdAt: new Date('2024-12-01'),
       oneTimeSchedule: {
+        dates: [new Date('2024-12-25'), new Date('2024-12-26')],
         startDate: new Date('2024-12-25'),
         endDate: new Date('2024-12-26'),
         startMinuteOfDay: 540,
@@ -348,6 +351,7 @@ describe('EventMapperService', () => {
         description: 'Description',
         schedule: {
           kind: EventType.ONE_TIME,
+          dates: [new Date('2024-12-25'), new Date('2024-12-26')],
           startDate: new Date('2024-12-25'),
           endDate: new Date('2024-12-26'),
           startMinuteOfDay: 540,
