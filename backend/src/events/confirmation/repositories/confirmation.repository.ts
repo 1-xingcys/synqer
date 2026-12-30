@@ -3,14 +3,14 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 /**
- * 確認時段資料存取層
+ * Data access for confirmed slots and the staged confirmation draft
  */
 @Injectable()
 export class ConfirmationRepository {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * 驗證時間槽是否屬於指定活動
+   * Find which of the given slots belong to the event
    */
   async findSlotsByIdsAndEventId(eventId: string, slotIds: string[]) {
     return this.prisma.eventTimeSlot.findMany({
@@ -22,7 +22,7 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 刪除活動的所有確認時段
+   * Delete every confirmed slot of an event
    */
   async deleteAllConfirmedSlots(
     eventId: string,
@@ -35,7 +35,7 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 批次建立確認時段
+   * Create confirmed slots in bulk
    */
   async createConfirmedSlots(
     eventId: string,
@@ -53,25 +53,40 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 使用交易更新確認時段
+   * Run every write to an event's confirmation as a single critical section.
+   * Read the draft inside the callback, through its transaction client.
    */
-  async updateConfirmedSlotsInTransaction(eventId: string, slotIds: string[]) {
-    return this.prisma.$transaction(
-      async (prisma: Prisma.TransactionClient) => {
-        // 刪除現有的確認時段
-        await this.deleteAllConfirmedSlots(eventId, prisma);
-
-        // 新增新的確認時段
-        await this.createConfirmedSlots(eventId, slotIds, prisma);
-      },
-    );
+  async runInConfirmationLock<T>(
+    eventId: string,
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`confirmation:${eventId}`}, 0))`;
+      return fn(tx);
+    });
   }
 
   /**
-   * 查詢活動目前已確認的 slot IDs
+   * Replace the confirmed slots. The caller must hold the confirmation lock.
    */
-  async findConfirmedSlotIds(eventId: string) {
-    const rows = await this.prisma.confirmedEventTimeSlot.findMany({
+  async replaceConfirmedSlots(
+    eventId: string,
+    slotIds: string[],
+    tx: Prisma.TransactionClient,
+  ) {
+    await this.deleteAllConfirmedSlots(eventId, tx);
+    await this.createConfirmedSlots(eventId, slotIds, tx);
+  }
+
+  /**
+   * Find the slot IDs currently confirmed for an event
+   */
+  async findConfirmedSlotIds(
+    eventId: string,
+    prismaClient?: Prisma.TransactionClient,
+  ) {
+    const client = prismaClient || this.prisma;
+    const rows = await client.confirmedEventTimeSlot.findMany({
       where: { eventId },
       select: { slotId: true },
     });
@@ -79,10 +94,14 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 查詢活動目前的 staged confirmation 草稿
+   * Find an event's staged confirmation draft
    */
-  async findStagedConfirmation(eventId: string) {
-    return this.prisma.eventStagedConfirmation.findUnique({
+  async findStagedConfirmation(
+    eventId: string,
+    prismaClient?: Prisma.TransactionClient,
+  ) {
+    const client = prismaClient || this.prisma;
+    return client.eventStagedConfirmation.findUnique({
       where: { eventId },
       select: {
         slotIds: true,
@@ -93,7 +112,7 @@ export class ConfirmationRepository {
   }
 
   /**
-   * upsert staged confirmation 草稿
+   * Upsert the staged confirmation draft
    */
   async upsertStagedConfirmation(
     eventId: string,
@@ -117,7 +136,7 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 刪除 staged confirmation 草稿
+   * Delete the staged confirmation draft
    */
   async deleteStagedConfirmation(
     eventId: string,
@@ -130,25 +149,20 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 提交 staged confirmation 草稿並清除草稿
+   * Turn the draft into confirmed slots and clear it. The caller must hold the
+   * confirmation lock.
    */
-  async commitStagedConfirmationInTransaction(
+  async commitStagedConfirmation(
     eventId: string,
     slotIds: string[],
+    tx: Prisma.TransactionClient,
   ) {
-    return this.prisma.$transaction(
-      async (prisma: Prisma.TransactionClient) => {
-        await this.deleteAllConfirmedSlots(eventId, prisma);
-        if (slotIds.length > 0) {
-          await this.createConfirmedSlots(eventId, slotIds, prisma);
-        }
-        await this.deleteStagedConfirmation(eventId, prisma);
-      },
-    );
+    await this.replaceConfirmedSlots(eventId, slotIds, tx);
+    await this.deleteStagedConfirmation(eventId, tx);
   }
 
   /**
-   * 查詢活動及其確認時段
+   * Find an event with its confirmed slots
    */
   async findEventWithConfirmedSlots(eventId: string) {
     return this.prisma.event.findUnique({
@@ -173,7 +187,7 @@ export class ConfirmationRepository {
   }
 
   /**
-   * 查詢活動基本資訊
+   * Find an event's basic info
    */
   async findEventBasicInfo(eventId: string) {
     return this.prisma.event.findUnique({
