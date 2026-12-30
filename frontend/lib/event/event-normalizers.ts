@@ -23,6 +23,7 @@ type EventLike = {
   capabilities: EventCapabilities;
   schedule: {
     kind: EventType;
+    dates?: string[];
     startDate?: string;
     endDate?: string;
     weekdays?: Weekday[];
@@ -114,6 +115,7 @@ function buildSchedule(event: EventLike): EventSchedule {
 
   return {
     kind: "ONE_TIME",
+    dates: (event.schedule.dates ?? []).map(toCandidateDay),
     startDate: toCandidateDay(
       requireField(event.schedule.startDate, "startDate", event.schedule.kind),
     ),

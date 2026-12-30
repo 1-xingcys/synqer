@@ -249,6 +249,37 @@ describe('FlexMessageService', () => {
     });
   });
 
+  describe('buildOneTimeEventShareFlexMessage', () => {
+    const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
+    const textFor = (dates: Date[], start = dates[0], end = dates.at(-1)!) =>
+      JSON.stringify(
+        service.buildOneTimeEventShareFlexMessage({
+          eventId: 'evt',
+          title: 'Trip',
+          hostName: 'Host',
+          dates,
+          startDate: start,
+          endDate: end,
+          startTime: '09:00',
+          endTime: '18:00',
+        }),
+      );
+
+    it.each([
+      [['2027-08-01'], '8/1 09:00 ~ 18:00'],
+      [['2027-08-01', '2027-08-02'], '8/1 ~ 8/2 09:00 ~ 18:00'],
+      [['2027-08-01', '2027-08-07'], '8/1 ~ 8/7（共 2 天） 09:00 ~ 18:00'],
+    ])('describes %j', (days, expected) => {
+      expect(textFor(days.map(day))).toContain(`"${expected}"`);
+    });
+
+    it('shows no day count for a row without dates', () => {
+      expect(textFor([], day('2025-12-13'), day('2025-12-11'))).toContain(
+        '"12/13 ~ 12/11 09:00 ~ 18:00"',
+      );
+    });
+  });
+
   describe('buildVoteReminderMessage', () => {
     it('should build a textV2 message with mention substitution', () => {
       const members = [

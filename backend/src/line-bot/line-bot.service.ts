@@ -13,6 +13,7 @@ import {
   EventStatus,
 } from '../events/shared/services/event-status.service';
 import { ConfirmedTimeService } from '../events/shared/services/confirmed-time.service';
+import { EventScheduleService } from '../events/shared/services/event-schedule.service';
 import {
   WebhookEvent,
   MessageEvent,
@@ -39,6 +40,7 @@ export class LineBotService implements OnModuleInit {
     private flexMessage: FlexMessageService,
     private eventStatusService: EventStatusService,
     private confirmedTimeService: ConfirmedTimeService,
+    private eventScheduleService: EventScheduleService,
     private config: ConfigService<EnvVars, true>,
   ) {}
 
@@ -634,6 +636,7 @@ export class LineBotService implements OnModuleInit {
       title: event.title,
       hostName: host.displayName,
       hostAvatarUrl: host.pictureUrl,
+      dates: this.eventScheduleService.resolveSchedule(event).dates ?? [],
       startDate: event.oneTimeSchedule.startDate,
       endDate: event.oneTimeSchedule.endDate,
       startTime: formatTime(event.oneTimeSchedule.startMinuteOfDay),

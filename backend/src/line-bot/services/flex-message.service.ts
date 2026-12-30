@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventType } from '@prisma/client';
 import { EventStatus } from '../../events/shared/services/event-status.service';
+import { countCalendarDays } from '../../events/shared/utils/candidate-dates';
 import { EnvVars } from '../../config/env.validation';
 import {
   ConfirmedSelection,
@@ -592,6 +593,7 @@ export class FlexMessageService {
     title: string | null;
     hostName: string;
     hostAvatarUrl?: string | null;
+    dates: Date[];
     startDate: Date;
     endDate: Date;
     startTime: string; // HH:mm
@@ -614,6 +616,7 @@ export class FlexMessageService {
     title: string | null;
     hostName: string;
     hostAvatarUrl?: string | null;
+    dates: Date[];
     startDate: Date;
     endDate: Date;
     startTime: string;
@@ -702,6 +705,7 @@ export class FlexMessageService {
             size: 'sm',
             color: '#333333',
             margin: 'xs',
+            wrap: true,
           } as FlexText,
         ],
       } as FlexBox,
@@ -769,6 +773,7 @@ export class FlexMessageService {
    * 格式化投票時間範圍
    */
   private formatVotingDateRange(info: {
+    dates: Date[];
     startDate: Date;
     endDate: Date;
     startTime: string;
@@ -784,7 +789,11 @@ export class FlexMessageService {
     if (start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)) {
       return `${startMonth}/${startDay} ${info.startTime} ~ ${info.endTime}`;
     }
-    return `${startMonth}/${startDay} ~ ${endMonth}/${endDay} ${info.startTime} ~ ${info.endTime}`;
+    const skipsDays =
+      info.dates.length > 0 &&
+      info.dates.length < countCalendarDays(start, end);
+    const dayCount = skipsDays ? `（共 ${info.dates.length} 天）` : '';
+    return `${startMonth}/${startDay} ~ ${endMonth}/${endDay}${dayCount} ${info.startTime} ~ ${info.endTime}`;
   }
 
   private formatMinuteOfDay(minuteOfDay: number): string {

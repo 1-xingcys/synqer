@@ -381,6 +381,47 @@ describe("buildSlotMatrixRows", () => {
     expect(outside.rectEdgeTop).toBe(false);
   });
 
+  it("closes the drag outline on both sides of a date gap", () => {
+    // Drop day index 3, so 2 and 4 become neighbouring columns.
+    const paginatedDates = fixture.paginatedDates.filter((_, i) => i !== 3);
+    const rows = buildSlotMatrixRows({
+      ...fixture,
+      paginatedDates,
+      displaySelection: new Set(),
+      committedDisplaySelection: new Set(),
+      hasStagedVoteDraft: false,
+      dragRect: { minRow: 0, maxRow: 0, minDate: 1, maxDate: 4 },
+      getCellData: makeGetCellData(),
+      getCalendarProjectionForCell: () => EMPTY_CALENDAR_PROJECTION,
+    });
+    const cells = rows[0].cells;
+
+    expect(cells.map((cell) => cell.gapBefore)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(cells[1]).toMatchObject({
+      rectEdgeLeft: true,
+      rectEdgeRight: false,
+    });
+    expect(cells[2]).toMatchObject({
+      rectEdgeLeft: false,
+      rectEdgeRight: true,
+    });
+    expect(cells[3]).toMatchObject({
+      rectEdgeLeft: true,
+      rectEdgeRight: false,
+    });
+    expect(cells[4]).toMatchObject({
+      rectEdgeLeft: false,
+      rectEdgeRight: true,
+    });
+  });
+
   it("reports no rectangle when no drag is in progress", () => {
     const cells = cellsByKey(
       buildRows({ getCellData: makeGetCellData(), dragRect: null }),

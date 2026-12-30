@@ -5,6 +5,7 @@ import {
   SlotMatrixRowViewModel,
   TimeSlot,
 } from "../../types";
+import { axisSpanOfSlot, isAxisGap } from "@/lib/event/axisSpan";
 import type { SlotCellData } from "./useSlotCellDataProjection";
 
 export interface SlotMatrixDragRect {
@@ -57,6 +58,15 @@ export function buildSlotMatrixRows({
 }: BuildSlotMatrixRowsInput): SlotMatrixRowViewModel[] {
   const rows: SlotMatrixRowViewModel[] = [];
 
+  const axes = paginatedDates.map((dateKey) => {
+    const slot = slotsByDate[dateKey]?.[0];
+    return slot ? axisSpanOfSlot(slot) : null;
+  });
+  const gapBefore = axes.map((axis, index) => {
+    const previous = axes[index - 1];
+    return Boolean(axis && previous && isAxisGap(previous, axis));
+  });
+
   for (let rowIndex = 0; rowIndex < mergedTimeRows.length; rowIndex++) {
     const row = mergedTimeRows[rowIndex];
     const cells: SlotMatrixCellViewModel[] = [];
@@ -108,8 +118,9 @@ export function buildSlotMatrixRows({
         inRectangle = true;
         rectEdgeTop = rowIndex === dragRect.minRow;
         rectEdgeBottom = rowIndex === dragRect.maxRow;
-        rectEdgeLeft = dateIndex === dragRect.minDate;
-        rectEdgeRight = dateIndex === dragRect.maxDate;
+        rectEdgeLeft = dateIndex === dragRect.minDate || gapBefore[dateIndex];
+        rectEdgeRight =
+          dateIndex === dragRect.maxDate || Boolean(gapBefore[dateIndex + 1]);
       }
 
       const calendarProjection = getCalendarProjectionForCell(
@@ -122,6 +133,7 @@ export function buildSlotMatrixRows({
         slot: firstSlot,
         rowIndex,
         dateIndex,
+        gapBefore: gapBefore[dateIndex],
         mergedSlotIdsAttr,
         isSelected,
         isPartiallySelected,

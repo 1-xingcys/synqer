@@ -89,6 +89,8 @@ export interface SlotMatrixCellViewModel {
   slot: TimeSlot;
   rowIndex: number;
   dateIndex: number;
+  /** Days are missing before this column. Read by SlotMatrix, not by the cell. */
+  gapBefore: boolean;
   /** Comma-joined slot ids, pre-joined so the cell receives a primitive. */
   mergedSlotIdsAttr: string;
   isSelected: boolean;

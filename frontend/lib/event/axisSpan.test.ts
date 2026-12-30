@@ -3,6 +3,8 @@ import {
   axisSpanKey,
   axisSpanOfSlot,
   extendAxisSpan,
+  isAxisGap,
+  mergeAxisSpans,
   type AxisSpan,
 } from "@/lib/event/axisSpan";
 import { calendarDay } from "@/lib/time";
@@ -84,5 +86,51 @@ describe("extendAxisSpan", () => {
     expect(
       extendAxisSpan(monday, { axisType: "WEEKDAY", weekday: "TUESDAY" }),
     ).toBeNull();
+  });
+});
+
+const dateSpan = (start: string, end = start): AxisSpan => ({
+  axisType: "DATE",
+  startDay: calendarDay(start),
+  endDay: calendarDay(end),
+});
+
+describe("mergeAxisSpans", () => {
+  it("joins adjacent days and splits at every gap", () => {
+    expect(
+      mergeAxisSpans(
+        ["2027-07-31", "2027-08-01", "2027-08-07", "2027-08-14"].map((day) =>
+          dateSpan(day),
+        ),
+      ),
+    ).toEqual([
+      dateSpan("2027-07-31", "2027-08-01"),
+      dateSpan("2027-08-07"),
+      dateSpan("2027-08-14"),
+    ]);
+  });
+
+  it("returns nothing for no spans", () => {
+    expect(mergeAxisSpans([])).toEqual([]);
+  });
+});
+
+describe("isAxisGap", () => {
+  it("is true only between dates that are not adjacent", () => {
+    expect(isAxisGap(dateSpan("2027-08-01"), dateSpan("2027-08-02"))).toBe(
+      false,
+    );
+    expect(isAxisGap(dateSpan("2027-08-01"), dateSpan("2027-08-07"))).toBe(
+      true,
+    );
+  });
+
+  it("never separates weekday columns", () => {
+    expect(
+      isAxisGap(
+        { axisType: "WEEKDAY", weekday: "MONDAY" },
+        { axisType: "WEEKDAY", weekday: "FRIDAY" },
+      ),
+    ).toBe(false);
   });
 });

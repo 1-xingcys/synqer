@@ -62,3 +62,24 @@ export function extendAxisSpan(
 
   return { axisType: "DATE", startDay: span.startDay, endDay: next.endDay };
 }
+
+/** Merge ordered spans into runs, starting a new run wherever two are not adjacent. */
+export function mergeAxisSpans(spans: AxisSpan[]): AxisSpan[] {
+  const runs: AxisSpan[] = [];
+  for (const span of spans) {
+    const last = runs[runs.length - 1];
+    const extended = last && extendAxisSpan(last, span);
+    if (extended) runs[runs.length - 1] = extended;
+    else runs.push(span);
+  }
+  return runs;
+}
+
+/** Whether days are missing between two neighbouring date columns. */
+export function isAxisGap(left: AxisSpan, right: AxisSpan): boolean {
+  return (
+    left.axisType === "DATE" &&
+    right.axisType === "DATE" &&
+    extendAxisSpan(left, right) === null
+  );
+}

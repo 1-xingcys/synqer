@@ -11,10 +11,11 @@ import {
   resetDatabase,
 } from '../../../../test/integration/support/database';
 
-const MIGRATION_PATH = path.resolve(
-  __dirname,
-  '../../../../prisma/migrations/20261231120000_add_one_time_schedule_dates/migration.sql',
-);
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../../../prisma/migrations');
+const BACKFILLS = [
+  '20261231120000_add_one_time_schedule_dates',
+  '20261231130000_backfill_schedule_dates',
+];
 
 const isoDays = (dates: Array<Date | null>) =>
   dates.map((date) => date?.toISOString().slice(0, 10));
@@ -96,41 +97,47 @@ describe('EventCreationService (integration)', () => {
     expect(slots).toHaveLength(6);
   });
 
-  it('backfills only the rows without dates', async () => {
-    const legacy = await service.create({
-      ...base,
-      startDate: '2027-08-31',
-      endDate: '2027-09-01',
-    });
-    const sparse = await service.create({
-      ...base,
-      dates: ['2027-08-07', '2027-08-14'],
-    });
-    await prisma.oneTimeEventSchedule.update({
-      where: { eventId: legacy.eventId },
-      data: { dates: [] },
-    });
+  it.each(BACKFILLS)(
+    '%s backfills only the rows without dates',
+    async (name) => {
+      const legacy = await service.create({
+        ...base,
+        startDate: '2027-08-31',
+        endDate: '2027-09-01',
+      });
+      const sparse = await service.create({
+        ...base,
+        dates: ['2027-08-07', '2027-08-14'],
+      });
+      await prisma.oneTimeEventSchedule.update({
+        where: { eventId: legacy.eventId },
+        data: { dates: [] },
+      });
 
-    const migration = readFileSync(MIGRATION_PATH, 'utf8');
-    await prisma.$executeRawUnsafe(
-      migration.slice(migration.indexOf('UPDATE "OneTimeEventSchedule"')),
-    );
-
-    const readDates = async (eventId: string) =>
-      isoDays(
-        (
-          await prisma.oneTimeEventSchedule.findUniqueOrThrow({
-            where: { eventId },
-          })
-        ).dates,
+      const migration = readFileSync(
+        path.join(MIGRATIONS_DIR, name, 'migration.sql'),
+        'utf8',
       );
-    expect(await readDates(legacy.eventId)).toEqual([
-      '2027-08-31',
-      '2027-09-01',
-    ]);
-    expect(await readDates(sparse.eventId)).toEqual([
-      '2027-08-07',
-      '2027-08-14',
-    ]);
-  });
+      await prisma.$executeRawUnsafe(
+        migration.slice(migration.indexOf('UPDATE "OneTimeEventSchedule"')),
+      );
+
+      const readDates = async (eventId: string) =>
+        isoDays(
+          (
+            await prisma.oneTimeEventSchedule.findUniqueOrThrow({
+              where: { eventId },
+            })
+          ).dates,
+        );
+      expect(await readDates(legacy.eventId)).toEqual([
+        '2027-08-31',
+        '2027-09-01',
+      ]);
+      expect(await readDates(sparse.eventId)).toEqual([
+        '2027-08-07',
+        '2027-08-14',
+      ]);
+    },
+  );
 });

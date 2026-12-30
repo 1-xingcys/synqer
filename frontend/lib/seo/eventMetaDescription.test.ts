@@ -18,6 +18,9 @@ const oneTime: EventMetaDescriptionInput = {
   type: "ONE_TIME",
   schedule: {
     kind: "ONE_TIME",
+    dates: ["2026-07-30", "2026-07-31", "2026-08-01", "2026-08-02"].map((day) =>
+      calendarDay(day),
+    ),
     startDate: calendarDay("2026-07-30"),
     endDate: calendarDay("2026-08-02"),
     startMinuteOfDay: 540,
@@ -45,6 +48,23 @@ describe("formatEventMetaDescription", () => {
   it("reads a dated event as its days, its daily window and its deadline", () => {
     expect(formatEventMetaDescription(oneTime, "zh-TW", LABELS)).toBe(
       "候選日期 2026/07/30 ~ 2026/08/02 · 候選時段 09:00 ~ 18:00 (Asia/Taipei) · 投票截止時間 2026/07/28 23:59",
+    );
+  });
+
+  it("counts the days when an event skips some", () => {
+    const sparse: EventMetaDescriptionInput = {
+      ...oneTime,
+      schedule: {
+        ...oneTime.schedule,
+        kind: "ONE_TIME",
+        dates: [calendarDay("2026-07-30"), calendarDay("2026-08-02")],
+        startDate: calendarDay("2026-07-30"),
+        endDate: calendarDay("2026-08-02"),
+      },
+    };
+
+    expect(formatEventMetaDescription(sparse, "zh-TW", LABELS)).toContain(
+      "候選日期 2026/07/30 ~ 2026/08/02（共 2 天）",
     );
   });
 
