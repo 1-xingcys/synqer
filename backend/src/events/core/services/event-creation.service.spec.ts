@@ -50,7 +50,6 @@ describe('EventCreationService', () => {
       endDate: '2024-12-25',
       startTime: '09:00',
       endTime: '18:00',
-      slotDurationMin: 15,
       timeZone: 'Asia/Taipei',
       shareVoteToChat: true,
     };
@@ -249,7 +248,6 @@ describe('EventCreationService', () => {
         [new Date('2024-12-25')],
         540, // startMinuteOfDay
         1440, // endMinuteOfDay (24:00)
-        15,
       );
     });
 
@@ -423,7 +421,6 @@ describe('EventCreationService', () => {
           expected,
           540,
           1080,
-          15,
         );
       });
 
@@ -497,7 +494,6 @@ describe('EventCreationService', () => {
         weekdays: [Weekday.FRIDAY, Weekday.MONDAY, Weekday.FRIDAY],
         startTime: '09:00',
         endTime: '18:00',
-        slotDurationMin: 15,
         timeZone: 'Asia/Taipei',
         votingDeadline: '2024-12-24T08:00:00Z',
         shareVoteToChat: true,
@@ -519,7 +515,6 @@ describe('EventCreationService', () => {
         [Weekday.MONDAY, Weekday.FRIDAY],
         540,
         1080,
-        15,
       );
       expect(
         eventRepository.createRecurringWithSlotsAndParticipants,

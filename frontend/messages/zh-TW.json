@@ -450,7 +450,6 @@
       "eventDescription": "描述",
       "dateRange": "日期範圍",
       "timeRange": "時間範圍",
-      "slotDuration": "時間間隔",
       "saveChanges": "儲存變更",
       "discard": "捨棄變更",
       "saved": "變更已儲存！",
@@ -909,9 +908,7 @@
       "dailyTimeWindowStartAria": "每日開始時間",
       "dailyTimeWindowEndAria": "每日結束時間",
       "timeZone": "時區",
-      "slotDuration": "時間間隔",
       "minutes": "分鐘",
-      "slotDurationDescription": "每個時段的持續時間",
       "timeError": "開始時間必須早於結束時間"
     },
     "votingDeadline": {

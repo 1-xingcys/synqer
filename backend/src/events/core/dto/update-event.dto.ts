@@ -21,7 +21,7 @@ import { GRANULARITY_OPTIONS } from '../../shared/constants/event-preference.con
  * Update event DTO
  *
  * Note: to keep data consistent, the following fields cannot be updated:
- * - dates, startDate, endDate, startTime, endTime, slotDurationMin
+ * - dates, startDate, endDate, startTime, endTime
  *   These fields affect slot generation, so updating them would leave the slots
  *   out of sync with the event settings.
  *

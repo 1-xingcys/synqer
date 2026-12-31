@@ -44,13 +44,11 @@ describe('TimeSlotService', () => {
       const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540; // 09:00
       const endMinuteOfDay = 600; // 10:00
-      const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
       expect(result).toHaveLength(4); // 4 x 15min slots = 60min
@@ -80,13 +78,11 @@ describe('TimeSlotService', () => {
       const dates = [new Date('2024-12-25'), new Date('2024-12-26')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 570; // 30 minutes
-      const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
       expect(result).toHaveLength(4); // 2 slots per day x 2 days
@@ -96,13 +92,11 @@ describe('TimeSlotService', () => {
       const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540; // 09:00
       const endMinuteOfDay = 580; // 09:40 (40 minutes total)
-      const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
       expect(result).toHaveLength(3);
@@ -115,13 +109,11 @@ describe('TimeSlotService', () => {
       const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 540;
-      const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
       expect(result).toHaveLength(0);
@@ -131,29 +123,25 @@ describe('TimeSlotService', () => {
       const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 0;
       const endMinuteOfDay = 1440; // 24:00
-      const slotDurationMin = 60;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
-      expect(result).toHaveLength(24); // 24 hours
+      expect(result).toHaveLength(96); // 24 hours x 4
     });
 
     it('should generate unique dates for each day', () => {
       const dates = [new Date('2024-12-25'), new Date('2024-12-26'), new Date('2024-12-27')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 555;
-      const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
         dates,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
       );
 
       expect(result).toHaveLength(3); // 1 slot per day x 3 days
@@ -169,7 +157,6 @@ describe('TimeSlotService', () => {
         [new Date('2027-08-07'), new Date('2027-08-14')],
         540,
         570,
-        15,
       );
 
       expect(
@@ -188,25 +175,24 @@ describe('TimeSlotService', () => {
       const result = service.generateRecurringTimeSlots(
         [Weekday.MONDAY, Weekday.WEDNESDAY, Weekday.FRIDAY],
         540,
-        600,
-        30,
+        570,
       );
 
       expect(result).toHaveLength(6);
       expect(result[0]).toMatchObject({
         weekday: Weekday.MONDAY,
         startMinute: 540,
-        endMinute: 570,
+        endMinute: 555,
       });
       expect(result[2]).toMatchObject({
         weekday: Weekday.WEDNESDAY,
         startMinute: 540,
-        endMinute: 570,
+        endMinute: 555,
       });
       expect(result[4]).toMatchObject({
         weekday: Weekday.FRIDAY,
         startMinute: 540,
-        endMinute: 570,
+        endMinute: 555,
       });
     });
   });

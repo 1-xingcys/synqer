@@ -658,7 +658,6 @@ describe('GoogleCalendarService', () => {
           endDate: new Date('2024-01-15T00:00:00.000Z'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 855,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
         slots: [
@@ -755,7 +754,6 @@ describe('GoogleCalendarService', () => {
           endDate: new Date('2024-01-15T00:00:00.000Z'),
           startMinuteOfDay: 0,
           endMinuteOfDay: 1440,
-          slotDurationMin: 30,
         },
         recurringSchedule: null,
         slots: [
@@ -829,7 +827,6 @@ describe('GoogleCalendarService', () => {
           weekdays: ['MONDAY'],
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         slots: [],
       });

@@ -6,8 +6,6 @@ import {
   IsDateString,
   IsInt,
   IsIn,
-  Min,
-  Max,
   IsArray,
   IsBoolean,
   IsISO8601,
@@ -115,10 +113,9 @@ export class CreateEventDto {
   })
   endTime?: string; // "18:00" or "24:00"
 
+  /** Ignored. Accepted because pages opened before its removal still send it. */
+  @ApiPropertyOptional({ deprecated: true })
   @IsOptional()
-  @IsInt()
-  @Min(5)
-  @Max(120)
   slotDurationMin?: number;
 
   @IsOptional()

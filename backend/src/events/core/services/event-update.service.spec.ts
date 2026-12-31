@@ -71,7 +71,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -122,7 +121,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -157,7 +155,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -195,7 +192,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -233,7 +229,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -268,7 +263,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -283,7 +277,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -319,7 +312,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -334,7 +326,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -420,7 +411,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -450,7 +440,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -488,7 +477,6 @@ describe('EventUpdateService', () => {
           endDate: new Date(),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -524,7 +512,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -539,7 +526,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };
@@ -574,7 +560,6 @@ describe('EventUpdateService', () => {
           endDate: new Date('2024-12-25'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       };

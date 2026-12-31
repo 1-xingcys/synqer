@@ -31,7 +31,6 @@ type EventLike = {
     weekdays?: Weekday[];
     startMinuteOfDay?: number;
     endMinuteOfDay?: number;
-    slotDurationMin?: number;
   };
 };
 
@@ -111,11 +110,6 @@ function buildSchedule(event: EventLike): EventSchedule {
         "endMinuteOfDay",
         event.schedule.kind,
       ),
-      slotDurationMin: requireField(
-        event.schedule.slotDurationMin,
-        "slotDurationMin",
-        event.schedule.kind,
-      ),
     };
   }
 
@@ -137,11 +131,6 @@ function buildSchedule(event: EventLike): EventSchedule {
     endMinuteOfDay: requireField(
       event.schedule.endMinuteOfDay,
       "endMinuteOfDay",
-      event.schedule.kind,
-    ),
-    slotDurationMin: requireField(
-      event.schedule.slotDurationMin,
-      "slotDurationMin",
       event.schedule.kind,
     ),
   };

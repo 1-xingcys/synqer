@@ -15,7 +15,6 @@ function buildEvent(overrides: Record<string, unknown> = {}) {
       endDate: "2026-07-11T00:00:00.000Z",
       startMinuteOfDay: 540,
       endMinuteOfDay: 1080,
-      slotDurationMin: 30,
     },
     ...overrides,
   };

@@ -834,7 +834,6 @@ describe('LineBotService', () => {
           endDate: day('2027-08-02'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 1080,
-          slotDurationMin: 15,
         },
       });
       mockPrismaService.user.findUnique.mockResolvedValue({

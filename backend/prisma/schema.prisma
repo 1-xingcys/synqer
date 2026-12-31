@@ -238,7 +238,9 @@ model OneTimeEventSchedule {
   dates            DateTime[] @default([]) // Candidate days at UTC midnight, ascending; startDate/endDate mirror its ends
   startMinuteOfDay Int
   endMinuteOfDay   Int
-  slotDurationMin  Int      @default(15)
+  // Unused. Ignored so the client stops selecting it; drop it once no deployed
+  // backend reads it.
+  slotDurationMin  Int      @default(15) @ignore
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -253,7 +255,9 @@ model RecurringEventSchedule {
   weekdays         Weekday[] @default([])
   startMinuteOfDay Int
   endMinuteOfDay   Int
-  slotDurationMin  Int       @default(15)
+  // Unused. Ignored so the client stops selecting it; drop it once no deployed
+  // backend reads it.
+  slotDurationMin  Int       @default(15) @ignore
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
