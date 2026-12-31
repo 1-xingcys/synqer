@@ -207,7 +207,7 @@ export default function VoteTimeGrid({
               ×
             </button>
           </div>
-          <div className="p-3 sm:p-4 max-h-[80vh] overflow-y-auto">
+          <div className="p-3 sm:p-4 max-h-[80vh] overflow-y-auto overscroll-contain">
             <GoogleCalendarPanel
               eventId={eventId}
               googleCalendarStatus={googleCalendarStatus}

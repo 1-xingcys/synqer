@@ -95,7 +95,7 @@ export function SlotDetailModal({
       </div>
 
       {/* Content */}
-      <div className="p-5 max-h-[60vh] overflow-y-auto">
+      <div className="p-5 max-h-[60vh] overflow-y-auto overscroll-contain">
         {/* Summary */}
         <div className="mb-4 pb-4 border-b border-gray-100 dark:border-zinc-800">
           <div className="flex items-center gap-3">
