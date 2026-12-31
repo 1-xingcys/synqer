@@ -1,6 +1,9 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { eventDetailKeys, type EventDetailData } from "@/hooks/useEventDetail";
+import {
+  eventDetailKeys,
+  type EventDetailResponse,
+} from "@/hooks/useEventDetail";
 import { VoteMode } from "@/types/event";
 import {
   createPatchStagedVotesMutationOptions,
@@ -43,7 +46,7 @@ function seedEventDetail(queryClient: QueryClient) {
     votes: [],
     stagedVote: null,
     expectedParticipants: [{ userId: currentUserId, hasVoted: false }],
-  } as unknown as EventDetailData);
+  } as unknown as EventDetailResponse);
 }
 
 function fire(queryClient: QueryClient, variables: PatchStagedVotesVariables) {
@@ -158,7 +161,7 @@ describe("createPatchStagedVotesMutationOptions", () => {
     void queryClient
       .fetchQuery({
         queryKey: eventDetailKeys.detail(eventId),
-        queryFn: () => new Promise<EventDetailData>(() => undefined),
+        queryFn: () => new Promise<EventDetailResponse>(() => undefined),
       })
       .catch(() => undefined);
     patchStagedVotesApiMock.mockResolvedValue({
@@ -248,7 +251,7 @@ describe("createPatchStagedVotesMutationOptions", () => {
     fire(queryClient, addSlot("slot-2"));
     await flush();
 
-    const data = queryClient.getQueryData<EventDetailData>(
+    const data = queryClient.getQueryData<EventDetailResponse>(
       eventDetailKeys.detail(eventId),
     );
     expect(data?.stagedVote?.slotIds).toEqual(["slot-1", "slot-2"]);

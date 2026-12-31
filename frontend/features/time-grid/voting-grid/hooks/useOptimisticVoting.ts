@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { eventDetailKeys, EventDetailData } from "@/hooks/useEventDetail";
+import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
 import { commitStagedVotesApi } from "./votingApi";
 import {
   createPatchStagedVotesMutationOptions,
@@ -132,7 +132,7 @@ export function useOptimisticVoting({
         queryKey: eventDetailKeys.detail(eventId),
       });
 
-      const currentData = queryClient.getQueryData<EventDetailData>(
+      const currentData = queryClient.getQueryData<EventDetailResponse>(
         eventDetailKeys.detail(eventId),
       );
 
@@ -144,7 +144,7 @@ export function useOptimisticVoting({
       };
     },
     onSuccess: async (_response, _variables, context) => {
-      queryClient.setQueryData<EventDetailData>(
+      queryClient.setQueryData<EventDetailResponse>(
         eventDetailKeys.detail(eventId),
         (old) => {
           if (!old) return old;

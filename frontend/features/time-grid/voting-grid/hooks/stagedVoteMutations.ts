@@ -1,7 +1,7 @@
 "use client";
 
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
-import { eventDetailKeys, EventDetailData } from "@/hooks/useEventDetail";
+import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
 import { patchStagedVotesApi } from "./votingApi";
 import { VoteMode } from "@/types/event";
 
@@ -12,7 +12,7 @@ export interface PatchStagedVotesVariables {
 }
 
 interface PatchStagedVotesContext {
-  previousData: EventDetailData | undefined;
+  previousData: EventDetailResponse | undefined;
 }
 
 type PatchStagedVotesResponse = Awaited<ReturnType<typeof patchStagedVotesApi>>;
@@ -77,7 +77,7 @@ export function resyncEventDetailWhenSettled(
 }
 
 function getCurrentUserCommittedSlots(
-  data: EventDetailData,
+  data: EventDetailResponse,
   currentUserId: string,
 ): Set<string> {
   return new Set(
@@ -88,7 +88,7 @@ function getCurrentUserCommittedSlots(
 }
 
 export function getCurrentUserHasVoted(
-  data: EventDetailData,
+  data: EventDetailResponse,
   currentUserId: string,
 ): boolean {
   return data.expectedParticipants.some(
@@ -138,11 +138,11 @@ export function createPatchStagedVotesMutationOptions({
       }
       await queryClient.cancelQueries({ queryKey });
 
-      const previousData = queryClient.getQueryData<EventDetailData>(
+      const previousData = queryClient.getQueryData<EventDetailResponse>(
         eventDetailKeys.detail(eventId),
       );
 
-      queryClient.setQueryData<EventDetailData>(
+      queryClient.setQueryData<EventDetailResponse>(
         eventDetailKeys.detail(eventId),
         (old) => {
           if (!old) return old;

@@ -7,7 +7,7 @@ import { apiFetchJson, apiFetchVoid } from "@/lib/api/apiClient";
 import type { operations } from "@/generated/openapi";
 import {
   hostedEventKeys,
-  HostedEventDetailData,
+  HostedEventDetailResponse,
 } from "@/hooks/useHostedEventDetail";
 import type { StagedConfirmation } from "@/types/event";
 
@@ -104,7 +104,7 @@ export function useEventTimeConfirmation({
       await queryClient.cancelQueries({ queryKey });
     },
     onSuccess: (_response, { addSlotIds, removeSlotIds }) => {
-      queryClient.setQueryData<HostedEventDetailData>(queryKey, (old) => {
+      queryClient.setQueryData<HostedEventDetailResponse>(queryKey, (old) => {
         if (!old) return old;
 
         const allSlotIds = old.slots.map((slot) => slot.id);
@@ -156,7 +156,7 @@ export function useEventTimeConfirmation({
       setConfirmError(null);
     },
     onSuccess: (response) => {
-      queryClient.setQueryData<HostedEventDetailData>(queryKey, (old) => {
+      queryClient.setQueryData<HostedEventDetailResponse>(queryKey, (old) => {
         if (!old) return old;
 
         return {
@@ -185,9 +185,9 @@ export function useEventTimeConfirmation({
       await queryClient.cancelQueries({ queryKey });
 
       const previousData =
-        queryClient.getQueryData<HostedEventDetailData>(queryKey);
+        queryClient.getQueryData<HostedEventDetailResponse>(queryKey);
 
-      queryClient.setQueryData<HostedEventDetailData>(queryKey, (old) => {
+      queryClient.setQueryData<HostedEventDetailResponse>(queryKey, (old) => {
         if (!old) return old;
         return {
           ...old,
