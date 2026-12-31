@@ -11,7 +11,6 @@ export interface EventScheduleSummary {
   slotUnit: EventSlotUnit;
   startMinuteOfDay: number;
   endMinuteOfDay: number;
-  slotDurationMin: number;
   startDate?: Date;
   endDate?: Date;
   dates?: Date[];

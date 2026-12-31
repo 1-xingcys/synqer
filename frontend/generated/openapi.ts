@@ -740,11 +740,6 @@ export interface components {
             slotUnit: components["schemas"]["EventSlotUnit"];
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
-            /**
-             * @deprecated
-             * @description Always 15. Kept because pages opened before its removal require it.
-             */
-            slotDurationMin: number;
             /** Format: date-time */
             startDate?: string;
             /** Format: date-time */
@@ -813,8 +808,6 @@ export interface components {
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
             slotUnit?: components["schemas"]["EventSlotUnit"];
-            /** @deprecated */
-            slotDurationMin?: number;
             /** @enum {number} */
             defaultGranularityMin?: 15 | 30 | 60;
             defaultVoteMode?: components["schemas"]["EventVoteMode"];

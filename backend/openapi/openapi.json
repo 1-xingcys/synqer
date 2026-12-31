@@ -1294,11 +1294,6 @@
               "$ref": "#/components/schemas/Weekday"
             }
           },
-          "slotDurationMin": {
-            "type": "number",
-            "description": "Always 15. Kept because pages opened before its removal require it.",
-            "deprecated": true
-          },
           "startDate": {
             "format": "date-time",
             "type": "string"
@@ -1317,7 +1312,6 @@
         "required": [
           "kind",
           "slotUnit",
-          "slotDurationMin",
           "startMinuteOfDay",
           "endMinuteOfDay"
         ]
@@ -1561,10 +1555,6 @@
                 "$ref": "#/components/schemas/EventSlotUnit"
               }
             ]
-          },
-          "slotDurationMin": {
-            "type": "number",
-            "deprecated": true
           },
           "defaultGranularityMin": {
             "type": "number",

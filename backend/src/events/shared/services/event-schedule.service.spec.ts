@@ -37,7 +37,6 @@ describe('EventScheduleService', () => {
         endDate: new Date('2024-02-02T00:00:00.000Z'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
     });
 
@@ -91,7 +90,6 @@ describe('EventScheduleService', () => {
         weekdays: [Weekday.MONDAY, Weekday.WEDNESDAY],
         startMinuteOfDay: 1140,
         endMinuteOfDay: 1260,
-        slotDurationMin: 15,
       });
     });
   });

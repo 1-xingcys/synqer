@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { EventSlotUnit, EventType, Weekday } from '@prisma/client';
-import { SLOT_DURATION_MIN } from '../constants/time-slot.constants';
 import { EventScheduleSummary } from '../interfaces/event-contract.interface';
 import { expandDateRange } from '../utils/candidate-dates';
 
@@ -35,7 +34,6 @@ export class EventScheduleService {
         weekdays: event.recurringSchedule.weekdays,
         startMinuteOfDay: event.recurringSchedule.startMinuteOfDay,
         endMinuteOfDay: event.recurringSchedule.endMinuteOfDay,
-        slotDurationMin: SLOT_DURATION_MIN,
       };
     }
 
@@ -54,7 +52,6 @@ export class EventScheduleService {
       endDate,
       startMinuteOfDay: event.oneTimeSchedule.startMinuteOfDay,
       endMinuteOfDay: event.oneTimeSchedule.endMinuteOfDay,
-      slotDurationMin: SLOT_DURATION_MIN,
     };
   }
 
