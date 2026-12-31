@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { GridDefaultFields } from "@/features/event-preference/grid-default-fields";
-import { VoteNoticeFields } from "@/features/event-preference/vote-notice-fields";
+import { GridDefaultFields } from "@/components/event/event-preference/GridDefaultFields";
+import { VoteNoticeFields } from "@/components/event/event-preference/VoteNoticeFields";
 import type { VoteMode } from "@/types/event";
 import type { TimeGranularity } from "@/types/event";
 import { useFormStateContext } from "./CreateEventFormContext";

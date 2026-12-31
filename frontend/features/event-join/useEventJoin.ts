@@ -6,10 +6,10 @@ import { useRouter } from "@/i18n/routing";
 import { apiFetchJson } from "@/lib/api/apiClient";
 import { PUBLIC_QUERY_META } from "@/lib/api/sessionRecovery";
 import { useAuth } from "@/hooks/useAuth";
+import { useAutoJoinEvent } from "@/hooks/useAutoJoinEvent";
 import type { operations } from "@/generated/openapi";
 import { normalizeEventPublicInfoResponse } from "@/lib/event/event-normalizers";
 import { eventJoinKeys } from "./queryKeys";
-import { useAutoJoinEvent } from "./useAutoJoinEvent";
 import { postJoinRedirectPath } from "./autoJoin";
 
 type EventPublicInfoResponse =
