@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetchJson, apiFetchVoid } from "@/lib/api/apiClient";
+import { updateSlotDraft } from "@/lib/event/slotDraft";
 import type { operations } from "@/generated/openapi";
 import {
   hostedEventKeys,
@@ -32,18 +33,6 @@ type UpdateStagedConfirmationRequest =
   operations["ConfirmationController_updateStagedConfirmation"]["requestBody"]["content"]["application/json"];
 type CommitStagedConfirmationResponse =
   operations["ConfirmationController_commitStagedConfirmation"]["responses"][200]["content"]["application/json"];
-
-function orderByAllSlotIds(
-  slotIds: Set<string>,
-  allSlotIds: string[],
-): string[] {
-  return allSlotIds.filter((slotId) => slotIds.has(slotId));
-}
-
-function areOrderedSlotIdsEqual(left: string[], right: string[]): boolean {
-  if (left.length !== right.length) return false;
-  return left.every((slotId, index) => slotId === right[index]);
-}
 
 async function patchStagedConfirmationApi(
   eventId: string,
@@ -107,38 +96,15 @@ export function useEventTimeConfirmation({
       queryClient.setQueryData<HostedEventDetailResponse>(queryKey, (old) => {
         if (!old) return old;
 
-        const allSlotIds = old.slots.map((slot) => slot.id);
-        const baselineSlotIds =
-          old.stagedConfirmation?.baselineSlotIds ?? old.event.confirmedSlotIds;
-        const nextSlotIds = new Set(
-          old.stagedConfirmation?.slotIds ?? old.event.confirmedSlotIds,
-        );
-
-        addSlotIds.forEach((slotId) => nextSlotIds.add(slotId));
-        removeSlotIds.forEach((slotId) => nextSlotIds.delete(slotId));
-
-        const orderedNextSlotIds = orderByAllSlotIds(nextSlotIds, allSlotIds);
-        const orderedBaselineSlotIds = orderByAllSlotIds(
-          new Set(baselineSlotIds),
-          allSlotIds,
-        );
-
-        if (
-          areOrderedSlotIdsEqual(orderedNextSlotIds, orderedBaselineSlotIds)
-        ) {
-          return {
-            ...old,
-            stagedConfirmation: null,
-          };
-        }
-
         return {
           ...old,
-          stagedConfirmation: {
-            slotIds: orderedNextSlotIds,
-            baselineSlotIds: orderedBaselineSlotIds,
-            updatedAt: new Date().toISOString(),
-          },
+          stagedConfirmation: updateSlotDraft({
+            draft: old.stagedConfirmation,
+            savedSlotIds: old.event.confirmedSlotIds,
+            addSlotIds,
+            removeSlotIds,
+            allSlotIds: old.slots.map((slot) => slot.id),
+          }),
         };
       });
     },

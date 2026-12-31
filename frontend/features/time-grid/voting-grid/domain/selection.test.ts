@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { VoteMode } from "@/types/event";
 import {
+  getSavedAvailableSlotIds,
   projectSelectionForMode,
   mapDisplayDiffToAvailableDiff,
   getClearSelectionAvailableSlotIds,
@@ -9,6 +10,31 @@ import {
 } from "./selection";
 
 describe("selection domain", () => {
+  it("starts from the saved vote in either mode", () => {
+    for (const voteMode of [VoteMode.AVAILABLE, VoteMode.UNAVAILABLE]) {
+      const saved = getSavedAvailableSlotIds({
+        hasVoted: true,
+        committedSlotIds: new Set(["s2"]),
+        voteMode,
+        allSlotIds: ["s1", "s2"],
+      });
+      expect([...saved]).toEqual(["s2"]);
+    }
+  });
+
+  it("starts from what the mode implies before a first vote", () => {
+    const startingFrom = (voteMode: VoteMode) => [
+      ...getSavedAvailableSlotIds({
+        hasVoted: false,
+        committedSlotIds: new Set(),
+        voteMode,
+        allSlotIds: ["s1", "s2"],
+      }),
+    ];
+    expect(startingFrom(VoteMode.AVAILABLE)).toEqual([]);
+    expect(startingFrom(VoteMode.UNAVAILABLE)).toEqual(["s1", "s2"]);
+  });
+
   it("projects available selection for both modes", () => {
     const available = new Set(["s1", "s3"]);
     const allSlotIds = ["s1", "s2", "s3", "s4"];

@@ -2,8 +2,10 @@
 
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
-import { patchStagedVotesApi } from "./votingApi";
+import { updateSlotDraft } from "@/lib/event/slotDraft";
 import { VoteMode } from "@/types/event";
+import { getSavedAvailableSlotIds } from "../domain/selection";
+import { patchStagedVotesApi } from "./votingApi";
 
 export interface PatchStagedVotesVariables {
   addSlotIds: string[];
@@ -99,18 +101,6 @@ export function getCurrentUserHasVoted(
   );
 }
 
-export function orderByAllSlotIds(
-  slotIdSet: Set<string>,
-  allSlotIds: string[],
-): string[] {
-  return allSlotIds.filter((slotId) => slotIdSet.has(slotId));
-}
-
-function areOrderedSlotIdsEqual(left: string[], right: string[]): boolean {
-  if (left.length !== right.length) return false;
-  return left.every((slotId, index) => slotId === right[index]);
-}
-
 export function createPatchStagedVotesMutationOptions({
   eventId,
   currentUserId,
@@ -148,57 +138,23 @@ export function createPatchStagedVotesMutationOptions({
           if (!old) return old;
 
           const allSlotIds = old.slots.map((slot) => slot.id);
-          const currentCommittedSlots = getCurrentUserCommittedSlots(
-            old,
-            currentUserId,
-          );
-          const currentHasVoted = getCurrentUserHasVoted(old, currentUserId);
-
-          let baseAvailableSlots: Set<string>;
-          let baselineAvailableSlots: Set<string>;
-
-          if (old.stagedVote) {
-            baseAvailableSlots = new Set(old.stagedVote.slotIds);
-            baselineAvailableSlots = new Set(old.stagedVote.baselineSlotIds);
-          } else if (currentHasVoted) {
-            baseAvailableSlots = new Set(currentCommittedSlots);
-            baselineAvailableSlots = new Set(currentCommittedSlots);
-          } else if (voteMode === VoteMode.UNAVAILABLE) {
-            baseAvailableSlots = new Set(allSlotIds);
-            baselineAvailableSlots = new Set(allSlotIds);
-          } else {
-            baseAvailableSlots = new Set<string>();
-            baselineAvailableSlots = new Set<string>();
-          }
-
-          addSlotIds.forEach((slotId) => baseAvailableSlots.add(slotId));
-          removeSlotIds.forEach((slotId) => baseAvailableSlots.delete(slotId));
-
-          const orderedNextSlotIds = orderByAllSlotIds(
-            baseAvailableSlots,
-            allSlotIds,
-          );
-          const orderedBaselineSlotIds = orderByAllSlotIds(
-            baselineAvailableSlots,
-            allSlotIds,
-          );
-
-          if (
-            areOrderedSlotIdsEqual(orderedNextSlotIds, orderedBaselineSlotIds)
-          ) {
-            return {
-              ...old,
-              stagedVote: null,
-            };
-          }
-
           return {
             ...old,
-            stagedVote: {
-              slotIds: orderedNextSlotIds,
-              baselineSlotIds: orderedBaselineSlotIds,
-              updatedAt: new Date().toISOString(),
-            },
+            stagedVote: updateSlotDraft({
+              draft: old.stagedVote,
+              savedSlotIds: getSavedAvailableSlotIds({
+                hasVoted: getCurrentUserHasVoted(old, currentUserId),
+                committedSlotIds: getCurrentUserCommittedSlots(
+                  old,
+                  currentUserId,
+                ),
+                voteMode,
+                allSlotIds,
+              }),
+              addSlotIds,
+              removeSlotIds,
+              allSlotIds,
+            }),
           };
         },
       );

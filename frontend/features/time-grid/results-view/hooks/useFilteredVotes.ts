@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { groupVotesBySlot } from "@/lib/event/votesBySlot";
 import { Vote } from "../../types";
 
 interface UseFilteredVotesProps {
@@ -9,60 +10,34 @@ interface UseFilteredVotesProps {
 }
 
 interface UseFilteredVotesResult {
-  /** 根據 slotId 分組的投票 */
   votesBySlot: Record<string, Vote[]>;
-  /** 熱力圖縮放用的最大投票數 */
+  /** The most voters any slot has, for scaling the heatmap colours. */
   maxVotes: number;
 }
 
-/**
- * 對投票資料做顯示層預處理：
- * 依參與者過濾、按 slot 分組，並計算熱力圖所需的最大票數。
- */
+/** The selected participants' votes, grouped by slot. */
 export function useFilteredVotes({
   votes,
   selectedParticipants,
 }: UseFilteredVotesProps): UseFilteredVotesResult {
-  // Filter votes based on selected participants
-  const filteredVotes = useMemo(() => {
-    if (selectedParticipants.size === 0) return [];
-    return votes.filter((vote) => selectedParticipants.has(vote.userId));
-  }, [votes, selectedParticipants]);
+  const votesBySlot = useMemo(
+    () =>
+      groupVotesBySlot(
+        votes.filter((vote) => selectedParticipants.has(vote.userId)),
+      ),
+    [votes, selectedParticipants],
+  );
 
-  // Group filtered votes by slot
-  const votesBySlot = useMemo(() => {
-    return filteredVotes.reduce(
-      (acc, vote) => {
-        if (!acc[vote.slotId]) acc[vote.slotId] = [];
-        acc[vote.slotId].push(vote);
-        return acc;
-      },
-      {} as Record<string, Vote[]>,
-    );
-  }, [filteredVotes]);
+  const maxVotes = useMemo(
+    () =>
+      Math.max(
+        0,
+        ...Object.values(votesBySlot).map(
+          (slotVotes) => new Set(slotVotes.map((vote) => vote.userId)).size,
+        ),
+      ),
+    [votesBySlot],
+  );
 
-  // Calculate max votes for heatmap scaling
-  const maxVotes = useMemo(() => {
-    if (filteredVotes.length === 0) return 0;
-
-    // Group votes by slot and count unique voters
-    const voteCountBySlot: Record<string, Set<string>> = {};
-    filteredVotes.forEach((vote) => {
-      if (!voteCountBySlot[vote.slotId]) {
-        voteCountBySlot[vote.slotId] = new Set();
-      }
-      voteCountBySlot[vote.slotId].add(vote.userId);
-    });
-
-    // Find max unique voters per slot
-    return Math.max(
-      ...Object.values(voteCountBySlot).map((voters) => voters.size),
-      1,
-    );
-  }, [filteredVotes]);
-
-  return {
-    votesBySlot,
-    maxVotes,
-  };
+  return { votesBySlot, maxVotes };
 }

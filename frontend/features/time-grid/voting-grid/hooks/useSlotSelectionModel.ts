@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { TimeSlot } from "../../types";
 import { VoteMode } from "@/types/event";
 import {
+  getSavedAvailableSlotIds,
   projectSelectionForMode,
   mapDisplayDiffToAvailableDiff,
   getClearSelectionAvailableSlotIds,
@@ -61,12 +62,8 @@ function diffSets(currentSet: Set<string>, targetSet: Set<string>) {
 }
 
 /**
- * Selection rules for staged/committed votes:
- * - has staged draft: use the staged canonical available slots
- * - no staged + hasVoted: use the committed available slots
- * - no staged + !hasVoted:
- *   - available mode defaults to nothing available (available=[])
- *   - unavailable mode defaults to everything available (available=all)
+ * The visitor's selection in the current mode, and the ways to change it.
+ * Works from the draft when there is one, otherwise from the saved vote.
  */
 export function useSlotSelectionModel({
   slots,
@@ -85,15 +82,12 @@ export function useSlotSelectionModel({
       return new Set(stagedSlots);
     }
 
-    if (hasVoted) {
-      return new Set(committedSlots);
-    }
-
-    if (voteMode === VoteMode.UNAVAILABLE) {
-      return new Set(allSlotIds);
-    }
-
-    return new Set<string>();
+    return getSavedAvailableSlotIds({
+      hasVoted,
+      committedSlotIds: committedSlots,
+      voteMode,
+      allSlotIds,
+    });
   }, [
     hasStagedVoteDraft,
     stagedSlots,
