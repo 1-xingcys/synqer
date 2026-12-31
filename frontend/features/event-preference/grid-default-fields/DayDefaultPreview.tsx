@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { VOTE_CELL_STYLES } from "@/features/time-grid/voting-grid/voteCellStyles";
+import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
 import {
   formatWeekdayLabel,
   SUNDAY_FIRST_WEEKDAYS,
