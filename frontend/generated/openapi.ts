@@ -732,9 +732,12 @@ export interface components {
         /** @enum {string} */
         EventType: "ONE_TIME" | "RECURRING";
         /** @enum {string} */
+        EventSlotUnit: "TIME" | "DAY";
+        /** @enum {string} */
         Weekday: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
         EventScheduleDto: {
             kind: components["schemas"]["EventType"];
+            slotUnit: components["schemas"]["EventSlotUnit"];
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
             /** Format: date-time */
@@ -746,7 +749,7 @@ export interface components {
             slotDurationMin: number;
         };
         /** @enum {string} */
-        ConfirmedSelectionKind: "ONE_TIME_RANGE" | "WEEKDAY_RANGE";
+        ConfirmedSelectionKind: "ONE_TIME_RANGE" | "WEEKDAY_RANGE" | "DATE_RANGE";
         ConfirmedSelectionDto: {
             kind: components["schemas"]["ConfirmedSelectionKind"];
             weekday?: components["schemas"]["Weekday"];
@@ -755,6 +758,10 @@ export interface components {
             startTime?: string;
             /** Format: date-time */
             endTime?: string;
+            /** Format: date-time */
+            startDate?: string;
+            /** Format: date-time */
+            endDate?: string;
             startMinute?: number;
             endMinute?: number;
         };
@@ -801,6 +808,7 @@ export interface components {
              */
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
+            slotUnit?: components["schemas"]["EventSlotUnit"];
             /** @enum {number} */
             defaultGranularityMin?: 15 | 30 | 60;
             defaultVoteMode?: components["schemas"]["EventVoteMode"];
@@ -808,8 +816,8 @@ export interface components {
             description?: string;
             startDate?: string;
             endDate?: string;
-            startTime: string;
-            endTime: string;
+            startTime?: string;
+            endTime?: string;
             slotDurationMin?: number;
             timeZone?: string;
             shareVoteToChat: boolean;

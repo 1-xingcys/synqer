@@ -3,6 +3,7 @@ import { buildSelectedRanges } from "./useEventTimeSelection";
 
 const options = {
   idPrefix: "sel",
+  slotUnit: "TIME" as const,
   isConfirmed: false,
   isStaged: false,
   isToBeRemoved: false,
@@ -64,5 +65,25 @@ describe("buildSelectedRanges", () => {
       { axisType: "WEEKDAY", weekday: "MONDAY" },
       { axisType: "WEEKDAY", weekday: "TUESDAY" },
     ]);
+  });
+
+  it("merges consecutive whole days", () => {
+    const daySlot = (id: string, axisDate: string) => ({
+      id,
+      axisType: "DATE" as const,
+      axisDate,
+      startMinute: 0,
+      endMinute: 1440,
+    });
+    const ranges = buildSelectedRanges(
+      [
+        daySlot("a", "2027-08-01T00:00:00.000Z"),
+        daySlot("b", "2027-08-02T00:00:00.000Z"),
+        daySlot("c", "2027-08-07T00:00:00.000Z"),
+      ],
+      { ...options, slotUnit: "DAY" },
+    );
+
+    expect(ranges.map((range) => range.slotIds)).toEqual([["a", "b"], ["c"]]);
   });
 });

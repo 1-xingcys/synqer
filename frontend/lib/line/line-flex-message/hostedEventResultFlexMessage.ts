@@ -2,6 +2,7 @@ import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
 import { type HostedEventResultSummary } from "@/lib/event/hostedEventResultSummary";
 import { getLiff, getLiffId } from "@/lib/line/liff";
 import { eventDetailPath } from "@/lib/routing/eventRoutes";
+import type { EventSlotUnit } from "@/types/event";
 import { ShareResult } from "./shareEventFlexMessage";
 
 type HostedEventResultFlexMessageInfo = {
@@ -16,7 +17,7 @@ export type HostedEventResultFlexCopy = {
   untitledEvent: string;
   unavailableLabel: string;
   notVotedLabel: string;
-  hiddenResultsLabel: (count: number) => string;
+  hiddenResultsLabel: (count: number, slotUnit: EventSlotUnit) => string;
   viewResultsLabel: string;
 };
 
@@ -37,7 +38,8 @@ export function getHostedEventResultFlexCopy(
       untitledEvent: "未命名活動",
       unavailableLabel: "不能出席",
       notVotedLabel: "未投票",
-      hiddenResultsLabel: (count) => `另有 ${count} 個時段未顯示`,
+      hiddenResultsLabel: (count, slotUnit) =>
+        `另有 ${count} ${slotUnit === "DAY" ? "段日期" : "個時段"}未顯示`,
       viewResultsLabel: "查看結果",
     };
   }
@@ -47,7 +49,8 @@ export function getHostedEventResultFlexCopy(
     untitledEvent: "Untitled Event",
     unavailableLabel: "Unavailable",
     notVotedLabel: "Not voted",
-    hiddenResultsLabel: (count) => `${count} more confirmed slots`,
+    hiddenResultsLabel: (count, slotUnit) =>
+      `${count} more confirmed ${slotUnit === "DAY" ? "dates" : "slots"}`,
     viewResultsLabel: "View results",
   };
 }
@@ -154,6 +157,7 @@ function buildRangeSection(params: {
       ...params.range.axis,
       startMinute: params.range.startMinute,
       endMinute: params.range.endMinute,
+      slotUnit: params.range.slotUnit,
     },
     params.locale,
   );
@@ -357,7 +361,10 @@ export function buildHostedEventResultFlexMessageFromSummary(
   if (hiddenRangeCount > 0) {
     const hiddenResultsText = {
       type: "text",
-      text: copy.hiddenResultsLabel(hiddenRangeCount),
+      text: copy.hiddenResultsLabel(
+        hiddenRangeCount,
+        info.summary.ranges[0].slotUnit,
+      ),
       size: "xs",
       color: "#6B7280",
       margin: "xl",

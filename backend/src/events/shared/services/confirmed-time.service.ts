@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { EventSlotAxisType, Weekday } from '@prisma/client';
+import { EventSlotAxisType, EventSlotUnit, Weekday } from '@prisma/client';
 import {
   ConfirmedSelection,
   ConfirmedSelectionKind,
   ConfirmedTimeSlotData,
+  DateRangeConfirmedSelection,
 } from '../interfaces/confirmed-time.interface';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * 確認時間處理服務
@@ -24,9 +27,14 @@ export class ConfirmedTimeService {
 
   mergeToSelections(
     confirmedTimeSlots: ConfirmedTimeSlotData[],
+    slotUnit: EventSlotUnit,
   ): ConfirmedSelection[] {
     if (!confirmedTimeSlots || confirmedTimeSlots.length === 0) {
       return [];
+    }
+
+    if (slotUnit === EventSlotUnit.DAY) {
+      return this.mergeToDateRanges(confirmedTimeSlots);
     }
 
     const isRecurring = confirmedTimeSlots.some(
@@ -40,6 +48,31 @@ export class ConfirmedTimeService {
     }
 
     return this.mergeToRecurringSelections(confirmedTimeSlots);
+  }
+
+  private mergeToDateRanges(
+    confirmedTimeSlots: ConfirmedTimeSlotData[],
+  ): DateRangeConfirmedSelection[] {
+    const days = confirmedTimeSlots
+      .map((cts) => ({ slotId: cts.slotId, date: this.requireAxisDate(cts) }))
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    const ranges: DateRangeConfirmedSelection[] = [];
+    for (const { slotId, date } of days) {
+      const last = ranges[ranges.length - 1];
+      if (last && date.getTime() - last.endDate.getTime() === DAY_MS) {
+        last.endDate = date;
+        last.slotIds.push(slotId);
+        continue;
+      }
+      ranges.push({
+        kind: ConfirmedSelectionKind.DATE_RANGE,
+        startDate: date,
+        endDate: date,
+        slotIds: [slotId],
+      });
+    }
+    return ranges;
   }
 
   private mergeToRecurringSelections(

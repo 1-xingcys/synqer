@@ -102,4 +102,26 @@ describe("naive time fields are validated at the boundary", () => {
 
     expect(out.confirmedSelections[0]).toMatchObject({ weekday: "MONDAY" });
   });
+
+  it("reads the ends of a whole-day selection as calendar days", () => {
+    const out = normalizeOne({
+      confirmedSelections: [
+        {
+          kind: "DATE_RANGE",
+          slotIds: [],
+          startDate: "2027-08-01T00:00:00.000Z",
+          endDate: "2027-08-03T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(out.confirmedSelections[0]).toMatchObject({
+      startDate: "2027-08-01",
+      endDate: "2027-08-03",
+    });
+  });
+
+  it("treats a response without a slot unit as timed", () => {
+    expect(normalizeOne().schedule.slotUnit).toBe("TIME");
+  });
 });

@@ -421,6 +421,7 @@ export class GoogleCalendarService {
 
     const capabilities = this.eventCapabilitiesService.buildCapabilities(
       event.type,
+      event.slotUnit,
     );
     if (!capabilities.supportsCalendarConflict) {
       throw new BadRequestException(

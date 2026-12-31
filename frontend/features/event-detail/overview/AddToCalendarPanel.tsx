@@ -1,17 +1,17 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { formatConfirmedSelection } from "@/lib/event/event-time";
 import {
-  formatLocalizedDateTimeRangeLabel,
-  type OneTimeConfirmedSelection,
-} from "@/lib/event/event-time";
-import { generateGoogleCalendarUrl } from "./google-calendar-url";
+  generateGoogleCalendarUrl,
+  type CalendarSelection,
+} from "./google-calendar-url";
 
 interface AddToCalendarPanelProps {
   eventTitle: string;
   eventDescription?: string | null;
   // One-time only: recurring events never render this panel.
-  oneTimeConfirmedSelections: OneTimeConfirmedSelection[];
+  selections: CalendarSelection[];
   timeZone: string;
 }
 
@@ -110,22 +110,21 @@ function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
 export function AddToCalendarPanel({
   eventTitle,
   eventDescription,
-  oneTimeConfirmedSelections,
+  selections,
   timeZone,
 }: AddToCalendarPanelProps) {
   const t = useTranslations("joined");
   const locale = useLocale();
 
-  if (oneTimeConfirmedSelections.length === 0) {
+  if (selections.length === 0) {
     return null;
   }
 
-  const handleAddToCalendar = (selection: OneTimeConfirmedSelection) => {
+  const handleAddToCalendar = (selection: CalendarSelection) => {
     const url = generateGoogleCalendarUrl(
       eventTitle || t("untitledEvent"),
       eventDescription || undefined,
-      selection.startTime,
-      selection.endTime,
+      selection,
       timeZone,
     );
     window.open(url, "_blank", "noopener,noreferrer");
@@ -151,7 +150,7 @@ export function AddToCalendarPanel({
 
         {/* Time Ranges */}
         <div className="space-y-2">
-          {oneTimeConfirmedSelections.map((selection, index) => (
+          {selections.map((selection, index) => (
             <div
               key={index}
               className="flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 rounded-lg p-2.5 sm:p-3 border border-gray-100 dark:border-zinc-800"
@@ -171,7 +170,7 @@ export function AddToCalendarPanel({
                   />
                 </svg>
                 <span className="text-sm text-gray-700 dark:text-zinc-300 truncate">
-                  {formatLocalizedDateTimeRangeLabel(selection, locale)}
+                  {formatConfirmedSelection(selection, locale)}
                 </span>
               </div>
               <button

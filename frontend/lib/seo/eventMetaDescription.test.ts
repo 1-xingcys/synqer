@@ -26,6 +26,7 @@ const oneTime: EventMetaDescriptionInput = {
     startMinuteOfDay: 540,
     endMinuteOfDay: 1080,
     slotDurationMin: 30,
+    slotUnit: "TIME",
   },
   timeZone: "Asia/Taipei",
   votingDeadline: wallClock("2026-07-28T23:59:00.000Z"),
@@ -39,6 +40,7 @@ const recurring: EventMetaDescriptionInput = {
     startMinuteOfDay: 1140,
     endMinuteOfDay: 1320,
     slotDurationMin: 30,
+    slotUnit: "TIME",
   },
   timeZone: "Asia/Taipei",
   votingDeadline: null,
@@ -118,5 +120,21 @@ describe("formatEventMetaDescription", () => {
 
     expect(description).not.toContain("候選星期");
     expect(description.startsWith("候選時段")).toBe(true);
+  });
+
+  it("leaves the time window out of an all-day event", () => {
+    const allDay: EventMetaDescriptionInput = {
+      ...oneTime,
+      schedule: {
+        ...oneTime.schedule,
+        slotUnit: "DAY",
+        startMinuteOfDay: 0,
+        endMinuteOfDay: 1440,
+      },
+    };
+
+    expect(formatEventMetaDescription(allDay, "zh-TW", LABELS)).toBe(
+      "候選日期 2026/07/30 ~ 2026/08/02 · 投票截止時間 2026/07/28 23:59",
+    );
   });
 });

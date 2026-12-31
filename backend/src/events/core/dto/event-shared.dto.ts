@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { EventType, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, Weekday } from '@prisma/client';
 import { EventCapabilities } from '../../shared/interfaces/event-contract.interface';
 import { ConfirmedSelectionKind } from '../../shared/interfaces/confirmed-time.interface';
 
@@ -14,6 +14,10 @@ export class ConfirmedSelectionDto {
 
   startTime?: Date;
   endTime?: Date;
+
+  // First and last day of a DATE_RANGE, both inclusive
+  startDate?: Date;
+  endDate?: Date;
 
   @ApiProperty({ enum: Weekday, enumName: 'Weekday', required: false })
   weekday?: Weekday;
@@ -31,6 +35,9 @@ export class EventCapabilitiesDto implements EventCapabilities {
 export class EventScheduleDto {
   @ApiProperty({ enum: EventType, enumName: 'EventType' })
   kind!: EventType;
+
+  @ApiProperty({ enum: EventSlotUnit, enumName: 'EventSlotUnit' })
+  slotUnit!: EventSlotUnit;
 
   startDate?: Date;
   endDate?: Date;

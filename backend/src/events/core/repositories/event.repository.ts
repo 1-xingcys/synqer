@@ -4,6 +4,7 @@ import {
   Prisma,
   Event,
   EventSlotAxisType,
+  EventSlotUnit,
   EventType,
   EventVoteMode,
   Weekday,
@@ -26,6 +27,7 @@ export class EventRepository {
       description?: string;
       type: EventType;
       ownerId: string | null;
+      slotUnit: EventSlotUnit;
       dates: Date[]; // non-empty, ascending
       startMinuteOfDay: number;
       endMinuteOfDay: number;
@@ -54,6 +56,7 @@ export class EventRepository {
           title: eventData.title,
           description: eventData.description,
           type: eventData.type,
+          slotUnit: eventData.slotUnit,
           ownerId: eventData.ownerId,
           timeZone: eventData.timeZone,
           defaultGranularityMin: eventData.defaultGranularityMin,

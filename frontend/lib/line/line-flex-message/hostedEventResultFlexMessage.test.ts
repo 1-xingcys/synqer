@@ -22,6 +22,7 @@ describe("hostedEventResultFlexMessage", () => {
             axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
             startMinute: 600,
             endMinute: 720,
+            slotUnit: "TIME",
             availableCount: 2,
             unavailableParticipants: [{ name: "Alex" }],
           },
@@ -47,6 +48,7 @@ describe("hostedEventResultFlexMessage", () => {
       axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
       startMinute: 600,
       endMinute: 720,
+      slotUnit: "TIME",
       availableCount: 1,
       unavailableParticipants: [{ name: "Ben" }],
     } as const;
@@ -88,6 +90,7 @@ describe("hostedEventResultFlexMessage", () => {
             axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
             startMinute: 600,
             endMinute: 720,
+            slotUnit: "TIME",
             availableCount: 0,
             unavailableParticipants: [],
           },

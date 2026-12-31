@@ -1,4 +1,4 @@
-import type { EventSlotAxisType, Weekday } from "@/types/event";
+import type { EventSlotAxisType, EventSlotUnit, Weekday } from "@/types/event";
 import type { AxisSpan } from "@/lib/event/axisSpan";
 
 export interface EventSlot {
@@ -13,6 +13,7 @@ export interface EventSlot {
 export interface SelectedTimeRange {
   id: string;
   axis: AxisSpan;
+  slotUnit: EventSlotUnit;
   startTime: number;
   endTime: number;
   slotIds: string[];

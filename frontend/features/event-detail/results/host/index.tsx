@@ -51,6 +51,7 @@ export default function HostResultsView() {
     stagedBaselineSlotIdsSet,
     hasStagedChanges,
   } = useEventTimeSelection({
+    slotUnit: data?.event.schedule.slotUnit ?? "TIME",
     slots: data?.slots ?? [],
     confirmedSlotIds: data?.event.confirmedSlotIds,
     stagedConfirmation: data?.stagedConfirmation,
@@ -124,6 +125,7 @@ export default function HostResultsView() {
           <EventResultShareButton
             eventId={eventId}
             eventTitle={eventTitle}
+            slotUnit={event.schedule.slotUnit}
             slots={data.slots || []}
             confirmedSlotIds={event.confirmedSlotIds}
             votes={data.votes || []}

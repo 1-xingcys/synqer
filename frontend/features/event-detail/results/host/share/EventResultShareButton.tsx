@@ -12,11 +12,13 @@ import {
   useHostedEventResultShare,
 } from "./hooks";
 import { EventResultShareModal } from "./EventResultShareModal";
+import type { EventSlotUnit } from "@/types/event";
 import type { EventSlot } from "../types";
 
 interface EventResultShareButtonProps {
   eventId: string;
   eventTitle: string;
+  slotUnit: EventSlotUnit;
   slots: EventSlot[];
   confirmedSlotIds?: string[];
   votes: HostedResultVote[];
@@ -27,6 +29,7 @@ interface EventResultShareButtonProps {
 export function EventResultShareButton({
   eventId,
   eventTitle,
+  slotUnit,
   slots,
   confirmedSlotIds,
   votes,
@@ -55,6 +58,7 @@ export function EventResultShareButton({
   } = useHostedEventResultShare({
     eventId,
     eventTitle,
+    slotUnit,
     locale,
     confirmedSlots,
     votes,

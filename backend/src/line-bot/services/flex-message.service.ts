@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { EventType } from '@prisma/client';
+import { EventSlotUnit, EventType } from '@prisma/client';
 import { EventStatus } from '../../events/shared/services/event-status.service';
 import { countCalendarDays } from '../../events/shared/utils/candidate-dates';
 import { EnvVars } from '../../config/env.validation';
@@ -560,10 +560,27 @@ export class FlexMessageService {
       return firstSelectionStr;
     }
 
-    return `${firstSelectionStr}\n(+${selections.length - 1} 個時段)`;
+    const unit =
+      firstSelection.kind === ConfirmedSelectionKind.DATE_RANGE
+        ? '段日期'
+        : '個時段';
+    return `${firstSelectionStr}\n(+${selections.length - 1} ${unit})`;
+  }
+
+  private formatDay(date: Date): string {
+    const weekday = ['日', '一', '二', '三', '四', '五', '六'][
+      date.getUTCDay()
+    ];
+    return `${date.getUTCMonth() + 1}/${date.getUTCDate()}（${weekday}）`;
   }
 
   private formatConfirmedSelection(selection: ConfirmedSelection): string {
+    if (selection.kind === ConfirmedSelectionKind.DATE_RANGE) {
+      const start = this.formatDay(selection.startDate);
+      const end = this.formatDay(selection.endDate);
+      return start === end ? start : `${start} ~ ${end}`;
+    }
+
     if (
       selection.kind === ConfirmedSelectionKind.ONE_TIME_RANGE &&
       selection.startTime &&
@@ -593,6 +610,7 @@ export class FlexMessageService {
     title: string | null;
     hostName: string;
     hostAvatarUrl?: string | null;
+    slotUnit: EventSlotUnit;
     dates: Date[];
     startDate: Date;
     endDate: Date;
@@ -616,6 +634,7 @@ export class FlexMessageService {
     title: string | null;
     hostName: string;
     hostAvatarUrl?: string | null;
+    slotUnit: EventSlotUnit;
     dates: Date[];
     startDate: Date;
     endDate: Date;
@@ -773,6 +792,7 @@ export class FlexMessageService {
    * 格式化投票時間範圍
    */
   private formatVotingDateRange(info: {
+    slotUnit: EventSlotUnit;
     dates: Date[];
     startDate: Date;
     endDate: Date;
@@ -786,14 +806,19 @@ export class FlexMessageService {
     const endMonth = end.getUTCMonth() + 1;
     const endDay = end.getUTCDate();
 
+    const time =
+      info.slotUnit === EventSlotUnit.DAY
+        ? ''
+        : ` ${info.startTime} ~ ${info.endTime}`;
+
     if (start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)) {
-      return `${startMonth}/${startDay} ${info.startTime} ~ ${info.endTime}`;
+      return `${startMonth}/${startDay}${time}`;
     }
     const skipsDays =
       info.dates.length > 0 &&
       info.dates.length < countCalendarDays(start, end);
     const dayCount = skipsDays ? `（共 ${info.dates.length} 天）` : '';
-    return `${startMonth}/${startDay} ~ ${endMonth}/${endDay}${dayCount} ${info.startTime} ~ ${info.endTime}`;
+    return `${startMonth}/${startDay} ~ ${endMonth}/${endDay}${dayCount}${time}`;
   }
 
   private formatMinuteOfDay(minuteOfDay: number): string {

@@ -18,6 +18,7 @@ export interface ConfirmedTimeSlotData {
 export const ConfirmedSelectionKind = {
   ONE_TIME_RANGE: 'ONE_TIME_RANGE',
   WEEKDAY_RANGE: 'WEEKDAY_RANGE',
+  DATE_RANGE: 'DATE_RANGE',
 } as const;
 
 export type ConfirmedSelectionKind =
@@ -38,6 +39,14 @@ export interface RecurringConfirmedSelection {
   slotIds: string[];
 }
 
+export interface DateRangeConfirmedSelection {
+  kind: typeof ConfirmedSelectionKind.DATE_RANGE;
+  startDate: Date; // inclusive
+  endDate: Date; // inclusive
+  slotIds: string[];
+}
+
 export type ConfirmedSelection =
   | OneTimeConfirmedSelection
-  | RecurringConfirmedSelection;
+  | RecurringConfirmedSelection
+  | DateRangeConfirmedSelection;

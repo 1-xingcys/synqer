@@ -24,6 +24,11 @@ enum EventSlotAxisType {
   WEEKDAY
 }
 
+enum EventSlotUnit {
+  TIME
+  DAY
+}
+
 enum EventVoteMode {
   AVAILABLE
   UNAVAILABLE
@@ -135,6 +140,8 @@ model Event {
   title       String?
   description String?
   type        EventType @default(ONE_TIME)
+  // Whether participants vote on times of day or on whole days
+  slotUnit    EventSlotUnit @default(TIME)
   ownerId     String? // Event owner
   owner       User?   @relation("OwnedEvents", fields: [ownerId], references: [id], onDelete: SetNull)
   timeZone        String @default("Asia/Taipei")

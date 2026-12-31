@@ -119,6 +119,7 @@ function RangeSection({
       ...range.axis,
       startMinute: range.startMinute,
       endMinute: range.endMinute,
+      slotUnit: range.slotUnit,
     },
     locale,
   );

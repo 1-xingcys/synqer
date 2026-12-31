@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventType, EventVoteMode, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, EventVoteMode, Weekday } from '@prisma/client';
 import { EventRepository } from './event.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -59,6 +59,7 @@ describe('EventRepository', () => {
         title: 'Test Event',
         description: 'Description',
         type: EventType.ONE_TIME,
+        slotUnit: EventSlotUnit.TIME,
         ownerId: 'user-123',
         dates: [new Date('2024-12-25')],
         startMinuteOfDay: 540,
@@ -118,6 +119,7 @@ describe('EventRepository', () => {
       const eventData = {
         title: 'Test Event',
         type: EventType.ONE_TIME,
+        slotUnit: EventSlotUnit.TIME,
         ownerId: null,
         dates: [new Date('2024-12-25')],
         startMinuteOfDay: 540,
@@ -190,6 +192,7 @@ describe('EventRepository', () => {
       await repository.createWithSlotsAndParticipants(
         {
           type: EventType.ONE_TIME,
+          slotUnit: EventSlotUnit.TIME,
           ownerId: null,
           dates,
           startMinuteOfDay: 540,

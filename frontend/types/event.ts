@@ -4,6 +4,7 @@ import type { WallClock } from "@/lib/time";
 
 export type EventType = components["schemas"]["EventType"];
 export type Weekday = components["schemas"]["Weekday"];
+export type EventSlotUnit = components["schemas"]["EventSlotUnit"];
 export type EventSlotAxisType = components["schemas"]["EventSlotAxisType"];
 export type ConfirmedSelectionKind =
   components["schemas"]["ConfirmedSelectionKind"];
@@ -49,7 +50,9 @@ type ConfirmedSelectionDto = components["schemas"]["ConfirmedSelectionDto"];
  */
 type _ConfirmedSelectionCarriesTimes = ConfirmedSelectionDto[
   | "startTime"
-  | "endTime"];
+  | "endTime"
+  | "startDate"
+  | "endDate"];
 
 /**
  * Merged time ranges (consecutive slots merged into a single range).
@@ -61,10 +64,13 @@ type _ConfirmedSelectionCarriesTimes = ConfirmedSelectionDto[
  */
 export type ConfirmedSelection = Omit<
   ConfirmedSelectionDto,
-  "startTime" | "endTime"
+  "startTime" | "endTime" | "startDate" | "endDate"
 > & {
   startTime?: WallClock;
   endTime?: WallClock;
+  /** Both ends of a DATE_RANGE are inclusive. */
+  startDate?: CalendarDay;
+  endDate?: CalendarDay;
 };
 export type EventCapabilities = components["schemas"]["EventCapabilitiesDto"];
 
@@ -77,6 +83,7 @@ export interface EventWithCapabilities {
 
 export interface OneTimeEventSchedule {
   kind: "ONE_TIME";
+  slotUnit: EventSlotUnit;
   /** Ascending; empty only for legacy rows whose range is reversed. */
   dates: CalendarDay[];
   /** First and last candidate day, normalised at the API boundary (see event-normalizers). */
@@ -89,6 +96,7 @@ export interface OneTimeEventSchedule {
 
 export interface RecurringEventSchedule {
   kind: "RECURRING";
+  slotUnit: EventSlotUnit;
   weekdays: Weekday[];
   startMinuteOfDay: number;
   endMinuteOfDay: number;

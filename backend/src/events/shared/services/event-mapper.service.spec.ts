@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   EventSlotAxisType,
-  EventType,
+  EventSlotUnit, EventType,
   EventVoteMode,
   Weekday,
 } from '@prisma/client';
@@ -166,6 +166,7 @@ describe('EventMapperService', () => {
     const mockEvent = {
       id: 'event-123',
       type: EventType.ONE_TIME,
+      slotUnit: EventSlotUnit.TIME,
       title: 'Test Event',
       description: 'Description',
       createdAt: new Date('2024-12-01'),
@@ -201,6 +202,7 @@ describe('EventMapperService', () => {
         description: 'Description',
         schedule: {
           kind: EventType.ONE_TIME,
+          slotUnit: EventSlotUnit.TIME,
           dates: [new Date('2024-12-25'), new Date('2024-12-26')],
           startDate: new Date('2024-12-25'),
           endDate: new Date('2024-12-26'),
@@ -271,6 +273,7 @@ describe('EventMapperService', () => {
       const recurringEvent = {
         id: 'event-recurring-123',
         type: EventType.RECURRING,
+        slotUnit: EventSlotUnit.TIME,
         title: 'Recurring Event',
         description: 'Recurring Description',
         createdAt: new Date('2024-12-01'),
@@ -312,6 +315,7 @@ describe('EventMapperService', () => {
     const mockEvent = {
       id: 'event-123',
       type: EventType.ONE_TIME,
+      slotUnit: EventSlotUnit.TIME,
       title: 'Test Event',
       description: 'Description',
       createdAt: new Date('2024-12-01'),
@@ -351,6 +355,7 @@ describe('EventMapperService', () => {
         description: 'Description',
         schedule: {
           kind: EventType.ONE_TIME,
+          slotUnit: EventSlotUnit.TIME,
           dates: [new Date('2024-12-25'), new Date('2024-12-26')],
           startDate: new Date('2024-12-25'),
           endDate: new Date('2024-12-26'),
@@ -427,6 +432,7 @@ describe('EventMapperService', () => {
       const recurringEvent = {
         id: 'event-recurring-123',
         type: EventType.RECURRING,
+        slotUnit: EventSlotUnit.TIME,
         title: 'Recurring Event',
         description: 'Recurring Description',
         createdAt: new Date('2024-12-01'),
@@ -475,6 +481,7 @@ describe('EventMapperService', () => {
         description: 'Recurring Description',
         schedule: {
           kind: EventType.RECURRING,
+          slotUnit: EventSlotUnit.TIME,
           weekdays: [Weekday.TUESDAY, Weekday.THURSDAY],
           startMinuteOfDay: 600,
           endMinuteOfDay: 720,

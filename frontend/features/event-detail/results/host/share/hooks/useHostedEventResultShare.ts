@@ -19,6 +19,7 @@ import {
   TextShareResult,
 } from "@/lib/share/shareText";
 import { shareHostedEventResultFlexMessage } from "@/lib/line/line-flex-message/hostedEventResultFlexMessage";
+import type { EventSlotUnit } from "@/types/event";
 import { ShareResult } from "@/lib/line/line-flex-message/shareEventFlexMessage";
 
 const LineShareStatus = {
@@ -33,6 +34,7 @@ type LineShareStatus = (typeof LineShareStatus)[keyof typeof LineShareStatus];
 export function useHostedEventResultShare(opts: {
   eventId: string;
   eventTitle: string;
+  slotUnit: EventSlotUnit;
   locale: string;
   confirmedSlots: HostedResultSlot[];
   votes: HostedResultVote[];
@@ -58,11 +60,17 @@ export function useHostedEventResultShare(opts: {
     }
 
     return buildHostedEventResultSummary({
+      slotUnit: opts.slotUnit,
       confirmedSlots: opts.confirmedSlots,
       votes: opts.votes,
       expectedParticipants: opts.expectedParticipants,
     });
-  }, [opts.confirmedSlots, opts.expectedParticipants, opts.votes]);
+  }, [
+    opts.confirmedSlots,
+    opts.expectedParticipants,
+    opts.slotUnit,
+    opts.votes,
+  ]);
 
   const canShareResult = Boolean(resultSummary?.ranges.length);
 

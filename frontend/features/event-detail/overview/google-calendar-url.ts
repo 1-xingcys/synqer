@@ -1,4 +1,15 @@
-import { wallClockToInstant, type WallClock } from "@/lib/time";
+import {
+  isDateRangeConfirmedSelection,
+  isOneTimeConfirmedSelection,
+  type DateRangeConfirmedSelection,
+  type OneTimeConfirmedSelection,
+} from "@/lib/event/event-time";
+import {
+  addCalendarDays,
+  wallClockToInstant,
+  type WallClock,
+} from "@/lib/time";
+import type { ConfirmedSelection } from "@/types/event";
 
 /**
  * Format a confirmed selection's date for a Google Calendar URL.
@@ -28,21 +39,47 @@ export function formatGoogleCalendarDate(
   return `${year}${month}${day}T${hours}${minutes}${seconds}Z`;
 }
 
+/** A confirmed selection that has concrete dates to put on a calendar. */
+export type CalendarSelection =
+  | OneTimeConfirmedSelection
+  | DateRangeConfirmedSelection;
+
+export function isCalendarSelection(
+  selection: ConfirmedSelection,
+): selection is CalendarSelection {
+  return (
+    isOneTimeConfirmedSelection(selection) ||
+    isDateRangeConfirmedSelection(selection)
+  );
+}
+
+function googleCalendarDates(selection: CalendarSelection, timeZone: string) {
+  if (selection.kind === "DATE_RANGE") {
+    // Google's end date is exclusive, and whole days have no time zone.
+    return [selection.startDate, addCalendarDays(selection.endDate, 1)]
+      .map((day) => day.replaceAll("-", ""))
+      .join("/");
+  }
+
+  return [selection.startTime, selection.endTime]
+    .map((time) => formatGoogleCalendarDate(time, timeZone))
+    .join("/");
+}
+
 /**
  * Generate Google Calendar URL for adding an event
  */
 export function generateGoogleCalendarUrl(
   title: string,
   description: string | undefined,
-  startTime: WallClock,
-  endTime: WallClock,
+  selection: CalendarSelection,
   timeZone: string,
 ): string {
   const baseUrl = "https://calendar.google.com/calendar/render";
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: title,
-    dates: `${formatGoogleCalendarDate(startTime, timeZone)}/${formatGoogleCalendarDate(endTime, timeZone)}`,
+    dates: googleCalendarDates(selection, timeZone),
   });
 
   if (description) {

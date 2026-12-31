@@ -3,7 +3,7 @@ import {
   formatGoogleCalendarDate,
   generateGoogleCalendarUrl,
 } from "./google-calendar-url";
-import { wallClock } from "@/lib/time";
+import { calendarDay, wallClock } from "@/lib/time";
 
 describe("formatGoogleCalendarDate", () => {
   it("resolves a naive wall-clock value to the real UTC instant and appends Z", () => {
@@ -25,8 +25,12 @@ describe("generateGoogleCalendarUrl", () => {
     const url = generateGoogleCalendarUrl(
       "Team Sync",
       undefined,
-      wallClock("2026-07-13T09:00:00.000Z"),
-      wallClock("2026-07-13T10:00:00.000Z"),
+      {
+        kind: "ONE_TIME_RANGE",
+        startTime: wallClock("2026-07-13T09:00:00.000Z"),
+        endTime: wallClock("2026-07-13T10:00:00.000Z"),
+        slotIds: [],
+      },
       "Asia/Tokyo",
     );
 
@@ -34,5 +38,26 @@ describe("generateGoogleCalendarUrl", () => {
     expect(parsed.searchParams.get("dates")).toBe(
       "20260713T000000Z/20260713T010000Z",
     );
+  });
+
+  // Google treats the end date as exclusive.
+  it.each([
+    ["2027-08-01", "2027-08-01", "20270801/20270802"],
+    ["2027-08-01", "2027-08-03", "20270801/20270804"],
+    ["2027-08-30", "2027-08-31", "20270830/20270901"],
+  ])("exports whole days %s to %s", (startDate, endDate, expected) => {
+    const url = generateGoogleCalendarUrl(
+      "Trip",
+      undefined,
+      {
+        kind: "DATE_RANGE",
+        startDate: calendarDay(startDate),
+        endDate: calendarDay(endDate),
+        slotIds: [],
+      },
+      "America/New_York",
+    );
+
+    expect(new URL(url).searchParams.get("dates")).toBe(expected);
   });
 });

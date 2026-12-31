@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { EventSlotAxisType, EventType } from '@prisma/client';
+import { EventSlotAxisType, EventSlotUnit, EventType } from '@prisma/client';
 import { FlexMessageService, EventInfo } from './flex-message.service';
 import { EventStatus } from '../../events/shared/services/event-status.service';
 import { ConfirmedSelectionKind } from '../../events/shared/interfaces/confirmed-time.interface';
@@ -188,6 +188,35 @@ describe('FlexMessageService', () => {
       });
     });
 
+    describe('all-day confirmed dates', () => {
+      const range = (start: string, end: string) => ({
+        kind: ConfirmedSelectionKind.DATE_RANGE,
+        startDate: new Date(start),
+        endDate: new Date(end),
+        slotIds: [],
+      });
+
+      it.each([
+        [[range('2027-08-01', '2027-08-01')], '8/1（日）'],
+        [[range('2027-08-01', '2027-08-03')], '8/1（日） ~ 8/3（二）'],
+        [
+          [
+            range('2027-08-01', '2027-08-01'),
+            range('2027-08-07', '2027-08-07'),
+          ],
+          '8/1（日）\n(+1 段日期)',
+        ],
+      ])('shows dates only', (confirmedSelections, expected) => {
+        const message = service.buildEventFlexMessage({
+          ...baseEvent,
+          status: EventStatus.CONFIRMED,
+          confirmedSelections,
+        });
+
+        expect(JSON.stringify(message)).toContain(JSON.stringify(expected));
+      });
+    });
+
     describe('host information', () => {
       it('should include host displayName', () => {
         const result = service.buildEventFlexMessage(baseEvent);
@@ -251,12 +280,18 @@ describe('FlexMessageService', () => {
 
   describe('buildOneTimeEventShareFlexMessage', () => {
     const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
-    const textFor = (dates: Date[], start = dates[0], end = dates.at(-1)!) =>
+    const textFor = (
+      dates: Date[],
+      start = dates[0],
+      end = dates.at(-1)!,
+      slotUnit: EventSlotUnit = EventSlotUnit.TIME,
+    ) =>
       JSON.stringify(
         service.buildOneTimeEventShareFlexMessage({
           eventId: 'evt',
           title: 'Trip',
           hostName: 'Host',
+          slotUnit,
           dates,
           startDate: start,
           endDate: end,
@@ -271,6 +306,17 @@ describe('FlexMessageService', () => {
       [['2027-08-01', '2027-08-07'], '8/1 ~ 8/7（共 2 天） 09:00 ~ 18:00'],
     ])('describes %j', (days, expected) => {
       expect(textFor(days.map(day))).toContain(`"${expected}"`);
+    });
+
+    it.each([
+      [['2027-08-01'], '8/1'],
+      [['2027-08-01', '2027-08-02'], '8/1 ~ 8/2'],
+      [['2027-08-01', '2027-08-07'], '8/1 ~ 8/7（共 2 天）'],
+    ])('omits the time of all-day dates %j', (days, expected) => {
+      const dates = days.map(day);
+      expect(
+        textFor(dates, dates[0], dates.at(-1)!, EventSlotUnit.DAY),
+      ).toContain(`"${expected}"`);
     });
 
     it('shows no day count for a row without dates', () => {

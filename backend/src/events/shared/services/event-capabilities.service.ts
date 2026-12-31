@@ -1,22 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { EventType } from '@prisma/client';
+import { EventSlotUnit, EventType } from '@prisma/client';
 import { EventCapabilities } from '../interfaces/event-contract.interface';
 
 @Injectable()
 export class EventCapabilitiesService {
-  buildCapabilities(eventType: EventType): EventCapabilities {
-    if (eventType === EventType.RECURRING) {
-      return {
-        supportsCompletion: false,
-        supportsCalendarConflict: false,
-        supportsAddToCalendar: false,
-      };
-    }
+  buildCapabilities(
+    eventType: EventType,
+    slotUnit: EventSlotUnit,
+  ): EventCapabilities {
+    const isOneTime = eventType === EventType.ONE_TIME;
 
     return {
-      supportsCompletion: true,
-      supportsCalendarConflict: true,
-      supportsAddToCalendar: true,
+      supportsCompletion: isOneTime,
+      // Any overlap counts as a conflict, so a short meeting would block a whole day.
+      supportsCalendarConflict: isOneTime && slotUnit === EventSlotUnit.TIME,
+      supportsAddToCalendar: isOneTime,
     };
   }
 }

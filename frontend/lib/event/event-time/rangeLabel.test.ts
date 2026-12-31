@@ -35,6 +35,7 @@ describe("timeRangeFormat", () => {
           endDay: calendarDay("2026-06-14"),
           startMinute: 1230,
           endMinute: 1410,
+          slotUnit: "TIME",
         },
         "zh-TW",
       ),
@@ -53,6 +54,7 @@ describe("timeRangeFormat", () => {
           endDay: calendarDay("2026-07-30"),
           startMinute: 600,
           endMinute: 660,
+          slotUnit: "TIME",
         },
         "en-US",
       ),
@@ -67,9 +69,29 @@ describe("timeRangeFormat", () => {
           weekday: "MONDAY",
           startMinute: 600,
           endMinute: 720,
+          slotUnit: "TIME",
         },
         "en-US",
       ),
     ).toBe("(Mon) 10:00 - 12:00");
+  });
+
+  it.each([
+    ["zh-TW", "8/1（日） - 8/3（二）"],
+    ["en", "8/1 (Sun) - 8/3 (Tue)"],
+  ])("omits the time of whole days in %s", (locale, expected) => {
+    expect(
+      formatLocalizedRangeLabel(
+        {
+          axisType: "DATE",
+          startDay: calendarDay("2027-08-01"),
+          endDay: calendarDay("2027-08-03"),
+          startMinute: 0,
+          endMinute: 1440,
+          slotUnit: "DAY",
+        },
+        locale,
+      ),
+    ).toBe(expected);
   });
 });
