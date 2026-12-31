@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import { Z_INDEX } from "@/lib/ui/zIndex";
+import { BottomSheet } from "@/components/ui/Dialog";
 
 /**
  * Visual weight of a single share option. Callers own the state machine that
@@ -21,11 +20,7 @@ interface ShareSheetProps {
   children: ReactNode;
 }
 
-/**
- * Bottom sheet on mobile, centered dialog on desktop. Owns the portal, scroll
- * lock, Escape handling and the card chrome so every share surface in the app
- * looks like the same component.
- */
+/** The sheet every share surface in the app uses, so they all look the same. */
 export function ShareSheet({
   isOpen,
   onClose,
@@ -33,61 +28,29 @@ export function ShareSheet({
   closeLabel,
   children,
 }: ShareSheetProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen || typeof window === "undefined") {
-    return null;
-  }
-
-  return createPortal(
-    <>
-      <div
-        className={`fixed inset-0 ${Z_INDEX.MODAL_BACKDROP} bg-black/55 backdrop-blur-sm animate-in fade-in duration-200`}
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className={`fixed ${Z_INDEX.MODAL_CONTENT} inset-x-4 bottom-4 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-300`}
-      >
-        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 sm:text-base">
-                {title}
-              </h3>
-            </div>
-            <button
-              onClick={onClose}
-              className="shrink-0 rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-              aria-label={closeLabel}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="space-y-2 p-4">{children}</div>
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      className="rounded-xl dark:border-zinc-800"
+    >
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 sm:text-base">
+            {title}
+          </h3>
         </div>
+        <button
+          onClick={onClose}
+          className="shrink-0 rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          aria-label={closeLabel}
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
-    </>,
-    document.body,
+
+      <div className="space-y-2 p-4">{children}</div>
+    </BottomSheet>
   );
 }
 

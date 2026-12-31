@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle } from "lucide-react";
 import type { Participant } from "@/lib/event/votes";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 
 interface ParticipantFilterProps {
@@ -262,15 +262,12 @@ export function ParticipantFilter({
                         )}
                       </div>
                       {/* Avatar */}
-                      <Avatar className="w-7 h-7 shrink-0">
-                        <AvatarImage
-                          src={participant.pictureUrl}
-                          alt={participant.displayName}
-                        />
-                        <AvatarFallback className="bg-linear-to-br from-gray-200 to-gray-300 dark:from-zinc-600 dark:to-zinc-700 text-xs font-semibold text-gray-600 dark:text-zinc-300">
-                          {participant.displayName[0]?.toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        name={participant.displayName}
+                        pictureUrl={participant.pictureUrl}
+                        className="size-7"
+                        fallbackClassName="bg-linear-to-br from-gray-200 to-gray-300 dark:from-zinc-600 dark:to-zinc-700 text-xs font-semibold text-gray-600 dark:text-zinc-300"
+                      />
                       {/* Name */}
                       <span
                         className={`text-sm truncate ${

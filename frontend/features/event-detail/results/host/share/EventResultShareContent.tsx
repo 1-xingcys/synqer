@@ -133,7 +133,7 @@ export function EventResultShareContent({
           button below stays reachable however many ranges there are. */}
       <div
         role="tabpanel"
-        className="max-h-[45vh] min-h-[13rem] overflow-y-auto rounded-xl"
+        className="max-h-[45vh] min-h-[13rem] overflow-y-auto overscroll-contain rounded-xl"
       >
         {activeTab === "line" && resultSummary ? (
           <div

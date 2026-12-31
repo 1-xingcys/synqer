@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { TransitionLink } from "@/components/ui/TransitionLink";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -180,17 +180,12 @@ export default function EventRow({
         {/* Host */}
         {host && (
           <div className="flex items-center gap-2 shrink-0 min-w-[120px]">
-            <Avatar className="w-5 h-5">
-              {host.avatarUrl ? (
-                <AvatarImage
-                  src={host.avatarUrl}
-                  alt={host.displayName || ""}
-                />
-              ) : null}
-              <AvatarFallback className="text-[10px]">
-                {(host.displayName || "?")[0].toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+              name={host.displayName || ""}
+              pictureUrl={host.avatarUrl}
+              className="size-5"
+              fallbackClassName="text-[10px]"
+            />
             <span className="text-sm text-zinc-600 dark:text-zinc-400 truncate max-w-[80px]">
               {host.displayName || t("unknownHost")}
             </span>
@@ -252,17 +247,12 @@ export default function EventRow({
               {/* Host - always show the event creator */}
               {host && (
                 <div className="flex items-center gap-1">
-                  <Avatar className="w-4 h-4">
-                    {host.avatarUrl ? (
-                      <AvatarImage
-                        src={host.avatarUrl}
-                        alt={host.displayName || ""}
-                      />
-                    ) : null}
-                    <AvatarFallback className="text-[8px]">
-                      {(host.displayName || "?")[0].toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    name={host.displayName || ""}
+                    pictureUrl={host.avatarUrl}
+                    className="size-4"
+                    fallbackClassName="text-[8px]"
+                  />
                   <span className="truncate max-w-[60px]">
                     {host.displayName || t("unknownHost")}
                   </span>

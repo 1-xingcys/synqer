@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,17 +75,12 @@ export function GeneralSection() {
                   </>
                 ) : (
                   <>
-                    <Avatar className="h-5 w-5">
-                      <AvatarImage
-                        src={user?.avatarUrl || undefined}
-                        alt={user?.displayName || "User"}
-                      />
-                      <AvatarFallback className="text-xs">
-                        {(user?.displayName || user?.primaryEmail || "U")
-                          .charAt(0)
-                          .toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatar
+                      name={user?.displayName || user?.primaryEmail || "User"}
+                      pictureUrl={user?.avatarUrl}
+                      className="size-5"
+                      fallbackClassName="text-xs"
+                    />
                     <span className="text-sm text-foreground truncate">
                       {user?.displayName || user?.primaryEmail || "You"}
                     </span>

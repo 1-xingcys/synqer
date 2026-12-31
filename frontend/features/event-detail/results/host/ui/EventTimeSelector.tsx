@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Z_INDEX } from "@/lib/ui/zIndex";
+import { Dialog } from "@/components/ui/Dialog";
 import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
 import type { SelectedTimeRange } from "../types";
 
@@ -46,45 +46,42 @@ function ConfirmDialog({
   confirmText,
   isConfirmDisabled = false,
 }: ConfirmDialogProps) {
-  if (!isOpen) return null;
-
   return (
-    <div
-      className={`fixed inset-0 ${Z_INDEX.MODAL_CONTENT} flex items-center justify-center`}
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      className="w-80 rounded-xl border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
     >
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-6 w-80 mx-4 shadow-xl">
-        <div className="text-center">
-          <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
-            <Icon className="w-6 h-6 text-orange-600 dark:text-orange-400" />
-          </div>
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
-            {title}
-          </h3>
-          {description && (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 whitespace-pre-line">
-              {description}
-            </p>
-          )}
+      <div className="text-center">
+        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+          <Icon className="w-6 h-6 text-orange-600 dark:text-orange-400" />
         </div>
-
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={onClose}
-            className="flex-1 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors whitespace-nowrap"
-          >
-            {cancelText}
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={isConfirmDisabled}
-            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors whitespace-nowrap"
-          >
-            {confirmText}
-          </button>
-        </div>
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
+          {title}
+        </h3>
+        {description && (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 whitespace-pre-line">
+            {description}
+          </p>
+        )}
       </div>
-    </div>
+
+      <div className="flex gap-3 mt-6">
+        <button
+          onClick={onClose}
+          className="flex-1 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors whitespace-nowrap"
+        >
+          {cancelText}
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={isConfirmDisabled}
+          className="flex-1 px-4 py-2 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors whitespace-nowrap"
+        >
+          {confirmText}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 
