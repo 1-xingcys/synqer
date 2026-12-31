@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { Clock, CheckCheck, CalendarCheck, ClockFading } from "lucide-react";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import {
   eventOverviewPath,
@@ -52,9 +53,10 @@ export default function Sidebar({
   const { isCollapsed, showOverlay, visibilityClass, widthClass } =
     resolveSidebarPresentation(isOpen);
 
-  // Only affects the accessibility tree, not the appearance, so learning the
-  // window size after mount is fine
+  // Never affects the first paint, so learning the window size after mount is
+  // fine
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  useScrollLock(showOverlay && !isDesktop);
 
   // Without children, fall back to the content held in the context
   const { content: contextContent, title: contextTitle } = useSidebar();
@@ -103,7 +105,7 @@ export default function Sidebar({
       {/* Overlay - tap to close on mobile */}
       {showOverlay && (
         <div
-          className={`fixed inset-0 bg-black/50 ${Z_INDEX.SIDEBAR_BACKDROP} lg:hidden`}
+          className={`fixed inset-0 touch-none bg-black/50 ${Z_INDEX.SIDEBAR_BACKDROP} lg:hidden`}
           onClick={onClose}
         />
       )}
