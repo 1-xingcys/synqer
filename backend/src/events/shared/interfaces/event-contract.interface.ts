@@ -1,4 +1,4 @@
-import { EventType, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, Weekday } from '@prisma/client';
 
 export interface EventCapabilities {
   supportsCompletion: boolean;
@@ -8,6 +8,7 @@ export interface EventCapabilities {
 
 export interface EventScheduleSummary {
   type: EventType;
+  slotUnit: EventSlotUnit;
   startMinuteOfDay: number;
   endMinuteOfDay: number;
   slotDurationMin: number;

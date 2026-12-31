@@ -72,7 +72,11 @@ export function EventConfigurationSummary({
         <ConfigurationField
           icon={<Clock3 className="w-4 h-4" />}
           label={t("eventInfo.candidateTime")}
-          value={`${formatMinutesToTime(schedule.startMinuteOfDay)} ~ ${formatMinutesToTime(schedule.endMinuteOfDay)}`}
+          value={
+            schedule.slotUnit === "DAY"
+              ? t("eventInfo.allDay")
+              : `${formatMinutesToTime(schedule.startMinuteOfDay)} ~ ${formatMinutesToTime(schedule.endMinuteOfDay)}`
+          }
         />
 
         <ConfigurationField

@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
-import { EventType, EventVoteMode, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, EventVoteMode, Weekday } from '@prisma/client';
 import { EventCreationService } from './event-creation.service';
 import { EventRepository } from '../repositories/event.repository';
 import { TimeSlotService } from '../../shared/services/time-slot.service';
@@ -18,6 +18,7 @@ describe('EventCreationService', () => {
   const mockTimeSlotService = {
     parseTimeToMinutes: jest.fn(),
     generateTimeSlots: jest.fn(),
+    generateAllDaySlots: jest.fn(),
     generateRecurringTimeSlots: jest.fn(),
   };
 
@@ -91,6 +92,59 @@ describe('EventCreationService', () => {
       expect(result).toEqual({
         eventId: 'event-123',
       });
+    });
+
+    describe('all-day events', () => {
+      const allDayDto = {
+        dates: ['2027-08-01', '2027-08-07'],
+        slotUnit: EventSlotUnit.DAY,
+        shareVoteToChat: true,
+      };
+
+      it('stores the whole day without a time window', async () => {
+        const slots = [
+          { date: new Date('2027-08-01'), startMinute: 0, endMinute: 1440 },
+        ];
+        mockTimeSlotService.generateAllDaySlots.mockReturnValue(slots);
+        mockEventRepository.createWithSlotsAndParticipants.mockResolvedValue({
+          event: { id: 'event-123' },
+        });
+
+        await service.create(allDayDto, 'user-123');
+
+        expect(timeSlotService.generateTimeSlots).not.toHaveBeenCalled();
+        expect(
+          eventRepository.createWithSlotsAndParticipants,
+        ).toHaveBeenCalledWith(
+          expect.objectContaining({
+            slotUnit: EventSlotUnit.DAY,
+            startMinuteOfDay: 0,
+            endMinuteOfDay: 1440,
+          }),
+          slots,
+          [],
+          'user-123',
+        );
+      });
+
+      it.each([
+        ['a start time', { startTime: '09:00' }],
+        ['an end time', { endTime: '18:00' }],
+        [
+          'a recurring schedule',
+          { type: EventType.RECURRING, weekdays: [Weekday.MONDAY] },
+        ],
+      ])('rejects %s', async (_, extra) => {
+        await expect(
+          service.create({ ...allDayDto, ...extra }),
+        ).rejects.toThrow(BadRequestException);
+      });
+    });
+
+    it('requires times for a timed event', async () => {
+      await expect(
+        service.create({ dates: ['2027-08-01'], shareVoteToChat: true }),
+      ).rejects.toThrow('Start time and end time are required');
     });
 
     it('should persist null votingDeadline when deadline is not set', async () => {

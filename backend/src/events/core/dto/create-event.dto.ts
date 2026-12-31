@@ -17,7 +17,12 @@ import {
   IsEnum,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { EventType, EventVoteMode, Weekday } from '@prisma/client';
+import {
+  EventSlotUnit,
+  EventType,
+  EventVoteMode,
+  Weekday,
+} from '@prisma/client';
 import {
   TITLE_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
@@ -26,11 +31,15 @@ import { GRANULARITY_OPTIONS } from '../../shared/constants/event-preference.con
 
 type CreateEventValidationTarget = {
   type?: EventType;
+  slotUnit?: EventSlotUnit;
   dates?: string[];
 };
 
 const needsDateRange = (o: CreateEventValidationTarget) =>
   (o.type ?? EventType.ONE_TIME) === EventType.ONE_TIME && o.dates == null;
+
+const needsTimes = (o: CreateEventValidationTarget) =>
+  o.slotUnit !== EventSlotUnit.DAY;
 
 export class CreateEventDto {
   @ApiPropertyOptional({ enum: EventType, enumName: 'EventType' })
@@ -86,17 +95,25 @@ export class CreateEventDto {
   @IsEnum(Weekday, { each: true })
   weekdays?: Weekday[];
 
+  // DAY asks which whole days work and takes no start or end time
+  @ApiPropertyOptional({ enum: EventSlotUnit, enumName: 'EventSlotUnit' })
+  @IsOptional()
+  @IsEnum(EventSlotUnit)
+  slotUnit?: EventSlotUnit;
+
+  @ValidateIf(needsTimes)
   @IsString()
   @Matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, {
     message: 'startTime must be in HH:mm format (00:00-23:59)',
   })
-  startTime!: string; // "09:00"
+  startTime?: string; // "09:00"
 
+  @ValidateIf(needsTimes)
   @IsString()
   @Matches(/^(([01]?[0-9]|2[0-3]):[0-5][0-9]|24:00)$/, {
     message: 'endTime must be in HH:mm format (00:00-24:00)',
   })
-  endTime!: string; // "18:00" or "24:00"
+  endTime?: string; // "18:00" or "24:00"
 
   @IsOptional()
   @IsInt()

@@ -1,17 +1,15 @@
 "use client";
 import { axisDateToCalendarDay } from "@/lib/time";
-import {
-  axisSpanOfSlot,
-  extendAxisSpan,
-  type AxisSpan,
-} from "@/lib/event/axisSpan";
+import { axisSpanOfSlot, type AxisSpan } from "@/lib/event/axisSpan";
+import { extendSlotRange } from "@/lib/event/slotRange";
 
 import { useMemo } from "react";
-import { StagedConfirmation } from "@/types/event";
+import type { EventSlotUnit, StagedConfirmation } from "@/types/event";
 import { CANONICAL_WEEKDAY_ORDER } from "@/lib/event/event-time";
 import type { EventSlot, SelectedTimeRange } from "../types";
 
 interface UseEventTimeSelectionOptions {
+  slotUnit: EventSlotUnit;
   slots: EventSlot[];
   confirmedSlotIds?: string[];
   stagedConfirmation?: StagedConfirmation | null;
@@ -75,6 +73,7 @@ function sortSlots(slots: EventSlot[]) {
 }
 
 interface BuildSelectedRangesOptions {
+  slotUnit: EventSlotUnit;
   idPrefix: string;
   isConfirmed: boolean;
   isStaged: boolean;
@@ -97,6 +96,7 @@ export function buildSelectedRanges(
   const startRange = (slot: EventSlot, span: AxisSpan): SelectedTimeRange => ({
     id: `${options.idPrefix}-${slot.id}`,
     axis: span,
+    slotUnit: options.slotUnit,
     startTime: slot.startMinute,
     endTime: slot.endMinute,
     slotIds: [slot.id],
@@ -114,11 +114,19 @@ export function buildSelectedRanges(
       return;
     }
 
-    const extended = extendAxisSpan(currentRange.axis, span);
+    const extended = extendSlotRange(
+      {
+        axis: currentRange.axis,
+        startMinute: currentRange.startTime,
+        endMinute: currentRange.endTime,
+      },
+      { axis: span, startMinute: slot.startMinute, endMinute: slot.endMinute },
+      options.slotUnit,
+    );
 
-    if (extended && currentRange.endTime === slot.startMinute) {
-      currentRange.axis = extended;
-      currentRange.endTime = slot.endMinute;
+    if (extended) {
+      currentRange.axis = extended.axis;
+      currentRange.endTime = extended.endMinute;
       currentRange.slotIds.push(slot.id);
       return;
     }
@@ -152,6 +160,7 @@ function buildRangesFromSlotIds(
 }
 
 export function useEventTimeSelection({
+  slotUnit,
   slots,
   confirmedSlotIds,
   stagedConfirmation,
@@ -183,6 +192,7 @@ export function useEventTimeSelection({
         ),
         slots,
         {
+          slotUnit,
           idPrefix: "confirmed",
           isConfirmed: true,
           isStaged: false,
@@ -195,6 +205,7 @@ export function useEventTimeSelection({
         ),
         slots,
         {
+          slotUnit,
           idPrefix: "staged",
           isConfirmed: false,
           isStaged: true,
@@ -207,6 +218,7 @@ export function useEventTimeSelection({
         ),
         slots,
         {
+          slotUnit,
           idPrefix: "removed",
           isConfirmed: false,
           isStaged: false,
@@ -218,11 +230,12 @@ export function useEventTimeSelection({
     }
 
     return buildRangesFromSlotIds(confirmedSlotIds ?? [], slots, {
+      slotUnit,
       idPrefix: "confirmed",
       isConfirmed: true,
       isStaged: false,
     });
-  }, [confirmedSlotIds, slots, stagedConfirmation]);
+  }, [confirmedSlotIds, slotUnit, slots, stagedConfirmation]);
 
   return {
     displayRanges,

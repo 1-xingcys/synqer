@@ -53,7 +53,9 @@ export function formatEventMetaDescription(
     // A recurring event with no weekdays summarises to "", which would leave a
     // label dangling in front of nothing.
     ...(days ? [`${dayLabel} ${days}`] : []),
-    `${labels.candidateTime} ${window}`,
+    ...(event.schedule.slotUnit === "DAY"
+      ? []
+      : [`${labels.candidateTime} ${window}`]),
     `${labels.votingDeadline} ${deadline}`,
   ].join(SEPARATOR);
 }

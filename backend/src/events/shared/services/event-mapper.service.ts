@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { EventType, EventVoteMode, Weekday } from '@prisma/client';
+import {
+  EventSlotUnit,
+  EventType,
+  EventVoteMode,
+  Weekday,
+} from '@prisma/client';
 import { EventStatusService } from './event-status.service';
 import { ConfirmedTimeService } from './confirmed-time.service';
 import { ConfirmedTimeSlotData } from '../interfaces/confirmed-time.interface';
@@ -17,6 +22,7 @@ type MappedEventList = {
   description: string | null;
   schedule: {
     kind: EventType;
+    slotUnit: EventSlotUnit;
     startDate?: Date;
     endDate?: Date;
     dates?: Date[];
@@ -127,6 +133,7 @@ export class EventMapperService {
   mapEventToList(event: {
     id: string;
     type: EventType;
+    slotUnit: EventSlotUnit;
     title: string | null;
     description: string | null;
     createdAt: Date;
@@ -141,6 +148,7 @@ export class EventMapperService {
       event.confirmedTimeSlots?.map((cts) => cts.slotId) || [];
     const confirmedSelections = this.confirmedTimeService.mergeToSelections(
       event.confirmedTimeSlots || [],
+      event.slotUnit,
     );
 
     return {
@@ -150,6 +158,7 @@ export class EventMapperService {
       description: event.description,
       schedule: {
         kind: schedule.type,
+        slotUnit: schedule.slotUnit,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
         dates: schedule.dates,
@@ -168,7 +177,10 @@ export class EventMapperService {
         timeZone: event.timeZone,
         confirmedTimeSlots: event.confirmedTimeSlots,
       }),
-      capabilities: this.eventCapabilitiesService.buildCapabilities(event.type),
+      capabilities: this.eventCapabilitiesService.buildCapabilities(
+        event.type,
+        event.slotUnit,
+      ),
     };
   }
 
@@ -178,6 +190,7 @@ export class EventMapperService {
   mapEventToDetail(event: {
     id: string;
     type: EventType;
+    slotUnit: EventSlotUnit;
     title: string | null;
     description: string | null;
     createdAt: Date;
@@ -197,6 +210,7 @@ export class EventMapperService {
       event.confirmedTimeSlots?.map((cts) => cts.slotId) || [];
     const confirmedSelections = this.confirmedTimeService.mergeToSelections(
       event.confirmedTimeSlots || [],
+      event.slotUnit,
     );
 
     return {
@@ -206,6 +220,7 @@ export class EventMapperService {
       description: event.description,
       schedule: {
         kind: schedule.type,
+        slotUnit: schedule.slotUnit,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
         dates: schedule.dates,
@@ -229,7 +244,10 @@ export class EventMapperService {
         timeZone: event.timeZone,
         confirmedTimeSlots: event.confirmedTimeSlots,
       }),
-      capabilities: this.eventCapabilitiesService.buildCapabilities(event.type),
+      capabilities: this.eventCapabilitiesService.buildCapabilities(
+        event.type,
+        event.slotUnit,
+      ),
     };
   }
 }

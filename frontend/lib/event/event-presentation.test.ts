@@ -28,6 +28,7 @@ const recurringEvent: EventFixture = {
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
     slotDurationMin: 30,
+    slotUnit: "TIME",
   },
 };
 
@@ -50,6 +51,7 @@ const oneTimeEvent: EventFixture = {
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
     slotDurationMin: 30,
+    slotUnit: "TIME",
   },
 };
 
@@ -129,6 +131,7 @@ describe("event-presentation", () => {
             startMinuteOfDay: 540,
             endMinuteOfDay: 660,
             slotDurationMin: 30,
+            slotUnit: "TIME",
           },
           "en-US",
         ),
@@ -157,6 +160,7 @@ const scheduleOf = (...days: string[]): EventSchedule => {
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
     slotDurationMin: 15,
+    slotUnit: "TIME",
   };
 };
 

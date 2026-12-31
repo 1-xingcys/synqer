@@ -74,6 +74,7 @@ export class EventUpdateService {
       description: updatedEvent.description,
       schedule: {
         kind: schedule.type,
+        slotUnit: schedule.slotUnit,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
         dates: schedule.dates,

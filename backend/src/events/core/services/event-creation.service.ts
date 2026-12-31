@@ -1,5 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { EventType, EventVoteMode, Weekday } from '@prisma/client';
+import {
+  EventSlotUnit,
+  EventType,
+  EventVoteMode,
+  Weekday,
+} from '@prisma/client';
 import { CreateEventDto } from '../dto/create-event.dto';
 import { TimeSlotService } from '../../shared/services/time-slot.service';
 import { EventRepository } from '../repositories/event.repository';
@@ -25,6 +30,7 @@ export class EventCreationService {
   async create(createEventDto: CreateEventDto, userId?: string) {
     const {
       type = EventType.ONE_TIME,
+      slotUnit = EventSlotUnit.TIME,
       title,
       description,
       dates,
@@ -47,17 +53,16 @@ export class EventCreationService {
       ? [...new Set(expectedLineUserIds)]
       : [];
 
-    this.validateTimes(startTime, endTime);
     if (votingDeadline) {
       this.validateVotingDeadline(votingDeadline);
     }
 
-    const startMinuteOfDay = this.timeSlotService.parseTimeToMinutes(startTime);
-    // Handle "24:00" as end of day
-    const endMinuteOfDay =
-      endTime === '24:00'
-        ? 24 * 60
-        : this.timeSlotService.parseTimeToMinutes(endTime);
+    const { startMinuteOfDay, endMinuteOfDay } = this.resolveDayWindow({
+      type,
+      slotUnit,
+      startTime,
+      endTime,
+    });
     const votingDeadlineObj = votingDeadline ? new Date(votingDeadline) : null;
 
     const participantData = uniqueLineUserIds.map((lineUserId) => ({
@@ -93,6 +98,7 @@ export class EventCreationService {
         dates,
         startDate,
         endDate,
+        slotUnit,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -168,6 +174,7 @@ export class EventCreationService {
       dates?: string[];
       startDate?: string;
       endDate?: string;
+      slotUnit: EventSlotUnit;
       startMinuteOfDay: number;
       endMinuteOfDay: number;
       slotDurationMin: number;
@@ -182,12 +189,15 @@ export class EventCreationService {
     userId?: string,
   ) {
     const dates = this.resolveCandidateDates(input);
-    const slots = this.timeSlotService.generateTimeSlots(
-      dates,
-      input.startMinuteOfDay,
-      input.endMinuteOfDay,
-      input.slotDurationMin,
-    );
+    const slots =
+      input.slotUnit === EventSlotUnit.DAY
+        ? this.timeSlotService.generateAllDaySlots(dates)
+        : this.timeSlotService.generateTimeSlots(
+            dates,
+            input.startMinuteOfDay,
+            input.endMinuteOfDay,
+            input.slotDurationMin,
+          );
 
     return this.eventRepository.createWithSlotsAndParticipants(
       {
@@ -196,6 +206,7 @@ export class EventCreationService {
         type: EventType.ONE_TIME,
         ownerId: userId || null,
         dates,
+        slotUnit: input.slotUnit,
         startMinuteOfDay: input.startMinuteOfDay,
         endMinuteOfDay: input.endMinuteOfDay,
         slotDurationMin: input.slotDurationMin,
@@ -255,19 +266,41 @@ export class EventCreationService {
     }
   }
 
-  /**
-   * Validate the time range: startTime < endTime
-   */
-  private validateTimes(startTime: string, endTime: string) {
-    const startMinutes = this.timeSlotService.parseTimeToMinutes(startTime);
-    const endMinutes =
+  /** Resolve the daily window; all-day events always span the whole day. */
+  private resolveDayWindow(input: {
+    type: EventType;
+    slotUnit: EventSlotUnit;
+    startTime?: string;
+    endTime?: string;
+  }) {
+    const { type, slotUnit, startTime, endTime } = input;
+
+    if (slotUnit === EventSlotUnit.DAY) {
+      if (type === EventType.RECURRING) {
+        throw new BadRequestException('Recurring events cannot be all-day');
+      }
+      if (startTime != null || endTime != null) {
+        throw new BadRequestException(
+          'All-day events do not take a start or end time',
+        );
+      }
+      return { startMinuteOfDay: 0, endMinuteOfDay: 24 * 60 };
+    }
+
+    if (!startTime || !endTime) {
+      throw new BadRequestException('Start time and end time are required');
+    }
+
+    const startMinuteOfDay = this.timeSlotService.parseTimeToMinutes(startTime);
+    // Handle "24:00" as end of day
+    const endMinuteOfDay =
       endTime === '24:00'
         ? 24 * 60
         : this.timeSlotService.parseTimeToMinutes(endTime);
-
-    if (startMinutes >= endMinutes) {
+    if (startMinuteOfDay >= endMinuteOfDay) {
       throw new BadRequestException('Start time must be before end time');
     }
+    return { startMinuteOfDay, endMinuteOfDay };
   }
 
   private validateRecurringWeekdays(weekdays?: Weekday[]) {

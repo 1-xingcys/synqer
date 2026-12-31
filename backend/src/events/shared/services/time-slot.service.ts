@@ -8,6 +8,8 @@ type RecurringSlot = {
   endMinute: number;
 };
 
+const MINUTES_PER_DAY = 24 * 60;
+
 /**
  * Slot generation (pure logic, no database access)
  */
@@ -47,6 +49,15 @@ export class TimeSlotService {
     }
 
     return slots;
+  }
+
+  /** One slot covering each candidate date. */
+  generateAllDaySlots(dates: Date[]): OneTimeSlot[] {
+    return dates.map((date) => ({
+      date: new Date(date),
+      startMinute: 0,
+      endMinute: MINUTES_PER_DAY,
+    }));
   }
 
   generateRecurringTimeSlots(

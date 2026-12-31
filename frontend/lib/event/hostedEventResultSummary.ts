@@ -1,10 +1,14 @@
-import { type EventSlotAxisType, type Weekday } from "@/types/event";
+import {
+  type EventSlotAxisType,
+  type EventSlotUnit,
+  type Weekday,
+} from "@/types/event";
 import {
   axisSpanKey,
   axisSpanOfSlot,
-  extendAxisSpan,
   type AxisSpan,
 } from "@/lib/event/axisSpan";
+import { extendSlotRange, type SlotRange } from "@/lib/event/slotRange";
 import { CANONICAL_WEEKDAY_ORDER } from "@/lib/event/event-time";
 
 export type HostedResultSlot = {
@@ -16,12 +20,7 @@ export type HostedResultSlot = {
   endMinute: number;
 };
 
-type MergedConfirmedRange = {
-  axis: AxisSpan;
-  startMinute: number;
-  endMinute: number;
-  slotIds: string[];
-};
+type MergedConfirmedRange = SlotRange & { slotIds: string[] };
 
 export type HostedResultVote = {
   slotId: string;
@@ -42,6 +41,7 @@ export type HostedResultSummaryParticipant = {
 
 export type HostedResultSummaryRange = {
   axis: AxisSpan;
+  slotUnit: EventSlotUnit;
   startMinute: number;
   endMinute: number;
   availableCount: number;
@@ -88,6 +88,7 @@ function sortSlots(slots: HostedResultSlot[]) {
 
 function mergeConfirmedSlots(
   slots: HostedResultSlot[],
+  slotUnit: EventSlotUnit,
 ): MergedConfirmedRange[] {
   if (slots.length === 0) return [];
 
@@ -97,28 +98,28 @@ function mergeConfirmedSlots(
     const span = axisSpanOfSlot(slot);
     if (!span) return;
 
+    const next = {
+      axis: span,
+      startMinute: slot.startMinute,
+      endMinute: slot.endMinute,
+    };
     const current = merged[merged.length - 1];
-    const extended = current && extendAxisSpan(current.axis, span);
+    const extended = current && extendSlotRange(current, next, slotUnit);
 
-    if (current && extended && current.endMinute === slot.startMinute) {
-      current.axis = extended;
-      current.endMinute = slot.endMinute;
+    if (extended) {
+      Object.assign(current, extended);
       current.slotIds.push(slot.id);
       return;
     }
 
-    merged.push({
-      axis: span,
-      startMinute: slot.startMinute,
-      endMinute: slot.endMinute,
-      slotIds: [slot.id],
-    });
+    merged.push({ ...next, slotIds: [slot.id] });
   });
 
   return merged;
 }
 
 export function buildHostedEventResultSummary(opts: {
+  slotUnit: EventSlotUnit;
   confirmedSlots: HostedResultSlot[];
   votes: HostedResultVote[];
   expectedParticipants: HostedResultExpectedParticipant[];
@@ -158,7 +159,7 @@ export function buildHostedEventResultSummary(opts: {
   );
 
   const totalExpected = expectedNameByParticipantIndex.size;
-  const mergedRanges = mergeConfirmedSlots(opts.confirmedSlots);
+  const mergedRanges = mergeConfirmedSlots(opts.confirmedSlots, opts.slotUnit);
   const confirmedSlotIdSet = new Set(
     opts.confirmedSlots.map((slot) => slot.id),
   );
@@ -213,6 +214,7 @@ export function buildHostedEventResultSummary(opts: {
 
     return {
       axis: range.axis,
+      slotUnit: opts.slotUnit,
       startMinute: range.startMinute,
       endMinute: range.endMinute,
       availableCount: availableIndexes.size,

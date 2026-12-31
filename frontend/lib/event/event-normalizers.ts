@@ -5,6 +5,7 @@ import {
   ConfirmedSelection,
   EventCapabilities,
   EventSchedule,
+  EventSlotUnit,
   EventType,
   Weekday,
 } from "@/types/event";
@@ -23,6 +24,7 @@ type EventLike = {
   capabilities: EventCapabilities;
   schedule: {
     kind: EventType;
+    slotUnit?: EventSlotUnit;
     dates?: string[];
     startDate?: string;
     endDate?: string;
@@ -87,9 +89,13 @@ function requireField<T>(
 }
 
 function buildSchedule(event: EventLike): EventSchedule {
+  // A backend older than all-day events omits the unit.
+  const slotUnit = event.schedule.slotUnit ?? "TIME";
+
   if (event.schedule.kind === "RECURRING") {
     return {
       kind: "RECURRING",
+      slotUnit,
       weekdays: requireField(
         event.schedule.weekdays,
         "weekdays",
@@ -115,6 +121,7 @@ function buildSchedule(event: EventLike): EventSchedule {
 
   return {
     kind: "ONE_TIME",
+    slotUnit,
     dates: (event.schedule.dates ?? []).map(toCandidateDay),
     startDate: toCandidateDay(
       requireField(event.schedule.startDate, "startDate", event.schedule.kind),
@@ -147,7 +154,12 @@ function buildSchedule(event: EventLike): EventSchedule {
  */
 type NaiveTimeCarrier = {
   votingDeadline?: string | null;
-  confirmedSelections?: { startTime?: string; endTime?: string }[];
+  confirmedSelections?: {
+    startTime?: string;
+    endTime?: string;
+    startDate?: string;
+    endDate?: string;
+  }[];
 };
 
 /**
@@ -179,6 +191,12 @@ function validateNaiveTimes(rest: object): Partial<NaiveTimeCarrier> {
           ? { startTime: wallClock(selection.startTime) }
           : {}),
         ...(selection.endTime ? { endTime: wallClock(selection.endTime) } : {}),
+        ...(selection.startDate
+          ? { startDate: toCandidateDay(selection.startDate) }
+          : {}),
+        ...(selection.endDate
+          ? { endDate: toCandidateDay(selection.endDate) }
+          : {}),
       }),
     );
   }

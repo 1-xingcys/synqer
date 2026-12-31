@@ -1,4 +1,4 @@
-import { EventType, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, Weekday } from '@prisma/client';
 import { EventScheduleService } from './event-schedule.service';
 
 describe('EventScheduleService', () => {
@@ -12,6 +12,7 @@ describe('EventScheduleService', () => {
     it('should resolve one-time schedules from oneTimeSchedule only', () => {
       const result = service.resolveSchedule({
         type: EventType.ONE_TIME,
+        slotUnit: EventSlotUnit.TIME,
         oneTimeSchedule: {
           dates: [
             new Date('2024-02-01T00:00:00.000Z'),
@@ -28,6 +29,7 @@ describe('EventScheduleService', () => {
 
       expect(result).toEqual({
         type: EventType.ONE_TIME,
+        slotUnit: EventSlotUnit.TIME,
         dates: [
           new Date('2024-02-01T00:00:00.000Z'),
           new Date('2024-02-02T00:00:00.000Z'),
@@ -43,6 +45,7 @@ describe('EventScheduleService', () => {
     it('should expand the range when a row predates the dates column', () => {
       const result = service.resolveSchedule({
         type: EventType.ONE_TIME,
+        slotUnit: EventSlotUnit.TIME,
         oneTimeSchedule: {
           dates: [],
           startDate: new Date('2024-02-28T00:00:00.000Z'),
@@ -65,6 +68,7 @@ describe('EventScheduleService', () => {
       expect(() =>
         service.resolveSchedule({
           type: EventType.ONE_TIME,
+          slotUnit: EventSlotUnit.TIME,
           oneTimeSchedule: null,
           recurringSchedule: null,
         }),
@@ -74,6 +78,7 @@ describe('EventScheduleService', () => {
     it('should resolve recurring schedules', () => {
       const result = service.resolveSchedule({
         type: EventType.RECURRING,
+        slotUnit: EventSlotUnit.TIME,
         oneTimeSchedule: null,
         recurringSchedule: {
           weekdays: [Weekday.MONDAY, Weekday.WEDNESDAY],
@@ -85,6 +90,7 @@ describe('EventScheduleService', () => {
 
       expect(result).toEqual({
         type: EventType.RECURRING,
+        slotUnit: EventSlotUnit.TIME,
         weekdays: [Weekday.MONDAY, Weekday.WEDNESDAY],
         startMinuteOfDay: 1140,
         endMinuteOfDay: 1260,
@@ -93,11 +99,30 @@ describe('EventScheduleService', () => {
     });
   });
 
+  it('should carry the slot unit of an all-day event', () => {
+    const day = new Date('2027-08-01T00:00:00.000Z');
+    const result = service.resolveSchedule({
+      type: EventType.ONE_TIME,
+      slotUnit: EventSlotUnit.DAY,
+      oneTimeSchedule: {
+        dates: [day],
+        startDate: day,
+        endDate: day,
+        startMinuteOfDay: 0,
+        endMinuteOfDay: 1440,
+        slotDurationMin: 15,
+      },
+    });
+
+    expect(result.slotUnit).toBe(EventSlotUnit.DAY);
+  });
+
   describe('getCalendarRange', () => {
     it('should return null for recurring events', () => {
       expect(
         service.getCalendarRange({
           type: EventType.RECURRING,
+          slotUnit: EventSlotUnit.TIME,
           oneTimeSchedule: null,
           recurringSchedule: {
             weekdays: [Weekday.FRIDAY],
@@ -113,6 +138,7 @@ describe('EventScheduleService', () => {
       expect(
         service.getCalendarRange({
           type: EventType.ONE_TIME,
+          slotUnit: EventSlotUnit.TIME,
           oneTimeSchedule: {
             // A gap must not shrink the queried range
             dates: [

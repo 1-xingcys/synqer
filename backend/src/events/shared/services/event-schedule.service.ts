@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EventType, Weekday } from '@prisma/client';
+import { EventSlotUnit, EventType, Weekday } from '@prisma/client';
 import { EventScheduleSummary } from '../interfaces/event-contract.interface';
 import { expandDateRange } from '../utils/candidate-dates';
 
@@ -21,6 +21,7 @@ export type RecurringScheduleRecord = {
 
 export type EventScheduleSource = {
   type: EventType;
+  slotUnit: EventSlotUnit;
   oneTimeSchedule?: OneTimeScheduleRecord | null;
   recurringSchedule?: RecurringScheduleRecord | null;
 };
@@ -31,6 +32,7 @@ export class EventScheduleService {
     if (event.type === EventType.RECURRING && event.recurringSchedule) {
       return {
         type: EventType.RECURRING,
+        slotUnit: event.slotUnit,
         weekdays: event.recurringSchedule.weekdays,
         startMinuteOfDay: event.recurringSchedule.startMinuteOfDay,
         endMinuteOfDay: event.recurringSchedule.endMinuteOfDay,
@@ -46,6 +48,7 @@ export class EventScheduleService {
 
     return {
       type: EventType.ONE_TIME,
+      slotUnit: event.slotUnit,
       // Rows written by a backend older than the dates column have none.
       dates: dates.length > 0 ? dates : expandDateRange(startDate, endDate),
       startDate,

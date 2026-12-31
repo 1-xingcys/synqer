@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { CalendarCheck, Calendar } from "lucide-react";
 import { ConfirmedTimeDisplay } from "@/components/event/ConfirmedTimeDisplay";
 import { AddToCalendarPanel } from "./AddToCalendarPanel";
+import { isCalendarSelection } from "./google-calendar-url";
 import { ConfirmedSelection } from "@/types/event";
-import { isOneTimeConfirmedSelection } from "@/lib/event/event-time";
 
 interface ConfirmedViewProps {
   eventTitle: string;
@@ -24,9 +24,7 @@ export function ConfirmedView({
 }: ConfirmedViewProps) {
   const t = useTranslations("joined");
   const hasDisplayableConfirmedTime = confirmedSelections.length > 0;
-  const oneTimeConfirmedSelections = confirmedSelections.filter(
-    isOneTimeConfirmedSelection,
-  );
+  const calendarSelections = confirmedSelections.filter(isCalendarSelection);
 
   return (
     <div className="p-6 space-y-4">
@@ -54,11 +52,11 @@ export function ConfirmedView({
       )}
 
       {/* Add to Google Calendar */}
-      {supportsAddToCalendar && oneTimeConfirmedSelections.length > 0 && (
+      {supportsAddToCalendar && calendarSelections.length > 0 && (
         <AddToCalendarPanel
           eventTitle={eventTitle}
           eventDescription={eventDescription}
-          oneTimeConfirmedSelections={oneTimeConfirmedSelections}
+          selections={calendarSelections}
           timeZone={timeZone}
         />
       )}

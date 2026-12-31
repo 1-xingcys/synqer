@@ -1245,6 +1245,13 @@
           "RECURRING"
         ]
       },
+      "EventSlotUnit": {
+        "type": "string",
+        "enum": [
+          "TIME",
+          "DAY"
+        ]
+      },
       "Weekday": {
         "type": "string",
         "enum": [
@@ -1264,6 +1271,13 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/EventType"
+              }
+            ]
+          },
+          "slotUnit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EventSlotUnit"
               }
             ]
           },
@@ -1300,6 +1314,7 @@
         },
         "required": [
           "kind",
+          "slotUnit",
           "startMinuteOfDay",
           "endMinuteOfDay",
           "slotDurationMin"
@@ -1309,7 +1324,8 @@
         "type": "string",
         "enum": [
           "ONE_TIME_RANGE",
-          "WEEKDAY_RANGE"
+          "WEEKDAY_RANGE",
+          "DATE_RANGE"
         ]
       },
       "ConfirmedSelectionDto": {
@@ -1340,6 +1356,14 @@
             "type": "string"
           },
           "endTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endDate": {
             "format": "date-time",
             "type": "string"
           },
@@ -1529,6 +1553,13 @@
               "$ref": "#/components/schemas/Weekday"
             }
           },
+          "slotUnit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EventSlotUnit"
+              }
+            ]
+          },
           "defaultGranularityMin": {
             "type": "number",
             "enum": [
@@ -1591,8 +1622,6 @@
           }
         },
         "required": [
-          "startTime",
-          "endTime",
           "shareVoteToChat"
         ]
       },

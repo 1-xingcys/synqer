@@ -1,6 +1,6 @@
 // Intra-module import stays relative: see lib/time/calendarDay.ts.
 import { formatWeekdayLabel, formatWeekdayLabelFromDate } from "./weekdays";
-import { type Weekday } from "@/types/event";
+import { type EventSlotUnit, type Weekday } from "@/types/event";
 import type { AxisSpan } from "@/lib/event/axisSpan";
 import {
   calendarDayToDate,
@@ -79,7 +79,7 @@ function formatMinuteRange(startMinute: number, endMinute: number) {
 }
 
 // A date span, collapsing a same-day range to a single label.
-function formatDaySpanLabel(
+export function formatDaySpanLabel(
   startDay: CalendarDay,
   endDay: CalendarDay,
   locale: string,
@@ -141,19 +141,25 @@ export function formatLocalizedDateTimeRangeLabel(
 
 /**
  * A slot range on its axis: "6/13（六） - 6/14（日） 20:30 - 23:30" for a date
- * span, "(Mon) 10:00 - 12:00" for a recurring weekday.
+ * span, "(Mon) 10:00 - 12:00" for a recurring weekday. Whole days carry no time.
  *
  * The union narrows on `axisType`, so a weekday payload cannot reach the date
  * formatter.
  */
 export function formatLocalizedRangeLabel(
-  range: AxisSpan & { startMinute: number; endMinute: number },
+  range: AxisSpan & {
+    startMinute: number;
+    endMinute: number;
+    slotUnit: EventSlotUnit;
+  },
   locale: string,
 ) {
   const axisLabel =
     range.axisType === "WEEKDAY"
       ? formatWeekdaySpanLabel(range.weekday, locale)
       : formatDaySpanLabel(range.startDay, range.endDay, locale);
+
+  if (range.slotUnit === "DAY") return axisLabel;
 
   return `${axisLabel} ${formatMinuteRange(range.startMinute, range.endMinute)}`;
 }

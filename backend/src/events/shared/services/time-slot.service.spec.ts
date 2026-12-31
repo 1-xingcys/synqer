@@ -210,4 +210,12 @@ describe('TimeSlotService', () => {
       });
     });
   });
+
+  it('creates one whole-day slot per date', () => {
+    const dates = [new Date('2027-08-01'), new Date('2027-08-07')];
+
+    expect(service.generateAllDaySlots(dates)).toEqual(
+      dates.map((date) => ({ date, startMinute: 0, endMinute: 1440 })),
+    );
+  });
 });

@@ -318,6 +318,7 @@ export class LineBotService implements OnModuleInit {
       // 合併成時間範圍（使用原始資料結構）
       const confirmedSelections = this.confirmedTimeService.mergeToSelections(
         event.confirmedTimeSlots,
+        event.slotUnit,
       );
 
       const status = this.eventStatusService.computeEventStatus({
@@ -636,6 +637,7 @@ export class LineBotService implements OnModuleInit {
       title: event.title,
       hostName: host.displayName,
       hostAvatarUrl: host.pictureUrl,
+      slotUnit: event.slotUnit,
       dates: this.eventScheduleService.resolveSchedule(event).dates ?? [],
       startDate: event.oneTimeSchedule.startDate,
       endDate: event.oneTimeSchedule.endDate,

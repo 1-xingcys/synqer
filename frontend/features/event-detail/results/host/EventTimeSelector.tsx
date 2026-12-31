@@ -190,6 +190,7 @@ export function EventTimeSelector({
                       ...range.axis,
                       startMinute: range.startTime,
                       endMinute: range.endTime,
+                      slotUnit: range.slotUnit,
                     },
                     locale,
                   )}

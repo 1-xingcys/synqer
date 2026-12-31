@@ -822,6 +822,7 @@ describe('LineBotService', () => {
       mockPrismaService.event.findUnique.mockResolvedValue({
         id: 'evt',
         type: 'ONE_TIME',
+        slotUnit: 'DAY',
         title: 'Trip',
         ownerId: 'host',
         isDeleted: false,
@@ -847,6 +848,7 @@ describe('LineBotService', () => {
         mockFlexMessageService.buildOneTimeEventShareFlexMessage,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          slotUnit: 'DAY',
           dates: [day('2027-08-01'), day('2027-08-02')],
         }),
       );
