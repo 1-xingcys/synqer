@@ -3,7 +3,8 @@ import { apiFetchJson } from "@/lib/api/apiClient";
 import type { operations } from "@/generated/openapi";
 import { normalizeEventDetailResponse } from "@/lib/event/event-normalizers";
 
-type RawEventDetailResponse =
+/** What the query cache holds; the hook below normalizes it on every read. */
+export type EventDetailResponse =
   operations["EventCoreController_findOne"]["responses"][200]["content"]["application/json"];
 export type EventDetailData = ReturnType<typeof normalizeEventDetailResponse>;
 
@@ -14,10 +15,8 @@ export const eventDetailKeys = {
 };
 
 // Fetch function
-async function fetchEventDetail(
-  eventId: string,
-): Promise<RawEventDetailResponse> {
-  return apiFetchJson<RawEventDetailResponse>(`/events/${eventId}`);
+async function fetchEventDetail(eventId: string): Promise<EventDetailResponse> {
+  return apiFetchJson<EventDetailResponse>(`/events/${eventId}`);
 }
 
 export function useEventDetail(eventId: string) {

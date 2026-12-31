@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import {
   hostedEventKeys,
   useHostedEventDetail,
+  type HostedEventDetailResponse,
 } from "@/hooks/useHostedEventDetail";
 import { eventDetailKeys } from "@/hooks/useEventDetail";
 import { apiFetchJson } from "@/lib/api/apiClient";
@@ -25,9 +26,6 @@ type UpdateEventRequest =
   operations["EventCoreController_update"]["requestBody"]["content"]["application/json"];
 type UpdateEventResponse =
   operations["EventCoreController_update"]["responses"][200]["content"]["application/json"];
-/** The cache holds the raw response; `useHostedEventDetail` normalizes on read. */
-type RawHostedEventDetail =
-  operations["EventCoreController_findOneHosted"]["responses"][200]["content"]["application/json"];
 
 const MUTATION_KEY = ["eventPreference"] as const;
 
@@ -59,9 +57,9 @@ export function useEventPreference() {
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey });
       const previousData =
-        queryClient.getQueryData<RawHostedEventDetail>(queryKey);
+        queryClient.getQueryData<HostedEventDetailResponse>(queryKey);
 
-      queryClient.setQueryData<RawHostedEventDetail>(queryKey, (old) => {
+      queryClient.setQueryData<HostedEventDetailResponse>(queryKey, (old) => {
         if (!old) return old;
 
         return {
