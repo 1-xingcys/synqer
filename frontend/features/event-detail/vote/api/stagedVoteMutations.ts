@@ -2,6 +2,7 @@
 
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
+import { hasUserVoted } from "@/lib/event/votes";
 import { updateSlotDraft } from "@/lib/event/slotDraft";
 import { VoteMode } from "@/types/event";
 import { getSavedAvailableSlotIds } from "../logic/selection";
@@ -89,18 +90,6 @@ function getCurrentUserCommittedSlots(
   );
 }
 
-export function getCurrentUserHasVoted(
-  data: EventDetailResponse,
-  currentUserId: string,
-): boolean {
-  return data.expectedParticipants.some(
-    (participant) =>
-      (participant.userId === currentUserId ||
-        participant.user?.id === currentUserId) &&
-      participant.hasVoted,
-  );
-}
-
 export function createPatchStagedVotesMutationOptions({
   eventId,
   currentUserId,
@@ -143,7 +132,7 @@ export function createPatchStagedVotesMutationOptions({
             stagedVote: updateSlotDraft({
               draft: old.stagedVote,
               savedSlotIds: getSavedAvailableSlotIds({
-                hasVoted: getCurrentUserHasVoted(old, currentUserId),
+                hasVoted: hasUserVoted(old.expectedParticipants, currentUserId),
                 committedSlotIds: getCurrentUserCommittedSlots(
                   old,
                   currentUserId,

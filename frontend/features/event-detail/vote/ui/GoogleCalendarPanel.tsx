@@ -5,14 +5,14 @@ import { Spinner } from "@/components/ui/spinner";
 
 interface GoogleCalendarPanelProps {
   eventId?: string;
-  calendarStatus: { connected: boolean; googleEmail?: string } | null;
-  calendarLoading: boolean;
+  googleCalendarStatus: { connected: boolean; googleEmail?: string } | null;
+  googleCalendarLoading: boolean;
   conflictingSlotIds: string[];
-  loadingCalendar: boolean;
-  showCalendarOnGrid: boolean;
-  setShowCalendarOnGrid: (show: boolean) => void;
-  connectCalendar: () => void;
-  disconnectCalendar: () => Promise<void>;
+  loadingGoogleCalendarEvents: boolean;
+  showGoogleCalendar: boolean;
+  setShowGoogleCalendar: (show: boolean) => void;
+  connectGoogleCalendar: () => void;
+  disconnectGoogleCalendar: () => Promise<void>;
   markConflictsAsUnavailable: () => void;
 }
 
@@ -110,21 +110,21 @@ function GoogleGIcon({ className = "w-4 h-4" }: { className?: string }) {
 
 export function GoogleCalendarPanel({
   eventId,
-  calendarStatus,
-  calendarLoading,
+  googleCalendarStatus,
+  googleCalendarLoading,
   conflictingSlotIds,
-  loadingCalendar,
-  showCalendarOnGrid,
-  setShowCalendarOnGrid,
-  connectCalendar,
-  disconnectCalendar,
+  loadingGoogleCalendarEvents,
+  showGoogleCalendar,
+  setShowGoogleCalendar,
+  connectGoogleCalendar,
+  disconnectGoogleCalendar,
   markConflictsAsUnavailable,
 }: GoogleCalendarPanelProps) {
   const tJoined = useTranslations("joined");
 
   if (!eventId) return null;
 
-  const isConnected = calendarStatus?.connected;
+  const isConnected = googleCalendarStatus?.connected;
 
   return (
     <div className="bg-gradient-to-r from-blue-50 via-white to-emerald-50 dark:from-zinc-800/80 dark:via-zinc-800/60 dark:to-zinc-800/80 rounded-xl border border-blue-100 dark:border-zinc-700 p-3 sm:p-4">
@@ -140,9 +140,9 @@ export function GoogleCalendarPanel({
               <h3 className="font-medium text-gray-900 dark:text-zinc-100 text-[13px] sm:text-sm">
                 Google Calendar
               </h3>
-              {isConnected && calendarStatus?.googleEmail && (
+              {isConnected && googleCalendarStatus?.googleEmail && (
                 <p className="text-[11px] sm:text-xs text-gray-500 dark:text-zinc-400 truncate">
-                  {calendarStatus.googleEmail}
+                  {googleCalendarStatus.googleEmail}
                 </p>
               )}
             </div>
@@ -151,11 +151,11 @@ export function GoogleCalendarPanel({
           {/* Connect / Disconnect Button - Always in top right */}
           {!isConnected ? (
             <button
-              onClick={() => connectCalendar()}
-              disabled={calendarLoading}
+              onClick={() => connectGoogleCalendar()}
+              disabled={googleCalendarLoading}
               className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors shadow-sm disabled:opacity-50 shrink-0"
             >
-              {calendarLoading ? (
+              {googleCalendarLoading ? (
                 <Spinner
                   size="xs"
                   tone="current"
@@ -170,7 +170,7 @@ export function GoogleCalendarPanel({
             </button>
           ) : (
             <button
-              onClick={() => void disconnectCalendar()}
+              onClick={() => void disconnectGoogleCalendar()}
               className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors shrink-0"
             >
               <svg
@@ -195,34 +195,34 @@ export function GoogleCalendarPanel({
         {isConnected && (
           <>
             {/* Loading calendar events */}
-            {loadingCalendar && (
+            {loadingGoogleCalendarEvents && (
               <div className="flex items-center gap-2 text-[13px] sm:text-sm text-gray-500 dark:text-zinc-400 py-1 sm:py-2">
                 <Spinner size="xs" tone="current" className="sm:h-4 sm:w-4" />
                 <span>{tJoined("googleCalendar.importing")}</span>
               </div>
             )}
 
-            {!loadingCalendar && (
+            {!loadingGoogleCalendarEvents && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 pt-2 sm:pt-3 border-t border-blue-100/50 dark:border-zinc-700/50">
                 {/* Show on grid toggle */}
                 <label className="flex items-center gap-2 sm:gap-3 cursor-pointer">
                   <div className="relative">
                     <input
                       type="checkbox"
-                      checked={showCalendarOnGrid}
-                      onChange={(e) => setShowCalendarOnGrid(e.target.checked)}
+                      checked={showGoogleCalendar}
+                      onChange={(e) => setShowGoogleCalendar(e.target.checked)}
                       className="sr-only"
                     />
                     <div
                       className={`w-8 h-4 sm:w-10 sm:h-5 rounded-full transition-colors ${
-                        showCalendarOnGrid
+                        showGoogleCalendar
                           ? "bg-blue-500"
                           : "bg-gray-300 dark:bg-zinc-600"
                       }`}
                     >
                       <div
                         className={`absolute top-0.5 w-3 h-3 sm:w-4 sm:h-4 bg-white rounded-full shadow transition-transform ${
-                          showCalendarOnGrid
+                          showGoogleCalendar
                             ? "translate-x-[18px] sm:translate-x-5"
                             : "translate-x-0.5"
                         }`}
@@ -235,7 +235,7 @@ export function GoogleCalendarPanel({
                 </label>
 
                 {/* Mark all as unavailable - only when show on grid is enabled */}
-                {showCalendarOnGrid && conflictingSlotIds.length > 0 && (
+                {showGoogleCalendar && conflictingSlotIds.length > 0 && (
                   <button
                     onClick={markConflictsAsUnavailable}
                     className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-gray-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-lg transition-colors"

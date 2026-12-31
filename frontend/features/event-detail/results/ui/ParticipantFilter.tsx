@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle } from "lucide-react";
-import { Participant } from "@/components/time-grid/types";
+import type { Participant } from "@/lib/event/votes";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 

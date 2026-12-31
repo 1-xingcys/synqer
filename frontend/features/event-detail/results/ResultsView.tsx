@@ -10,11 +10,11 @@ import {
 } from "./types";
 import { ParticipantFilter } from "./ui/ParticipantFilter";
 import { HeatMapLegend } from "./ui/HeatMapLegend";
-import { ResultsHeatmapGrid } from "./ResultsHeatmapGrid";
-import { DayResultsCalendar } from "./DayResultsCalendar";
+import { ResultsTimeGrid } from "./ResultsTimeGrid";
+import { ResultsCalendar } from "./ResultsCalendar";
 import { ResultsGridToolsMenu } from "./ui/ResultsGridToolsMenu";
 import { SlotDetailModal } from "./ui/slot-detail-modal";
-import { cellSelectionState } from "./logic/cellSelectionState";
+import { confirmationState } from "./logic/confirmationState";
 import { useFilteredVotes } from "./state/useFilteredVotes";
 import { useSlotAvailability } from "./state/useSlotAvailability";
 import type { TimeGranularity } from "@/types/event";
@@ -212,9 +212,9 @@ export default function ResultsView({
   } = useSlotAvailability({ votesBySlot, participants, selectedParticipants });
   const maxCount = availabilityMode === "available" ? maxVotes : votedCount;
 
-  const getSelectionState = useCallback(
+  const getConfirmationState = useCallback(
     (slotIds: string[]) =>
-      cellSelectionState(slotIds, {
+      confirmationState(slotIds, {
         committed: committedSlotIds,
         staged: stagedSlotIds,
         baseline: stagedBaselineSlotIds,
@@ -229,7 +229,7 @@ export default function ResultsView({
     mode: availabilityMode,
     maxCount,
     getCount,
-    getSelectionState,
+    getConfirmationState,
     onSelect: setSelection,
     toolsMenu: (
       <ResultsGridToolsMenu
@@ -301,9 +301,9 @@ export default function ResultsView({
             </Text>
           </div>
         ) : isAllDay ? (
-          <DayResultsCalendar {...layoutProps} />
+          <ResultsCalendar {...layoutProps} />
         ) : (
-          <ResultsHeatmapGrid {...layoutProps} granularity={granularity} />
+          <ResultsTimeGrid {...layoutProps} granularity={granularity} />
         )}
 
         {selection && (

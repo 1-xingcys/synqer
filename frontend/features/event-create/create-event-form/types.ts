@@ -60,3 +60,10 @@ export interface CreateEventFormData {
   lineGroupId: string | null;
   selectedLineUserIds: string[];
 }
+
+/** Weekly events are always timed, whatever the switch was left at. */
+export function isAllDayForm(
+  formData: Pick<CreateEventFormData, "eventType" | "slotUnit">,
+): boolean {
+  return formData.eventType === "ONE_TIME" && formData.slotUnit === "DAY";
+}

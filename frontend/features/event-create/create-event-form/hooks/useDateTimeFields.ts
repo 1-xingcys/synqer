@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import type { CalendarDay } from "@/lib/time";
 import { CreateEventFormData } from "../types";
-import { withSyncedVotingDeadline } from "./utils";
+import { withSyncedVotingDeadline } from "./proposedDeadline";
 import type { EventType } from "@/types/event";
 
 export function useDateTimeFields(

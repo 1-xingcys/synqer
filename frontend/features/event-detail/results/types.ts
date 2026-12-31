@@ -1,9 +1,18 @@
 import type { ReactNode } from "react";
-import { TimeSlot, Vote, Participant } from "@/components/time-grid/types";
+import type { TimeSlot } from "@/components/time-grid/types";
+import type { Vote, Participant } from "@/lib/event/votes";
 import type { EventSlotUnit, TimeGranularity } from "@/types/event";
-import type { CellSelectionState } from "./ui/cellSelectionStyles";
 
 export type ResultsAvailabilityMode = "available" | "unavailable";
+
+/** How a cell relates to the event time the host picked. */
+export type ConfirmationState =
+  | "none"
+  | "committed"
+  | "staged-add"
+  | "staged-remove";
+
+export type HighlightedConfirmationState = Exclude<ConfirmationState, "none">;
 
 /** What the visitor picked, ready for the detail modal. */
 export interface ResultsSelection {
@@ -22,7 +31,7 @@ export interface ResultsLayoutProps {
   /** The count drawn in the strongest colour. */
   maxCount: number;
   getCount: (slotIds: string[], mode: ResultsAvailabilityMode) => number;
-  getSelectionState: (slotIds: string[]) => CellSelectionState;
+  getConfirmationState: (slotIds: string[]) => ConfirmationState;
   onSelect: (selection: ResultsSelection) => void;
 }
 

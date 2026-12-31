@@ -18,7 +18,7 @@ interface GridToolsMenuProps {
   onSelectAll: () => void;
   onClearSelection: () => void;
   /** Omit when the event does not support Google Calendar conflicts. */
-  calendar?: {
+  googleCalendar?: {
     status: { connected: boolean; googleEmail?: string } | null;
     onOpenPanel: () => void;
     onDisconnect: () => Promise<void>;
@@ -38,12 +38,12 @@ export function GridToolsMenu({
   granularity,
   onSelectAll,
   onClearSelection,
-  calendar,
+  googleCalendar,
 }: GridToolsMenuProps) {
   const tJoined = useTranslations("joined");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const isCalendarConnected = Boolean(calendar?.status?.connected);
+  const isGoogleCalendarConnected = Boolean(googleCalendar?.status?.connected);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -136,10 +136,10 @@ export function GridToolsMenu({
     </>
   );
 
-  const integrationButtons = !isCalendarConnected ? (
+  const integrationButtons = !isGoogleCalendarConnected ? (
     <button
       onClick={() => {
-        calendar?.onOpenPanel();
+        googleCalendar?.onOpenPanel();
         setOpen(false);
       }}
       className={`w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left`}
@@ -150,7 +150,7 @@ export function GridToolsMenu({
     <>
       <button
         onClick={() => {
-          calendar?.onOpenPanel();
+          googleCalendar?.onOpenPanel();
           setOpen(false);
         }}
         className={`w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left`}
@@ -159,7 +159,7 @@ export function GridToolsMenu({
       </button>
       <button
         onClick={() => {
-          void calendar?.onDisconnect();
+          void googleCalendar?.onDisconnect();
           setOpen(false);
         }}
         className="w-full px-3 py-2 text-left text-xs sm:text-sm text-[#be123c] dark:text-[#fda4af] hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
@@ -223,7 +223,7 @@ export function GridToolsMenu({
           </div>
           {quickActionButtons}
 
-          {calendar && (
+          {googleCalendar && (
             <>
               <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
 

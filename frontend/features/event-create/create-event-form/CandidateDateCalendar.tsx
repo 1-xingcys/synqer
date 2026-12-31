@@ -5,14 +5,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
-  MonthGrid,
+  MonthCalendar,
   addMonths,
   buildMonthWeeks,
   daysOfWeeks,
   formatMonth,
   startOfMonth,
   weekdayOf,
-} from "@/components/month-grid";
+} from "@/components/month-calendar";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
 import { cn } from "@/lib/ui/utils";
@@ -89,7 +89,7 @@ export function CandidateDateCalendar({
         </Button>
       </div>
 
-      <MonthGrid
+      <MonthCalendar
         sections={[{ weeks }]}
         weekdays={SUNDAY_FIRST_WEEKDAYS}
         enterFrom={enterFrom}

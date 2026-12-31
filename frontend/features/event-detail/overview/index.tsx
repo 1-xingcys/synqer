@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { useEventDetail } from "@/hooks/useEventDetail";
+import { hasUserVoted } from "@/lib/event/votes";
 import { EventStatus, supportsAddToCalendar } from "@/types/event";
 import { EventInfoDetail } from "@/components/event/event-information/EventInfoDetail";
 import { EventInfoParticipants } from "@/components/event/event-information/EventInfoParticipants";
@@ -26,11 +27,9 @@ export default function OverviewTab() {
   const { event } = eventDetailData;
   const isVoting = event.status === EventStatus.VOTING;
 
-  const currentUserHasVoted = eventDetailData.expectedParticipants.some(
-    (participant) =>
-      (participant.userId === user?.id.toString() ||
-        participant.user?.id === user?.id.toString()) &&
-      participant.hasVoted,
+  const currentUserHasVoted = hasUserVoted(
+    eventDetailData.expectedParticipants,
+    user?.id.toString(),
   );
   const currentUserId = user?.id?.toString();
 

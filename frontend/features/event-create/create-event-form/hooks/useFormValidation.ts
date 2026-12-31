@@ -2,9 +2,18 @@
 
 import { useMemo } from "react";
 import { isVotingDeadlineComplete } from "@/lib/event/votingDeadline";
-import { CreateEventFormData, MAX_CANDIDATE_DATES } from "../types";
+import {
+  CreateEventFormData,
+  isAllDayForm,
+  MAX_CANDIDATE_DATES,
+} from "../types";
 import { todayInZone } from "@/lib/time";
-import { isAllDayForm, parseTimeToMinutes } from "./utils";
+
+/** "HH:MM" to minutes since midnight. */
+function parseTimeToMinutes(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
 
 export enum ValidationError {
   TitleRequired = "TitleRequired",

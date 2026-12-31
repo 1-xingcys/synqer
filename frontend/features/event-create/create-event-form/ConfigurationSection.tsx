@@ -17,7 +17,7 @@ import { TimePicker } from "@/components/ui/TimePicker";
 import { CandidateDateCalendar } from "./CandidateDateCalendar";
 import { useFormStateContext } from "./CreateEventFormContext";
 import { useDateTimeFields } from "./hooks/useDateTimeFields";
-import { isAllDayForm } from "./hooks/utils";
+import { isAllDayForm } from "./types";
 import { ValidationError } from "./hooks/useFormValidation";
 import { VotingDeadlineFields } from "./VotingDeadlineFields";
 import { MAX_CANDIDATE_DATES } from "./types";

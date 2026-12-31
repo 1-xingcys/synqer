@@ -10,7 +10,10 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from "react";
 import { mergeAxisSpans, type AxisSpan } from "@/lib/event/axisSpan";
-import { GridAxisColumn, MergedTimeRow } from "@/components/time-grid/types";
+import type {
+  GridAxisColumn,
+  MergedTimeRow,
+} from "@/components/time-grid/types";
 
 interface CellPosition {
   rowIndex: number;

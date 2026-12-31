@@ -1,20 +1,12 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/apiClient";
+import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API;
 
-interface CalendarEvent {
-  id: string;
-  summary: string;
-  description?: string;
-  startTime: string;
-  endTime: string;
-  isAllDay: boolean;
-}
-
 interface ConflictingSlots {
-  calendarEvents: CalendarEvent[];
+  calendarEvents: GoogleCalendarEvent[];
   conflictingSlotIds: string[];
 }
 
@@ -28,7 +20,7 @@ const googleCalendarKeys = {
   status: ["googleCalendar", "status"] as const,
 };
 
-// 取得連結狀態：401 視為「未登入 / 未連結」而非錯誤
+// A 401 means signed out or not connected, not an error.
 async function fetchStatus(): Promise<ConnectionStatus> {
   const res = await apiFetch("/google-calendar/status");
 
@@ -66,23 +58,23 @@ export function useGoogleCalendar() {
     },
   });
 
-  // 開始連結流程（瀏覽器導向 OAuth，非資料層請求）
+  // Sends the browser to OAuth, so this is not a data request.
   const connect = useCallback((redirectPath?: string) => {
     const currentPath = redirectPath || window.location.pathname;
     window.location.href = `${API_BASE_URL}/google-calendar/connect?redirect=${encodeURIComponent(currentPath)}`;
   }, []);
 
-  // 斷開連結：錯誤已記錄在 disconnectMutation.error 並由 error 欄位露出，
-  // 故吞掉 rejection，避免呼叫端（void disconnectCalendar()）產生未處理的 promise rejection。
+  // Failures surface through `error`, so the rejection is swallowed for callers
+  // that do not await.
   const disconnect = useCallback(async () => {
     try {
       await disconnectMutation.mutateAsync();
     } catch {
-      // 錯誤已透過回傳的 error 呈現
+      // Already exposed as `error`.
     }
   }, [disconnectMutation]);
 
-  // 取得活動的衝突時段：400/401 代表未連結或 token 過期，回 null
+  // Null on 400 or 401: not connected, or the token expired.
   const getConflictingSlots = useCallback(
     async (eventId: string): Promise<ConflictingSlots | null> => {
       try {
