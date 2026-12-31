@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { useStickyActive } from "@/components/time-grid/hooks";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
+import { BottomSheet } from "@/components/ui/Dialog";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import {
   DateHeader,
@@ -84,25 +85,6 @@ export default function VoteTimeGrid({
     mergedTimeRows.length > 0
       ? formatMinutesToTime(mergedTimeRows[0].startMinute)
       : undefined;
-
-  useEffect(() => {
-    if (!isGoogleCalendarOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsGoogleCalendarOpen(false);
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isGoogleCalendarOpen]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -206,50 +188,40 @@ export default function VoteTimeGrid({
           </div>
         </div>
 
-        {isGoogleCalendarSupported && isGoogleCalendarOpen && (
-          <>
-            <div
-              className={`fixed inset-0 ${Z_INDEX.MODAL_BACKDROP} bg-black/55 backdrop-blur-sm animate-in fade-in duration-200`}
-              onClick={() => setIsGoogleCalendarOpen(false)}
-            />
-            <div
-              className={`fixed inset-0 ${Z_INDEX.MODAL_CONTENT} p-3 sm:p-6 flex items-end sm:items-center justify-center pointer-events-none`}
-            >
-              <div className="w-full max-w-2xl pointer-events-auto animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-300">
-                <div className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 shadow-2xl overflow-hidden">
-                  <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/60">
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        {tJoined("googleCalendar.settings")}
-                      </h3>
-                    </div>
-                    <button
-                      onClick={() => setIsGoogleCalendarOpen(false)}
-                      className="w-8 h-8 rounded-lg bg-white/90 dark:bg-zinc-800/90 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
-                      aria-label="Close calendar panel"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="p-3 sm:p-4 max-h-[80vh] overflow-y-auto">
-                    <GoogleCalendarPanel
-                      eventId={eventId}
-                      googleCalendarStatus={googleCalendarStatus}
-                      googleCalendarLoading={googleCalendarLoading}
-                      conflictingSlotIds={conflictingSlotIds}
-                      loadingGoogleCalendarEvents={loadingGoogleCalendarEvents}
-                      showGoogleCalendar={showGoogleCalendar}
-                      setShowGoogleCalendar={setShowGoogleCalendar}
-                      connectGoogleCalendar={connectGoogleCalendar}
-                      disconnectGoogleCalendar={disconnectGoogleCalendar}
-                      markConflictsAsUnavailable={markConflictsAsUnavailable}
-                    />
-                  </div>
-                </div>
-              </div>
+        <BottomSheet
+          isOpen={isGoogleCalendarSupported && isGoogleCalendarOpen}
+          onClose={() => setIsGoogleCalendarOpen(false)}
+          size="2xl"
+        >
+          <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/60">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                {tJoined("googleCalendar.settings")}
+              </h3>
             </div>
-          </>
-        )}
+            <button
+              onClick={() => setIsGoogleCalendarOpen(false)}
+              className="w-8 h-8 rounded-lg bg-white/90 dark:bg-zinc-800/90 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
+              aria-label="Close calendar panel"
+            >
+              ×
+            </button>
+          </div>
+          <div className="p-3 sm:p-4 max-h-[80vh] overflow-y-auto">
+            <GoogleCalendarPanel
+              eventId={eventId}
+              googleCalendarStatus={googleCalendarStatus}
+              googleCalendarLoading={googleCalendarLoading}
+              conflictingSlotIds={conflictingSlotIds}
+              loadingGoogleCalendarEvents={loadingGoogleCalendarEvents}
+              showGoogleCalendar={showGoogleCalendar}
+              setShowGoogleCalendar={setShowGoogleCalendar}
+              connectGoogleCalendar={connectGoogleCalendar}
+              disconnectGoogleCalendar={disconnectGoogleCalendar}
+              markConflictsAsUnavailable={markConflictsAsUnavailable}
+            />
+          </div>
+        </BottomSheet>
       </div>
     </div>
   );

@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Users } from "lucide-react";
 import type { EventInformationParticipant } from "./types";
-import { VotedParticipantList } from "./VotedParticipantList";
-import { NotVotedParticipantList } from "./NotVotedParticipantList";
+import { ParticipantGroup } from "./ParticipantGroup";
 
 interface EventInfoParticipantsProps {
   expectedParticipants: EventInformationParticipant[];
@@ -19,13 +18,6 @@ export function EventInfoParticipants({
   currentUserId,
 }: EventInfoParticipantsProps) {
   const t = useTranslations();
-
-  // Get participant display info
-  const getParticipantDisplayInfo = (p: EventInformationParticipant) => {
-    const displayName = p.user?.displayName || t("joinedEvents.unknownHost");
-    const avatarUrl = p.user?.avatarUrl || undefined;
-    return { displayName, avatarUrl };
-  };
 
   // Separate voted and not voted participants
   const votedParticipants = expectedParticipants.filter((p) => p.hasVoted);
@@ -49,10 +41,10 @@ export function EventInfoParticipants({
         </div>
       ) : (
         <div className="space-y-5">
-          <VotedParticipantList
+          <ParticipantGroup
+            hasVoted
             participants={votedParticipants}
             currentUserId={currentUserId}
-            getDisplayInfo={getParticipantDisplayInfo}
           />
 
           {/* Divider if both exist */}
@@ -60,10 +52,10 @@ export function EventInfoParticipants({
             <div className="h-px bg-zinc-100 dark:bg-zinc-800 my-3 sm:my-4" />
           )}
 
-          <NotVotedParticipantList
+          <ParticipantGroup
+            hasVoted={false}
             participants={notVotedParticipants}
             currentUserId={currentUserId}
-            getDisplayInfo={getParticipantDisplayInfo}
           />
         </div>
       )}
