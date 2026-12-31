@@ -269,6 +269,8 @@
     "legendStagedAvailable": "未提交：可以",
     "legendCommittedUnavailable": "不行",
     "legendStagedUnavailable": "未提交：不行",
+    "legendRemovedAvailable": "未提交：改為不行",
+    "legendRemovedUnavailable": "未提交：改為可以",
     "googleCalendar": {
       "title": "Google 日曆整合",
       "description": "從你的 Google 日曆匯入行程，快速標記不行的時間",

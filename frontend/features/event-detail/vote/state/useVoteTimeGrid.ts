@@ -183,7 +183,6 @@ export function useVoteTimeGrid({
     slotsByDate,
     displaySelection,
     committedDisplaySelection,
-    hasStagedVoteDraft,
     dragRect,
     getCellData,
     getGoogleCalendarCell,

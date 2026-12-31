@@ -18,10 +18,9 @@ import { GridToolsMenu } from "./ui/GridToolsMenu";
 import { VoteCommitBar } from "./ui/VoteCommitBar";
 import { VoteInstruction } from "./ui/VoteInstruction";
 import { useMyVote } from "./state/useMyVote";
-import {
-  VOTE_CELL_STYLES,
-  type VoteCellState,
-} from "@/components/event/voteCellStyles";
+import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
+import { getVoteCellState, type VoteChange } from "./logic/voteChange";
+import { VoteChangeMark } from "./ui/VoteChangeMark";
 
 /** Voting on an all-day event: one cell per candidate day. */
 export function VoteCalendar({
@@ -121,16 +120,15 @@ export function VoteCalendar({
 
             // A drag flips every day it covers, so preview the flipped state.
             const isOn = displaySelection.has(slotId) !== inDrag;
-            const state: VoteCellState = !isOn
-              ? "none"
-              : committedDisplaySelection.has(slotId)
-                ? "committed"
-                : "staged";
+            const wasOn = committedDisplaySelection.has(slotId);
+            const change: VoteChange =
+              isOn === wasOn ? "none" : isOn ? "added" : "removed";
+            const state = getVoteCellState({ isSelected: isOn, change });
             const style = VOTE_CELL_STYLES[voteMode][state];
             return (
               <span
                 className={cn(
-                  "flex size-full items-center justify-center rounded-md border border-gray-200 text-sm font-medium transition-colors duration-75 dark:border-zinc-700",
+                  "relative flex size-full items-center justify-center rounded-md border border-gray-200 text-sm font-medium transition-colors duration-75 dark:border-zinc-700",
                   style.fill,
                   state === "committed" && "text-white",
                   state === "staged" && "text-zinc-900",
@@ -138,6 +136,11 @@ export function VoteCalendar({
                 )}
               >
                 {calendarDayParts(day).day}
+                <VoteChangeMark
+                  change={change}
+                  state={state}
+                  voteMode={voteMode}
+                />
               </span>
             );
           }}
@@ -147,6 +150,7 @@ export function VoteCalendar({
           <GridLegend
             voteMode={voteMode}
             hasStagedVoteDraft={hasStagedVoteDraft}
+            hasCommittedVote={currentUserHasVoted}
           />
         </div>
       </div>

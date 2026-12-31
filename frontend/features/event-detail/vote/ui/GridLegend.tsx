@@ -1,11 +1,25 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import {
+  VOTE_CELL_STYLES,
+  type VoteCellState,
+} from "@/components/event/voteCellStyles";
+import { cn } from "@/lib/ui/utils";
 import { VoteMode } from "@/types/event";
+import type { VoteChange } from "../logic/voteChange";
+import { VoteChangeMark } from "./VoteChangeMark";
+
+interface LegendItem {
+  state: VoteCellState;
+  change: VoteChange;
+  label: string;
+}
 
 interface GridLegendProps {
   voteMode: VoteMode;
   hasStagedVoteDraft: boolean;
+  hasCommittedVote: boolean;
   /** Explain the Google Calendar overlay. */
   showGoogleCalendar?: boolean;
 }
@@ -13,47 +27,64 @@ interface GridLegendProps {
 export function GridLegend({
   voteMode,
   hasStagedVoteDraft,
+  hasCommittedVote,
   showGoogleCalendar = false,
 }: GridLegendProps) {
   const t = useTranslations("joined");
+  const isAvailableMode = voteMode === VoteMode.AVAILABLE;
+
+  const items: LegendItem[] = [
+    {
+      state: "committed",
+      change: "none",
+      label: t(
+        isAvailableMode
+          ? "legendCommittedAvailable"
+          : "legendCommittedUnavailable",
+      ),
+    },
+  ];
+  if (hasStagedVoteDraft) {
+    items.push({
+      state: "staged",
+      change: "added",
+      label: t(
+        isAvailableMode ? "legendStagedAvailable" : "legendStagedUnavailable",
+      ),
+    });
+  }
+  // Only a submitted answer can be taken back.
+  if (hasStagedVoteDraft && hasCommittedVote) {
+    items.push({
+      state: "removed",
+      change: "removed",
+      label: t(
+        isAvailableMode ? "legendRemovedAvailable" : "legendRemovedUnavailable",
+      ),
+    });
+  }
+  items.push({
+    state: "none",
+    change: "none",
+    label: t(isAvailableMode ? "legendUnavailable" : "legendAvailable"),
+  });
 
   return (
     <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-gray-500 dark:text-zinc-400">
-      {voteMode === VoteMode.AVAILABLE ? (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-emerald-500 dark:bg-emerald-600" />
-            <span>{t("legendCommittedAvailable")}</span>
+      {items.map(({ state, change, label }) => (
+        <div key={state} className="flex items-center gap-2">
+          <div
+            className={cn(
+              "relative size-4 rounded",
+              VOTE_CELL_STYLES[voteMode][state].fill,
+              state === "none" && "border border-gray-200 dark:border-zinc-700",
+            )}
+          >
+            <VoteChangeMark change={change} state={state} voteMode={voteMode} />
           </div>
-          {hasStagedVoteDraft && (
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-emerald-300 dark:bg-emerald-400 border border-emerald-200 dark:border-emerald-200" />
-              <span>{t("legendStagedAvailable")}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700" />
-            <span>{t("legendUnavailable")}</span>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-rose-500 dark:bg-rose-600" />
-            <span>{t("legendCommittedUnavailable")}</span>
-          </div>
-          {hasStagedVoteDraft && (
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-rose-300 dark:bg-rose-400 border border-rose-200 dark:border-rose-200" />
-              <span>{t("legendStagedUnavailable")}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700" />
-            <span>{t("legendAvailable")}</span>
-          </div>
-        </>
-      )}
+          <span>{label}</span>
+        </div>
+      ))}
       {/* Calendar event legend */}
       {showGoogleCalendar && (
         <div className="flex items-center gap-2">
