@@ -7,7 +7,6 @@ import { buildSlotCellData } from "./slotCellData";
 import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 import type { MergedTimeRow, TimeSlot } from "@/components/time-grid/types";
 import type { SlotMatrixCell, SlotMatrixRow } from "./slotMatrixRows";
-import type { Vote } from "@/lib/event/votes";
 
 const ROW_COUNT = 30;
 const DATE_COUNT = 7;
@@ -30,7 +29,6 @@ const MEMO_COMPARED_FIELDS = [
   "rectEdgeBottom",
   "rectEdgeLeft",
   "rectEdgeRight",
-  "voters",
   "googleCalendarEvents",
   "eventSpanById",
 ] as const satisfies readonly (keyof SlotMatrixCell)[];
@@ -119,16 +117,8 @@ function buildRows({
   });
 }
 
-function makeGetCellData(votes: Vote[] = []) {
-  const votesBySlot: Record<string, Vote[]> = {};
-  for (const vote of votes) {
-    (votesBySlot[vote.slotId] ??= []).push(vote);
-  }
-
-  const projection = buildSlotCellData({
-    ...fixture,
-    votesBySlot,
-  });
+function makeGetCellData() {
+  const projection = buildSlotCellData(fixture);
 
   return (rowIndex: number, dateKey: string) =>
     projection.get(`${dateKey}|${rowIndex}`)!;
@@ -251,10 +241,8 @@ describe("buildSlotMatrixRows", () => {
     expect(countCellsWithChangedProps(before, after)).toBe(6);
   });
 
-  it("keeps voter and calendar references across a drag step", () => {
-    const getCellData = makeGetCellData([
-      { slotId: slotId(6, 40), userId: "u1", userDisplayName: "Mei" },
-    ]);
+  it("keeps calendar references across a drag step", () => {
+    const getCellData = makeGetCellData();
 
     const beforeRect: SlotMatrixDragRect = {
       minRow: 0,
@@ -268,13 +256,11 @@ describe("buildSlotMatrixRows", () => {
       dragRect: { ...beforeRect, maxDate: 2 },
     });
 
-    // Cell (row 20, date 6) is nowhere near the drag and holds the only vote.
+    // Cell (row 20, date 6) is nowhere near the drag.
     const key = `${dateKeyAt(6)}-20`;
     const beforeCell = cellsByKey(before).get(key)!;
     const afterCell = cellsByKey(after).get(key)!;
 
-    expect(beforeCell.voters).toEqual(["Mei"]);
-    expect(afterCell.voters).toBe(beforeCell.voters);
     expect(afterCell.googleCalendarEvents).toBe(
       beforeCell.googleCalendarEvents,
     );

@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MonthCalendar, weekdayOf } from "@/components/month-calendar";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
-import { groupVotesBySlot } from "@/lib/event/votesBySlot";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
 import { cn } from "@/lib/ui/utils";
 import { Z_INDEX } from "@/lib/ui/zIndex";
@@ -29,7 +28,7 @@ export function VoteCalendar({
   votingDeadline,
   ...session
 }: VoteCalendarProps) {
-  const { slots, votes, currentUserHasVoted } = session;
+  const { slots, currentUserHasVoted } = session;
   const t = useTranslations("joined");
   const locale = useLocale();
   const {
@@ -51,7 +50,6 @@ export function VoteCalendar({
     () => buildDayCalendar(slots, locale),
     [slots, locale],
   );
-  const votesBySlot = useMemo(() => groupVotesBySlot(votes), [votes]);
   const { slotIdByDay } = calendar;
 
   const isSelected = (day: CalendarDay) => {
@@ -129,11 +127,10 @@ export function VoteCalendar({
                 ? "committed"
                 : "staged";
             const style = VOTE_CELL_STYLES[voteMode][state];
-            const voteCount = votesBySlot[slotId]?.length ?? 0;
             return (
               <span
                 className={cn(
-                  "relative flex size-full items-center justify-center rounded-md border border-gray-200 text-sm font-medium transition-colors duration-75 dark:border-zinc-700",
+                  "flex size-full items-center justify-center rounded-md border border-gray-200 text-sm font-medium transition-colors duration-75 dark:border-zinc-700",
                   style.fill,
                   state === "committed" && "text-white",
                   state === "staged" && "text-zinc-900",
@@ -141,16 +138,6 @@ export function VoteCalendar({
                 )}
               >
                 {calendarDayParts(day).day}
-                {voteCount > 0 && (
-                  <span
-                    className={cn(
-                      "absolute bottom-0.5 right-0.5 rounded-full px-1.5 text-[10px] leading-4",
-                      style.badge,
-                    )}
-                  >
-                    {voteCount}
-                  </span>
-                )}
               </span>
             );
           }}
