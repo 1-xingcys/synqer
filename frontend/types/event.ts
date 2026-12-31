@@ -77,7 +77,9 @@ export interface EventWithCapabilities {
 
 export interface OneTimeEventSchedule {
   kind: "ONE_TIME";
-  /** Candidate days, normalised at the API boundary (see event-normalizers). */
+  /** Ascending; empty only for legacy rows whose range is reversed. */
+  dates: CalendarDay[];
+  /** First and last candidate day, normalised at the API boundary (see event-normalizers). */
   startDate: CalendarDay;
   endDate: CalendarDay;
   startMinuteOfDay: number;

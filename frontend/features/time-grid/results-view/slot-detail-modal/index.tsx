@@ -19,6 +19,7 @@ interface SlotDetailModalProps {
   notVoted: Participant[];
   totalFiltered: number;
   mode?: ResultsAvailabilityMode;
+  /** The selection covers more than one column. */
   isRange?: boolean;
   // Host-only props for adding to event time
   canAddToEventTime?: boolean;
@@ -47,8 +48,6 @@ export function SlotDetailModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const [isAdding, setIsAdding] = useState(false);
 
-  // Detect if it's a range based on dateLabel containing "~"
-  const showRangeHint = isRange || dateLabel.includes("~");
   const isUnavailableMode = mode === "unavailable";
   const primaryCount = isUnavailableMode ? nonVoters.length : voters.length;
 
@@ -166,7 +165,7 @@ export function SlotDetailModal({
                 </span>
               </div>
               {/* Range hint */}
-              {showRangeHint && (
+              {isRange && (
                 <p className="mt-2 text-xs text-gray-400 dark:text-zinc-500 flex items-center gap-1">
                   <Info className="w-3 h-3" />
                   {t("results.rangeHint")}

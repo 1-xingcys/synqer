@@ -6,7 +6,7 @@ import type { TimeGranularity } from "@/types/event";
 export type ResultsAvailabilityMode = "available" | "unavailable";
 
 export interface SlotRangeInfo {
-  axis: AxisSpan;
+  axes: AxisSpan[];
   startTime: number;
   endTime: number;
   slotIds: string[];

@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import {
+  Fragment,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+} from "react";
 import { useLocale } from "next-intl";
 import { ResultsAvailabilityMode, SlotRangeInfo } from "./types";
 import { getHeatmapClasses } from "./HeatMapLegend";
@@ -8,15 +15,15 @@ import { SlotDetailModal } from "./slot-detail-modal";
 import { ResultsGridToolsMenu } from "./ResultsGridToolsMenu";
 import { useResultsAvailabilityMetrics } from "./hooks/useResultsAvailabilityMetrics";
 import {
+  AxisGap,
   DateHeader,
   DatePagination,
   TimeColumn,
 } from "@/features/time-grid/ui";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { Z_INDEX } from "@/lib/ui/zIndex";
-import { formatAxisKeyLabel } from "@/lib/event/event-presentation";
-import type { AxisSpan } from "@/lib/event/axisSpan";
-import type { CalendarDay } from "@/lib/time";
+import { formatAxisSpansLabel } from "@/lib/event/event-presentation";
+import { isAxisGap } from "@/lib/event/axisSpan";
 import {
   useResponsiveGrid,
   usePaginatedDates,
@@ -89,6 +96,7 @@ export function ResultsHeatmapGrid({
   // Modal state
   const [modalData, setModalData] = useState<{
     dateLabel: string;
+    isRange: boolean;
     timeLabel: string;
     voters: Vote[];
     nonVoters: Participant[];
@@ -115,6 +123,15 @@ export function ResultsHeatmapGrid({
       return column ? [column] : [];
     });
   }, [columns, paginatedDates]);
+
+  const gapBefore = useMemo(
+    () =>
+      paginatedColumns.map(
+        (column, index) =>
+          index > 0 && isAxisGap(paginatedColumns[index - 1].axis, column.axis),
+      ),
+    [paginatedColumns],
+  );
 
   const {
     getCellCount,
@@ -208,35 +225,17 @@ export function ResultsHeatmapGrid({
         rowIndex === mergedTimeRows.length - 1 ||
         !checkAdjacentSelected(rowIndex + 1, dateIndex);
       const isLeft =
-        dateIndex === 0 || !checkAdjacentSelected(rowIndex, dateIndex - 1);
+        dateIndex === 0 ||
+        gapBefore[dateIndex] ||
+        !checkAdjacentSelected(rowIndex, dateIndex - 1);
       const isRight =
         dateIndex === paginatedDates.length - 1 ||
+        gapBefore[dateIndex + 1] ||
         !checkAdjacentSelected(rowIndex, dateIndex + 1);
 
       return { isTop, isBottom, isLeft, isRight };
     },
-    [getCellSelectionState, paginatedDates, mergedTimeRows],
-  );
-
-  // Label a span's ends. The range carries its own axis, so the kind no longer
-  // has to be recovered by looking the start key up in the column map.
-  const formatSpanForModal = useCallback(
-    (axis: AxisSpan) => {
-      if (axis.axisType === "WEEKDAY") {
-        return formatAxisKeyLabel(axis, locale);
-      }
-
-      const label = (day: CalendarDay) =>
-        formatAxisKeyLabel(
-          { axisType: "DATE", startDay: day, endDay: day },
-          locale,
-        );
-
-      return axis.startDay === axis.endDay
-        ? label(axis.startDay)
-        : `${label(axis.startDay)} ~ ${label(axis.endDay)}`;
-    },
-    [locale],
+    [getCellSelectionState, paginatedDates, mergedTimeRows, gapBefore],
   );
 
   // Show modal with selection data
@@ -250,12 +249,13 @@ export function ResultsHeatmapGrid({
       const timeLabel = `${formatMinutesToTime(range.startTime)} - ${formatMinutesToTime(range.endTime)}`;
 
       setModalData({
-        dateLabel: formatSpanForModal(range.axis),
+        dateLabel: formatAxisSpansLabel(range.axes, locale),
+        isRange: new Set(range.cells.map((cell) => cell.dateKey)).size > 1,
         timeLabel,
         voters,
         nonVoters,
         rangeInfo: {
-          axis: range.axis,
+          axes: range.axes,
           startTime: range.startTime,
           endTime: range.endTime,
           slotIds,
@@ -266,7 +266,7 @@ export function ResultsHeatmapGrid({
       getAvailableVotesForRange,
       getUnavailableParticipantsForRange,
       getSlotIdsFromRange,
-      formatSpanForModal,
+      locale,
     ],
   );
 
@@ -408,8 +408,12 @@ export function ResultsHeatmapGrid({
                     if (isDragging && rectBounds && inSelection) {
                       const isTop = rowIndex === rectBounds.minRow;
                       const isBottom = rowIndex === rectBounds.maxRow;
-                      const isLeft = dateIndex === rectBounds.minDate;
-                      const isRight = dateIndex === rectBounds.maxDate;
+                      const isLeft =
+                        dateIndex === rectBounds.minDate ||
+                        gapBefore[dateIndex];
+                      const isRight =
+                        dateIndex === rectBounds.maxDate ||
+                        gapBefore[dateIndex + 1];
 
                       const borders = [];
                       if (isTop) borders.push("border-t-2 border-t-blue-500");
@@ -438,23 +442,24 @@ export function ResultsHeatmapGrid({
                     }
 
                     return (
-                      <div
-                        key={`${dateKey}-${rowIndex}`}
-                        data-cell
-                        data-row={rowIndex}
-                        data-date={dateIndex}
-                        onClick={() =>
-                          handleCellClick(column, rowIndex, row.slotIndices)
-                        }
-                        onMouseDown={(e) =>
-                          handleMouseDown(rowIndex, dateIndex, e)
-                        }
-                        onTouchStart={(e) =>
-                          handleTouchStart(rowIndex, dateIndex, e)
-                        }
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
-                        className={`
+                      <Fragment key={`${dateKey}-${rowIndex}`}>
+                        {gapBefore[dateIndex] && <AxisGap />}
+                        <div
+                          data-cell
+                          data-row={rowIndex}
+                          data-date={dateIndex}
+                          onClick={() =>
+                            handleCellClick(column, rowIndex, row.slotIndices)
+                          }
+                          onMouseDown={(e) =>
+                            handleMouseDown(rowIndex, dateIndex, e)
+                          }
+                          onTouchStart={(e) =>
+                            handleTouchStart(rowIndex, dateIndex, e)
+                          }
+                          onTouchMove={handleTouchMove}
+                          onTouchEnd={handleTouchEnd}
+                          className={`
                           flex-1 min-w-0 h-10 sm:h-11 relative
                           cursor-pointer transition-all duration-75
                           ${!inSelection && !selectionStyle ? "border-r border-b border-gray-100 dark:border-zinc-800" : ""}
@@ -463,32 +468,33 @@ export function ResultsHeatmapGrid({
                           ${selectionStyle && !inSelection ? selectedEventTimeBorderClasses : ""}
                           ${!isDragging ? "hover:ring-2 hover:ring-blue-400 dark:hover:ring-blue-500 hover:z-10" : ""}
                         `}
-                      >
-                        {/* Selected event time indicator */}
-                        {selectionStyle && !inSelection && (
-                          <div
-                            className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
-                          />
-                        )}
+                        >
+                          {/* Selected event time indicator */}
+                          {selectionStyle && !inSelection && (
+                            <div
+                              className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
+                            />
+                          )}
 
-                        {/* Vote count */}
-                        {hasVotes && !inSelection && (
-                          <div
-                            className={`
+                          {/* Vote count */}
+                          {hasVotes && !inSelection && (
+                            <div
+                              className={`
                               absolute inset-0 flex items-center justify-center pointer-events-none
                               text-xs sm:text-sm font-semibold
                               ${selectionStyle ? selectionStyle.text : colors.text}
                             `}
-                          >
-                            {cellCount}
-                          </div>
-                        )}
-                        {inSelection && (
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
-                            {cellCount}
-                          </div>
-                        )}
-                      </div>
+                            >
+                              {cellCount}
+                            </div>
+                          )}
+                          {inSelection && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
+                              {cellCount}
+                            </div>
+                          )}
+                        </div>
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -504,6 +510,7 @@ export function ResultsHeatmapGrid({
           isOpen={!!modalData}
           onClose={() => setModalData(null)}
           dateLabel={modalData.dateLabel}
+          isRange={modalData.isRange}
           timeLabel={modalData.timeLabel}
           voters={modalData.voters}
           nonVoters={modalData.nonVoters}

@@ -9,7 +9,7 @@ import {
   type RefObject,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { extendAxisSpan, type AxisSpan } from "@/lib/event/axisSpan";
+import { mergeAxisSpans, type AxisSpan } from "@/lib/event/axisSpan";
 import { GridAxisColumn, MergedTimeRow } from "../../types";
 
 interface CellPosition {
@@ -19,7 +19,8 @@ interface CellPosition {
 
 export interface SelectionRange {
   cells: Array<{ dateKey: string; rowIndex: number; slotIndices: number[] }>;
-  axis: AxisSpan;
+  /** One span per run of adjacent columns. */
+  axes: AxisSpan[];
   startTime: number;
   endTime: number;
 }
@@ -32,8 +33,8 @@ interface RectBounds {
 }
 
 /**
- * Fold the selected columns into one range, or null when the selection covers
- * no cells or spans columns that are not adjacent on the same axis.
+ * Fold the selected columns into one range, split into runs where days are
+ * missing. Null when the selection covers no cells or several weekdays.
  *
  * Exported as a pure function so it can be tested without rendering: this repo
  * has no jsdom. Carrying the span means the heatmap no longer has to recover
@@ -45,14 +46,13 @@ export function buildSelectionRange(
   bounds: RectBounds,
 ): SelectionRange | null {
   const cells: SelectionRange["cells"] = [];
-  let axis: AxisSpan | null = null;
+  const spans: AxisSpan[] = [];
 
   for (let dateIdx = bounds.minDate; dateIdx <= bounds.maxDate; dateIdx++) {
     const column = columns[dateIdx];
     if (!column) continue;
 
-    axis = axis ? extendAxisSpan(axis, column.axis) : column.axis;
-    if (!axis) return null;
+    spans.push(column.axis);
 
     for (let rowIdx = bounds.minRow; rowIdx <= bounds.maxRow; rowIdx++) {
       const row = mergedTimeRows[rowIdx];
@@ -65,13 +65,16 @@ export function buildSelectionRange(
     }
   }
 
-  if (!axis || cells.length === 0) return null;
+  const axes = mergeAxisSpans(spans);
+  if (axes.length === 0 || cells.length === 0) return null;
+  // Weekday columns are not a continuous range.
+  if (axes.length > 1 && axes[0].axisType === "WEEKDAY") return null;
 
   const startRow = mergedTimeRows[bounds.minRow];
   const endRow = mergedTimeRows[bounds.maxRow];
   return {
     cells,
-    axis,
+    axes,
     startTime: startRow?.startMinute ?? 0,
     endTime: endRow?.endMinute ?? 0,
   };
@@ -196,7 +199,7 @@ export function useResultsRangeSelection({
 
       onRangeSelect({
         cells: [{ dateKey: column.key, rowIndex, slotIndices }],
-        axis: column.axis,
+        axes: [column.axis],
         startTime: row.startMinute,
         endTime: row.endMinute,
       });

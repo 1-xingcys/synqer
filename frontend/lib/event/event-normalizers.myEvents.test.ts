@@ -37,7 +37,8 @@ describe("normalizeMyEventsResponse", () => {
     const [out] = normalizeMyEventsResponse(input);
     expect(out.isHost).toBe(true);
     expect(out.hasVoted).toBe(true);
-    expect(out.schedule.kind).toBe("ONE_TIME");
+    // This response carries no dates.
+    expect(out.schedule).toMatchObject({ kind: "ONE_TIME", dates: [] });
   });
 
   // The wire sends candidate days as naive UTC-midnight timestamps. Converting
@@ -49,6 +50,7 @@ describe("normalizeMyEventsResponse", () => {
       {
         schedule: {
           kind: "ONE_TIME",
+          dates: ["2026-07-10T00:00:00.000Z", "2026-07-11T00:00:00.000Z"],
           startDate: "2026-07-10T00:00:00.000Z",
           endDate: "2026-07-11T00:00:00.000Z",
           startMinuteOfDay: 540,
@@ -64,6 +66,7 @@ describe("normalizeMyEventsResponse", () => {
 
     expect(out.schedule).toMatchObject({
       kind: "ONE_TIME",
+      dates: ["2026-07-10", "2026-07-11"],
       startDate: "2026-07-10",
       endDate: "2026-07-11",
     });

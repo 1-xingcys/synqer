@@ -1,8 +1,9 @@
 "use client";
 
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import { useTranslations } from "next-intl";
 import { TimeSlotCell } from "./TimeSlotCell";
+import { AxisGap } from "../ui";
 import { SlotMatrixRowViewModel } from "../types";
 import { VoteMode } from "@/types/event";
 
@@ -73,32 +74,34 @@ export const SlotMatrix = memo(function SlotMatrix({
       {rows.map((row) => (
         <div key={row.rowIndex} className="flex">
           {row.cells.map((cell) => (
-            <TimeSlotCell
-              key={cell.key}
-              slot={cell.slot}
-              rowIndex={cell.rowIndex}
-              dateIndex={cell.dateIndex}
-              isSelected={cell.isSelected}
-              isPartiallySelected={cell.isPartiallySelected}
-              selectionTone={cell.selectionTone}
-              isDragging={isDragging}
-              inRectangle={cell.inRectangle}
-              rectEdgeTop={cell.rectEdgeTop}
-              rectEdgeBottom={cell.rectEdgeBottom}
-              rectEdgeLeft={cell.rectEdgeLeft}
-              rectEdgeRight={cell.rectEdgeRight}
-              voteMode={voteMode}
-              voters={cell.voters}
-              slotCalendarEvents={cell.slotCalendarEvents}
-              eventSpanById={cell.eventSpanById}
-              showCalendarOnGrid={showCalendarOnGrid}
-              mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
-              allDayLabel={allDayLabel}
-              onMouseDown={onMouseDown}
-              onMouseEnter={onMouseEnter}
-              onTouchStart={onTouchStart}
-              onClick={onClick}
-            />
+            <Fragment key={cell.key}>
+              {cell.gapBefore && <AxisGap />}
+              <TimeSlotCell
+                slot={cell.slot}
+                rowIndex={cell.rowIndex}
+                dateIndex={cell.dateIndex}
+                isSelected={cell.isSelected}
+                isPartiallySelected={cell.isPartiallySelected}
+                selectionTone={cell.selectionTone}
+                isDragging={isDragging}
+                inRectangle={cell.inRectangle}
+                rectEdgeTop={cell.rectEdgeTop}
+                rectEdgeBottom={cell.rectEdgeBottom}
+                rectEdgeLeft={cell.rectEdgeLeft}
+                rectEdgeRight={cell.rectEdgeRight}
+                voteMode={voteMode}
+                voters={cell.voters}
+                slotCalendarEvents={cell.slotCalendarEvents}
+                eventSpanById={cell.eventSpanById}
+                showCalendarOnGrid={showCalendarOnGrid}
+                mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
+                allDayLabel={allDayLabel}
+                onMouseDown={onMouseDown}
+                onMouseEnter={onMouseEnter}
+                onTouchStart={onTouchStart}
+                onClick={onClick}
+              />
+            </Fragment>
           ))}
         </div>
       ))}

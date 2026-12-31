@@ -14,6 +14,7 @@ import {
   EventStatus,
 } from '../events/shared/services/event-status.service';
 import { ConfirmedTimeService } from '../events/shared/services/confirmed-time.service';
+import { EventScheduleService } from '../events/shared/services/event-schedule.service';
 import { MessageEvent } from './dto/webhook-event.dto';
 
 describe('LineBotService', () => {
@@ -67,6 +68,7 @@ describe('LineBotService', () => {
 
   const mockFlexMessageService = {
     buildEventFlexMessage: jest.fn(),
+    buildOneTimeEventShareFlexMessage: jest.fn(),
     buildVoteReminderMessage: jest.fn(),
   };
 
@@ -83,6 +85,7 @@ describe('LineBotService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LineBotService,
+        EventScheduleService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: LineApiService, useValue: mockLineApiService },
         { provide: LineGroupService, useValue: mockLineGroupService },
@@ -618,7 +621,9 @@ describe('LineBotService', () => {
           ownerId: 'owner-1',
           votingDeadline: new Date('2025-12-31'),
           confirmedTimeSlots: [],
-          expectedParticipants: [{ id: 'ep-1', hasVoted: true, userId: 'user-voted' }],
+          expectedParticipants: [
+            { id: 'ep-1', hasVoted: true, userId: 'user-voted' },
+          ],
           votes: [{ userId: 'user-voted' }],
         },
       ];
@@ -656,7 +661,9 @@ describe('LineBotService', () => {
   describe('getGroupsForUser', () => {
     it('should delegate to LineGroupService', async () => {
       const mockGroups = [{ id: 'group-1' }];
-      mockLineGroupService.getGroupsForUser.mockResolvedValue(mockGroups as any);
+      mockLineGroupService.getGroupsForUser.mockResolvedValue(
+        mockGroups as any,
+      );
 
       const result = await service.getGroupsForUser('user-1');
 
@@ -674,10 +681,7 @@ describe('LineBotService', () => {
         mockMembers as any,
       );
 
-      const result = await service.getGroupMembersForUser(
-        'user-1',
-        'group-id',
-      );
+      const result = await service.getGroupMembersForUser('user-1', 'group-id');
 
       expect(mockLineGroupService.getGroupMembersForUser).toHaveBeenCalledWith(
         'user-1',
@@ -808,6 +812,43 @@ describe('LineBotService', () => {
       expect(mockLineGroupService.linkUserToMembers).toHaveBeenCalledWith(
         'user-id',
         'line-user-id',
+      );
+    });
+  });
+
+  describe('sendEventNotificationToGroup', () => {
+    it('expands the range when an older row has no dates', async () => {
+      const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
+      mockPrismaService.event.findUnique.mockResolvedValue({
+        id: 'evt',
+        type: 'ONE_TIME',
+        title: 'Trip',
+        ownerId: 'host',
+        isDeleted: false,
+        votingDeadline: null,
+        lineGroup: { id: 'g', lineGroupId: 'line-g', isActive: true },
+        oneTimeSchedule: {
+          dates: [],
+          startDate: day('2027-08-01'),
+          endDate: day('2027-08-02'),
+          startMinuteOfDay: 540,
+          endMinuteOfDay: 1080,
+          slotDurationMin: 15,
+        },
+      });
+      mockPrismaService.user.findUnique.mockResolvedValue({
+        displayName: 'Host',
+      });
+
+      await expect(
+        service.sendEventNotificationToGroup('evt', 'host'),
+      ).resolves.toEqual({ success: true });
+      expect(
+        mockFlexMessageService.buildOneTimeEventShareFlexMessage,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dates: [day('2027-08-01'), day('2027-08-02')],
+        }),
       );
     });
   });

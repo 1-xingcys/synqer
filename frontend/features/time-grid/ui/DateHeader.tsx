@@ -1,6 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import { useLocale } from "next-intl";
+import { isAxisGap } from "@/lib/event/axisSpan";
+import { AxisGap } from "./AxisGap";
 import { GridAxisColumn } from "../types";
 import { formatAxisHeader } from "../utils";
 
@@ -35,9 +38,14 @@ export function DateHeader({
         )}
       </div>
       {/* Date columns */}
-      {columns.map((column) => {
+      {columns.map((column, index) => {
         const { weekday, day, month } = formatAxisHeader(column, locale);
         const isFullySelected = isDayFullySelected?.(column.key) ?? false;
+
+        const previous = columns[index - 1];
+        const gap = previous && isAxisGap(previous.axis, column.axis) && (
+          <AxisGap />
+        );
 
         const content = (
           <>
@@ -65,27 +73,29 @@ export function DateHeader({
 
         if (!selectable) {
           return (
-            <div
-              key={column.key}
-              className="flex-1 min-w-0 p-1 sm:p-2 text-center rounded-t-lg mx-px sm:mx-0.5"
-            >
-              {content}
-            </div>
+            <Fragment key={column.key}>
+              {gap}
+              <div className="flex-1 min-w-0 p-1 sm:p-2 text-center rounded-t-lg mx-px sm:mx-0.5">
+                {content}
+              </div>
+            </Fragment>
           );
         }
 
         return (
-          <button
-            key={column.key}
-            onClick={() => onSelectDay?.(column.key)}
-            className={`flex-1 min-w-0 p-1 sm:p-2 text-center cursor-pointer transition-all rounded-t-lg mx-px sm:mx-0.5 ${
-              isFullySelected
-                ? "bg-blue-100 dark:bg-blue-900/30"
-                : "hover:bg-gray-100 dark:hover:bg-zinc-800"
-            }`}
-          >
-            {content}
-          </button>
+          <Fragment key={column.key}>
+            {gap}
+            <button
+              onClick={() => onSelectDay?.(column.key)}
+              className={`flex-1 min-w-0 p-1 sm:p-2 text-center cursor-pointer transition-all rounded-t-lg mx-px sm:mx-0.5 ${
+                isFullySelected
+                  ? "bg-blue-100 dark:bg-blue-900/30"
+                  : "hover:bg-gray-100 dark:hover:bg-zinc-800"
+              }`}
+            >
+              {content}
+            </button>
+          </Fragment>
         );
       })}
 
