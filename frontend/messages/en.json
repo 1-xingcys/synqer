@@ -450,7 +450,6 @@
       "eventDescription": "Description",
       "dateRange": "Date Range",
       "timeRange": "Time Range",
-      "slotDuration": "Time Slot Duration",
       "saveChanges": "Save Changes",
       "discard": "Discard Changes",
       "saved": "Changes saved!",
@@ -909,9 +908,7 @@
       "dailyTimeWindowStartAria": "Daily start time",
       "dailyTimeWindowEndAria": "Daily end time",
       "timeZone": "Time zone",
-      "slotDuration": "Time slot duration",
       "minutes": "minutes",
-      "slotDurationDescription": "Duration of each time slot",
       "timeError": "Start time must be earlier than end time"
     },
     "votingDeadline": {

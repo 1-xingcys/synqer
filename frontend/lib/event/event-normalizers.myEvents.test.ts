@@ -29,7 +29,6 @@ describe("normalizeMyEventsResponse", () => {
           endDate: "2026-07-11T00:00:00.000Z",
           startMinuteOfDay: 540,
           endMinuteOfDay: 1080,
-          slotDurationMin: 30,
         },
       },
     ] as unknown as Parameters<typeof normalizeMyEventsResponse>[0];
@@ -55,7 +54,6 @@ describe("normalizeMyEventsResponse", () => {
           endDate: "2026-07-11T00:00:00.000Z",
           startMinuteOfDay: 540,
           endMinuteOfDay: 1080,
-          slotDurationMin: 30,
         },
         type: "ONE_TIME",
         capabilities: {},

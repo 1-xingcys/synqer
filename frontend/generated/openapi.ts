@@ -740,13 +740,17 @@ export interface components {
             slotUnit: components["schemas"]["EventSlotUnit"];
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
+            /**
+             * @deprecated
+             * @description Always 15. Kept because pages opened before its removal require it.
+             */
+            slotDurationMin: number;
             /** Format: date-time */
             startDate?: string;
             /** Format: date-time */
             endDate?: string;
             startMinuteOfDay: number;
             endMinuteOfDay: number;
-            slotDurationMin: number;
         };
         /** @enum {string} */
         ConfirmedSelectionKind: "ONE_TIME_RANGE" | "WEEKDAY_RANGE" | "DATE_RANGE";
@@ -809,6 +813,8 @@ export interface components {
             dates?: string[];
             weekdays?: components["schemas"]["Weekday"][];
             slotUnit?: components["schemas"]["EventSlotUnit"];
+            /** @deprecated */
+            slotDurationMin?: number;
             /** @enum {number} */
             defaultGranularityMin?: 15 | 30 | 60;
             defaultVoteMode?: components["schemas"]["EventVoteMode"];
@@ -818,7 +824,6 @@ export interface components {
             endDate?: string;
             startTime?: string;
             endTime?: string;
-            slotDurationMin?: number;
             timeZone?: string;
             shareVoteToChat: boolean;
             votingDeadline?: string;

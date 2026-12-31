@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Weekday } from '@prisma/client';
+import { SLOT_DURATION_MIN } from '../constants/time-slot.constants';
 
 type OneTimeSlot = { date: Date; startMinute: number; endMinute: number };
 type RecurringSlot = {
@@ -28,7 +29,6 @@ export class TimeSlotService {
     dates: Date[],
     startMinuteOfDay: number,
     endMinuteOfDay: number,
-    slotDurationMin: number,
   ): OneTimeSlot[] {
     const slots: OneTimeSlot[] = [];
 
@@ -36,7 +36,7 @@ export class TimeSlotService {
       let currentMinute = startMinuteOfDay;
       while (currentMinute < endMinuteOfDay) {
         const nextMinute = Math.min(
-          currentMinute + slotDurationMin,
+          currentMinute + SLOT_DURATION_MIN,
           endMinuteOfDay,
         );
         slots.push({
@@ -64,7 +64,6 @@ export class TimeSlotService {
     weekdays: Weekday[],
     startMinuteOfDay: number,
     endMinuteOfDay: number,
-    slotDurationMin: number,
   ): RecurringSlot[] {
     const slots: RecurringSlot[] = [];
 
@@ -73,7 +72,7 @@ export class TimeSlotService {
 
       while (currentMinute < endMinuteOfDay) {
         const nextMinute = Math.min(
-          currentMinute + slotDurationMin,
+          currentMinute + SLOT_DURATION_MIN,
           endMinuteOfDay,
         );
         slots.push({

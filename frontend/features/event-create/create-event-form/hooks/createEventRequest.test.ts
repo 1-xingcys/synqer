@@ -55,7 +55,6 @@ describe("toCreateEventRequest", () => {
     expect(request.slotUnit).toBe("DAY");
     expect(request).not.toHaveProperty("startTime");
     expect(request).not.toHaveProperty("endTime");
-    expect(request).not.toHaveProperty("slotDurationMin");
   });
 
   it("keeps a recurring event timed even if all-day was left on", () => {

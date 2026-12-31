@@ -39,7 +39,6 @@ export class EventCreationService {
       weekdays,
       startTime,
       endTime,
-      slotDurationMin = 15,
       timeZone = DEFAULT_TIME_ZONE,
       defaultGranularityMin = DEFAULT_GRANULARITY_MIN,
       defaultVoteMode = EventVoteMode.AVAILABLE,
@@ -77,7 +76,6 @@ export class EventCreationService {
           weekdays,
           startMinuteOfDay,
           endMinuteOfDay,
-          slotDurationMin,
           timeZone,
           defaultGranularityMin,
           defaultVoteMode,
@@ -101,7 +99,6 @@ export class EventCreationService {
         slotUnit,
         startMinuteOfDay,
         endMinuteOfDay,
-        slotDurationMin,
         timeZone,
         defaultGranularityMin,
         defaultVoteMode,
@@ -123,7 +120,6 @@ export class EventCreationService {
       weekdays?: Weekday[];
       startMinuteOfDay: number;
       endMinuteOfDay: number;
-      slotDurationMin: number;
       timeZone: string;
       defaultGranularityMin: number;
       defaultVoteMode: EventVoteMode;
@@ -141,7 +137,6 @@ export class EventCreationService {
       normalizedWeekdays,
       input.startMinuteOfDay,
       input.endMinuteOfDay,
-      input.slotDurationMin,
     );
 
     return this.eventRepository.createRecurringWithSlotsAndParticipants(
@@ -152,7 +147,6 @@ export class EventCreationService {
         ownerId: userId || null,
         startMinuteOfDay: input.startMinuteOfDay,
         endMinuteOfDay: input.endMinuteOfDay,
-        slotDurationMin: input.slotDurationMin,
         timeZone: input.timeZone,
         defaultGranularityMin: input.defaultGranularityMin,
         defaultVoteMode: input.defaultVoteMode,
@@ -177,7 +171,6 @@ export class EventCreationService {
       slotUnit: EventSlotUnit;
       startMinuteOfDay: number;
       endMinuteOfDay: number;
-      slotDurationMin: number;
       timeZone: string;
       defaultGranularityMin: number;
       defaultVoteMode: EventVoteMode;
@@ -196,7 +189,6 @@ export class EventCreationService {
             dates,
             input.startMinuteOfDay,
             input.endMinuteOfDay,
-            input.slotDurationMin,
           );
 
     return this.eventRepository.createWithSlotsAndParticipants(
@@ -209,7 +201,6 @@ export class EventCreationService {
         slotUnit: input.slotUnit,
         startMinuteOfDay: input.startMinuteOfDay,
         endMinuteOfDay: input.endMinuteOfDay,
-        slotDurationMin: input.slotDurationMin,
         timeZone: input.timeZone,
         defaultGranularityMin: input.defaultGranularityMin,
         defaultVoteMode: input.defaultVoteMode,

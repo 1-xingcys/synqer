@@ -30,6 +30,16 @@ describe('CreateEventDto candidate dates', () => {
     ).toEqual([]);
   });
 
+  it('still accepts the slot length older pages send', async () => {
+    expect(
+      await invalidFields({
+        ...base,
+        dates: ['2027-08-07'],
+        slotDurationMin: 15,
+      }),
+    ).toEqual([]);
+  });
+
   it('requires a range when dates are missing', async () => {
     expect(await invalidFields(base)).toEqual(['endDate', 'startDate']);
   });

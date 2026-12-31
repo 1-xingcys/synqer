@@ -91,7 +91,6 @@ export interface OneTimeEventSchedule {
   endDate: CalendarDay;
   startMinuteOfDay: number;
   endMinuteOfDay: number;
-  slotDurationMin: number;
 }
 
 export interface RecurringEventSchedule {
@@ -100,7 +99,6 @@ export interface RecurringEventSchedule {
   weekdays: Weekday[];
   startMinuteOfDay: number;
   endMinuteOfDay: number;
-  slotDurationMin: number;
 }
 
 export type EventSchedule = OneTimeEventSchedule | RecurringEventSchedule;

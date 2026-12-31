@@ -26,7 +26,6 @@ const PUBLIC_INFO = {
     endDate: "2026-08-02T00:00:00.000Z",
     startMinuteOfDay: 540,
     endMinuteOfDay: 1080,
-    slotDurationMin: 30,
   },
   timeZone: "Asia/Taipei",
   votingDeadline: "2026-07-28T23:59:00.000Z",

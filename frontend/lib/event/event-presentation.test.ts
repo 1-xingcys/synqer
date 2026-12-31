@@ -27,7 +27,6 @@ const recurringEvent: EventFixture = {
     weekdays: ["MONDAY", "WEDNESDAY", "FRIDAY"],
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
-    slotDurationMin: 30,
     slotUnit: "TIME",
   },
 };
@@ -50,7 +49,6 @@ const oneTimeEvent: EventFixture = {
     endDate: calendarDay("2026-08-02"),
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
-    slotDurationMin: 30,
     slotUnit: "TIME",
   },
 };
@@ -130,7 +128,6 @@ describe("event-presentation", () => {
             endDate: calendarDay("2027-01-02"),
             startMinuteOfDay: 540,
             endMinuteOfDay: 660,
-            slotDurationMin: 30,
             slotUnit: "TIME",
           },
           "en-US",
@@ -159,7 +156,6 @@ const scheduleOf = (...days: string[]): EventSchedule => {
     endDate: dates[dates.length - 1],
     startMinuteOfDay: 540,
     endMinuteOfDay: 660,
-    slotDurationMin: 15,
     slotUnit: "TIME",
   };
 };

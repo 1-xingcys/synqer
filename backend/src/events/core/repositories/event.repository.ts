@@ -31,7 +31,6 @@ export class EventRepository {
       dates: Date[]; // non-empty, ascending
       startMinuteOfDay: number;
       endMinuteOfDay: number;
-      slotDurationMin: number;
       timeZone: string;
       defaultGranularityMin: number;
       defaultVoteMode: EventVoteMode;
@@ -75,7 +74,6 @@ export class EventRepository {
           endDate: eventData.dates[eventData.dates.length - 1],
           startMinuteOfDay: eventData.startMinuteOfDay,
           endMinuteOfDay: eventData.endMinuteOfDay,
-          slotDurationMin: eventData.slotDurationMin,
         },
       });
 
@@ -120,7 +118,6 @@ export class EventRepository {
       ownerId: string | null;
       startMinuteOfDay: number;
       endMinuteOfDay: number;
-      slotDurationMin: number;
       timeZone: string;
       defaultGranularityMin: number;
       defaultVoteMode: EventVoteMode;
@@ -166,7 +163,6 @@ export class EventRepository {
           weekdays: eventData.weekdays,
           startMinuteOfDay: eventData.startMinuteOfDay,
           endMinuteOfDay: eventData.endMinuteOfDay,
-          slotDurationMin: eventData.slotDurationMin,
         },
       });
 

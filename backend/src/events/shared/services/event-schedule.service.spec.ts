@@ -22,7 +22,6 @@ describe('EventScheduleService', () => {
           endDate: new Date('2024-02-02T00:00:00.000Z'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       });
@@ -52,7 +51,6 @@ describe('EventScheduleService', () => {
           endDate: new Date('2024-03-01T00:00:00.000Z'),
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
         recurringSchedule: null,
       });
@@ -84,7 +82,6 @@ describe('EventScheduleService', () => {
           weekdays: [Weekday.MONDAY, Weekday.WEDNESDAY],
           startMinuteOfDay: 1140,
           endMinuteOfDay: 1260,
-          slotDurationMin: 30,
         },
       });
 
@@ -94,7 +91,7 @@ describe('EventScheduleService', () => {
         weekdays: [Weekday.MONDAY, Weekday.WEDNESDAY],
         startMinuteOfDay: 1140,
         endMinuteOfDay: 1260,
-        slotDurationMin: 30,
+        slotDurationMin: 15,
       });
     });
   });
@@ -110,7 +107,6 @@ describe('EventScheduleService', () => {
         endDate: day,
         startMinuteOfDay: 0,
         endMinuteOfDay: 1440,
-        slotDurationMin: 15,
       },
     });
 
@@ -128,7 +124,6 @@ describe('EventScheduleService', () => {
             weekdays: [Weekday.FRIDAY],
             startMinuteOfDay: 540,
             endMinuteOfDay: 600,
-            slotDurationMin: 15,
           },
         }),
       ).toBeNull();
@@ -149,7 +144,6 @@ describe('EventScheduleService', () => {
             endDate: new Date('2024-02-03T00:00:00.000Z'),
             startMinuteOfDay: 540,
             endMinuteOfDay: 600,
-            slotDurationMin: 15,
           },
           recurringSchedule: null,
         }),

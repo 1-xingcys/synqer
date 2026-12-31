@@ -29,7 +29,6 @@ export function toCreateEventRequest(
           slotUnit: "TIME",
           startTime: formData.startTime,
           endTime: formData.endTime,
-          slotDurationMin: 15,
         }),
     timeZone: formData.timeZone,
     defaultGranularityMin: formData.defaultGranularityMin,

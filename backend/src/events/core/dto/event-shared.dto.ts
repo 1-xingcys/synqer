@@ -61,6 +61,9 @@ export class EventScheduleDto {
 
   startMinuteOfDay!: number;
   endMinuteOfDay!: number;
+
+  /** Always 15. Kept because pages opened before its removal require it. */
+  @ApiProperty({ deprecated: true })
   slotDurationMin!: number;
 }
 
