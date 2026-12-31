@@ -4,13 +4,13 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { DEFAULT_OVERVIEW_PATH } from "@/lib/routing/eventRoutes";
 
-interface ErrorViewProps {
+interface EventErrorViewProps {
   error?: string | null;
   /** Present only when the failure is a retryable join, not a missing event. */
   onRetry?: () => void;
 }
 
-export function ErrorView({ error, onRetry }: ErrorViewProps) {
+export function EventErrorView({ error, onRetry }: EventErrorViewProps) {
   const t = useTranslations();
 
   return (

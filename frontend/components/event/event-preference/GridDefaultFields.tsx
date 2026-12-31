@@ -7,7 +7,7 @@ import { VoteMode } from "@/types/event";
 import type { EventSlotUnit, TimeGranularity } from "@/types/event";
 import { GRANULARITY_OPTIONS } from "@/lib/event/eventPreference";
 import { cn } from "@/lib/ui/utils";
-import { PreferenceRow } from "../PreferenceRow";
+import { PreferenceRow } from "./PreferenceRow";
 import { DayDefaultPreview } from "./DayDefaultPreview";
 import { GridDefaultPreview } from "./GridDefaultPreview";
 

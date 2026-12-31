@@ -1,4 +1,5 @@
 // @ts-check
+import { readdirSync } from 'node:fs';
 import eslint from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
@@ -7,6 +8,45 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+
+// Imports go one way: app -> features -> components and hooks -> lib.
+// See "Where a file goes" in README.md.
+const MOVE_SHARED_CODE =
+  'Move what is shared to lib/, hooks/ or components/ (see "Where a file goes" in README.md).';
+
+const importDirectionZones = [
+  {
+    target: ['./lib', './types', './i18n'],
+    from: ['./app', './features', './components', './hooks', './contexts'],
+    message: 'lib/, types/ and i18n/ cannot import from the layers above them.',
+  },
+  {
+    target: './hooks',
+    from: ['./app', './features', './components'],
+    message: 'hooks/ cannot import from components, features or routes.',
+  },
+  {
+    target: ['./components', './contexts'],
+    from: ['./app', './features'],
+    message: `Shared code cannot import from a feature or a route. ${MOVE_SHARED_CODE}`,
+  },
+  {
+    target: './features',
+    from: './app',
+    message: 'Features cannot import from routes.',
+  },
+  // One zone per feature, so a new directory is covered without a change here.
+  ...readdirSync(new URL('./features', import.meta.url), {
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => ({
+      target: `./features/${name}`,
+      from: './features',
+      except: [`./${name}`],
+      message: `Features cannot import each other. ${MOVE_SHARED_CODE}`,
+    })),
+];
 
 export default tseslint.config(
   {
@@ -79,6 +119,11 @@ export default tseslint.config(
 
       // Tailwind CSS rules
       '@next/next/no-html-link-for-pages': 'off', // we use the next-intl Link
+
+      'import/no-restricted-paths': [
+        'error',
+        { basePath: import.meta.dirname, zones: importDirectionZones },
+      ],
 
       // Time handling: date-fns formats and reads a Date's LOCAL fields, which
       // silently shifts this app's naive wall-clock values (candidate days,

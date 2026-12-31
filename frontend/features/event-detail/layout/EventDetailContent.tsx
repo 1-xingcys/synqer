@@ -5,10 +5,10 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { EventDetailNav, NavIcons } from "./event-detail-nav";
 import { DeletedEventView } from "@/components/event/DeletedEventView";
+import { EventErrorView } from "@/components/event/EventErrorView";
 import { BackButton } from "@/components/ui/BackButton";
 import { EventDetailShellSkeleton } from "./EventDetailShellSkeleton";
-import { ErrorView } from "@/features/event-join/ErrorView";
-import { useAutoJoinEvent } from "@/features/event-join/useAutoJoinEvent";
+import { useAutoJoinEvent } from "@/hooks/useAutoJoinEvent";
 import { useEventDetail } from "@/hooks/useEventDetail";
 import { useAuth } from "@/hooks/useAuth";
 import { EventStatus } from "@/types/event";
@@ -21,7 +21,7 @@ import {
   type OverviewStatus,
 } from "@/lib/routing/eventRoutes";
 
-/** overview 分類 → 側邊欄分類文案 key，供返回鍵顯示對應分類名稱。 */
+/** Sidebar label of each overview category, shown on the back button. */
 const OVERVIEW_LABEL_KEY: Record<OverviewStatus, string> = {
   voting: "dashboard.voting",
   "voting-ended": "dashboard.votingEnded",
@@ -83,7 +83,7 @@ export function EventDetailContent({
   // goes away.
   if (!isParticipant) {
     if (joinError) {
-      return <ErrorView error={joinError} onRetry={retryJoin} />;
+      return <EventErrorView error={joinError} onRetry={retryJoin} />;
     }
     return <EventDetailShellSkeleton />;
   }
@@ -91,7 +91,7 @@ export function EventDetailContent({
   const { event } = data;
   const isVoting = event.status === EventStatus.VOTING;
 
-  // 返回鍵導向該活動所屬的分類 overview，並顯示對應分類文案。
+  // The back button leads to the category this event belongs to.
   const overviewStatus = overviewStatusForEventStatus(event.status);
   const backHref = eventOverviewPath(overviewStatus);
   const backLabel = t("unifiedEvents.backToOverview", {

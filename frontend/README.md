@@ -48,8 +48,8 @@ Who uses it decides, not what kind of code it is:
   `components/` for a component.
 
 Imports go one way: `app` → `features` → `components` and `hooks` → `lib`.
-Features do not import each other. `event-preference` and `event-join` are
-still imported by other features and have yet to move.
+Features do not import each other. ESLint enforces both rules
+(`import/no-restricted-paths` in `eslint.config.mjs`).
 
 ### Inside a feature
 

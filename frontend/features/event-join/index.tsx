@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEventJoin } from "./useEventJoin";
-import { ErrorView } from "./ErrorView";
 import { DeletedEventView } from "@/components/event/DeletedEventView";
+import { EventErrorView } from "@/components/event/EventErrorView";
 import { LoadingState } from "@/components/ui/loading-state";
 import { DEFAULT_OVERVIEW_PATH } from "@/lib/routing/eventRoutes";
 
@@ -43,11 +43,11 @@ export default function EventJoinPage({ eventId }: EventJoinPageProps) {
   }
 
   if (error || !eventInfo) {
-    return <ErrorView error={error} />;
+    return <EventErrorView error={error} />;
   }
 
   if (joinError) {
-    return <ErrorView error={joinError} onRetry={retryJoin} />;
+    return <EventErrorView error={joinError} onRetry={retryJoin} />;
   }
 
   // Joining, or the redirect that follows it, is in flight.
