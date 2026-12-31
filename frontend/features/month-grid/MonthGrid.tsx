@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type TouchEvent,
 } from "react";
 import { formatWeekdayLabel } from "@/lib/event/event-time";
 import { calendarDayToDate, type CalendarDay } from "@/lib/time";
@@ -103,6 +104,8 @@ export function MonthGrid({
   // The ref is what gestures read; the state only drives the preview.
   const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** Whether the last gesture covered several days, so was not a tap. */
+  const wasDragRef = useRef(false);
   const [focusedDay, setFocusedDay] = useState<CalendarDay | null>(null);
 
   const updateDrag = (next: Drag | null) => {
@@ -117,6 +120,7 @@ export function MonthGrid({
       updateDrag(null);
       // A gesture that stays on one day is left to the tap handler.
       if (!current || current.from === current.to) return;
+      wasDragRef.current = true;
 
       const days = daysBetween(
         shownDays,
@@ -143,6 +147,7 @@ export function MonthGrid({
 
   const handlePointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0) return;
+    wasDragRef.current = false;
     const day = dayOfElement(event.target as Element);
     if (day) updateDrag({ from: day, to: day });
   };
@@ -155,6 +160,12 @@ export function MonthGrid({
     if (!rootRef.current?.contains(element)) return;
     const day = dayOfElement(element);
     if (day && day !== current.to) updateDrag({ from: current.from, to: day });
+  };
+
+  // A short drag across a cell edge still sends a click, which would land on
+  // whatever the drag just opened. This runs after pointerup.
+  const handleTouchEnd = (event: TouchEvent) => {
+    if (wasDragRef.current && event.cancelable) event.preventDefault();
   };
 
   const pickDay = (day: CalendarDay) => {
@@ -214,6 +225,7 @@ export function MonthGrid({
       className="touch-pan-y select-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
+      onTouchEnd={handleTouchEnd}
       onKeyDown={handleKeyDown}
     >
       <div
