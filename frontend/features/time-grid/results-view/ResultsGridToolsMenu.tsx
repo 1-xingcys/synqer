@@ -11,8 +11,11 @@ import { Z_INDEX } from "@/lib/ui/zIndex";
 interface ResultsGridToolsMenuProps {
   mode: ResultsAvailabilityMode;
   onModeChange: (mode: ResultsAvailabilityMode) => void;
-  granularity: TimeGranularity;
-  onGranularityChange: (granularity: TimeGranularity) => void;
+  /** Omit when the layout has no slot size to choose. */
+  granularity?: {
+    value: TimeGranularity;
+    onChange: (granularity: TimeGranularity) => void;
+  };
   getShareableLink: () => string;
   onCopyShareLink: () => void;
   linkCopied: boolean;
@@ -28,7 +31,6 @@ export function ResultsGridToolsMenu({
   mode,
   onModeChange,
   granularity,
-  onGranularityChange,
   getShareableLink,
   onCopyShareLink,
   linkCopied,
@@ -145,28 +147,34 @@ export function ResultsGridToolsMenu({
 
           <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
 
-          <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-            {tJoined("mobileTools.view")}
-          </div>
-          {GRANULARITY_ITEMS.map((item) => (
-            <button
-              key={item.value}
-              onClick={() => {
-                onGranularityChange(item.value);
-                setOpen(false);
-              }}
-              className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
-                granularity === item.value
-                  ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                  : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
-              }`}
-            >
-              <span>{tJoined(`mobileTools.${item.labelKey}`)}</span>
-              {granularity === item.value && <Check className="w-4 h-4" />}
-            </button>
-          ))}
+          {granularity && (
+            <>
+              <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                {tJoined("mobileTools.view")}
+              </div>
+              {GRANULARITY_ITEMS.map((item) => (
+                <button
+                  key={item.value}
+                  onClick={() => {
+                    granularity.onChange(item.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
+                    granularity.value === item.value
+                      ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                      : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+                  }`}
+                >
+                  <span>{tJoined(`mobileTools.${item.labelKey}`)}</span>
+                  {granularity.value === item.value && (
+                    <Check className="w-4 h-4" />
+                  )}
+                </button>
+              ))}
 
-          <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+              <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+            </>
+          )}
 
           <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
             {tJoined("results.shareViaSystem")}

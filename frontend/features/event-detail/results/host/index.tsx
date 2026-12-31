@@ -9,7 +9,6 @@ import { ResultsTabSkeleton } from "../ResultsTabSkeleton";
 import { EventStatus } from "@/types/event";
 import { normalizeGranularity, toVoteMode } from "@/lib/event/eventPreference";
 import ResultsView from "@/features/time-grid/results-view";
-import { SlotRangeInfo } from "@/features/time-grid/results-view";
 import { EventTimeSelector } from "./EventTimeSelector";
 import { EventResultShareButton } from "./share";
 import {
@@ -56,14 +55,6 @@ export default function HostResultsView() {
     confirmedSlotIds: data?.event.confirmedSlotIds,
     stagedConfirmation: data?.stagedConfirmation,
   });
-
-  // Handle adding time range (called from SlotDetailModal)
-  const handleAddToEventTime = useCallback(
-    async (info: SlotRangeInfo): Promise<boolean> => {
-      return await addConfirmedTime(info.slotIds);
-    },
-    [addConfirmedTime],
-  );
 
   // Handle removing a confirmed time range
   const handleRemoveConfirmedTime = useCallback(
@@ -137,16 +128,21 @@ export default function HostResultsView() {
 
       {/* Results View with HeatMap */}
       <ResultsView
+        slotUnit={event.schedule.slotUnit}
         slots={slots}
         votes={votesWithAvatars}
         participants={participantsWithAvatars}
         eventId={eventId}
         defaultGranularity={normalizeGranularity(event.defaultGranularityMin)}
         defaultMode={toVoteMode(event.defaultVoteMode)}
-        tip={t("hosted.eventTimeSelector.emptyHint")}
+        tip={t(
+          event.schedule.slotUnit === "DAY"
+            ? "hosted.eventTimeSelector.emptyDayHint"
+            : "hosted.eventTimeSelector.emptyHint",
+        )}
         canAddToEventTime={true}
         isVotingPhase={isVotingPhase}
-        onAddToEventTime={handleAddToEventTime}
+        onAddToEventTime={addConfirmedTime}
         committedSlotIds={committedSlotIdsSet}
         stagedSlotIds={stagedSlotIdsSet}
         stagedBaselineSlotIds={stagedBaselineSlotIdsSet}

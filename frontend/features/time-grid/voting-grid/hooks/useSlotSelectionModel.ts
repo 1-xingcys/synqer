@@ -13,7 +13,6 @@ import {
 
 interface UseSlotSelectionModelProps {
   slots: TimeSlot[];
-  slotsByDate: Record<string, TimeSlot[]>;
   committedSlots: Set<string>;
   stagedSlots: Set<string>;
   hasStagedVoteDraft: boolean;
@@ -36,11 +35,14 @@ interface UseSlotSelectionModelReturn {
     addDisplaySlotIds: string[],
     removeDisplaySlotIds: string[],
   ) => void;
-  selectEntireDay: (dateKey: string) => void;
+  /** Flip each slot on its own. */
+  flipSlots: (slotIds: string[]) => void;
+  /** Select the whole group, or clear it when all of it is selected. */
+  toggleGroup: (slotIds: string[]) => void;
   clearSelection: () => void;
   selectAll: () => void;
   applyConflicts: (conflictingSlotIds: string[]) => void;
-  isDayFullySelected: (dateKey: string) => boolean;
+  isGroupSelected: (slotIds: string[]) => boolean;
 }
 
 function diffSets(currentSet: Set<string>, targetSet: Set<string>) {
@@ -68,7 +70,6 @@ function diffSets(currentSet: Set<string>, targetSet: Set<string>) {
  */
 export function useSlotSelectionModel({
   slots,
-  slotsByDate,
   committedSlots,
   stagedSlots,
   hasStagedVoteDraft,
@@ -125,35 +126,29 @@ export function useSlotSelectionModel({
     [voteMode, onSelectionCommit],
   );
 
-  const isDayFullySelected = useCallback(
-    (dateKey: string) => {
-      const daySlots = slotsByDate[dateKey] || [];
-      return (
-        daySlots.length > 0 &&
-        daySlots.every((slot) => displaySelection.has(slot.id))
-      );
-    },
-    [slotsByDate, displaySelection],
+  const isGroupSelected = useCallback(
+    (slotIds: string[]) =>
+      slotIds.length > 0 && slotIds.every((id) => displaySelection.has(id)),
+    [displaySelection],
   );
 
-  const selectEntireDay = useCallback(
-    (dateKey: string) => {
-      const daySlots = slotsByDate[dateKey] || [];
-      const daySlotIds = daySlots.map((slot) => slot.id);
-      const allSelected = daySlots.every((slot) =>
-        displaySelection.has(slot.id),
-      );
+  const flipSlots = useCallback(
+    (slotIds: string[]) =>
+      commitDisplaySelectionChange(
+        slotIds.filter((id) => !displaySelection.has(id)),
+        slotIds.filter((id) => displaySelection.has(id)),
+      ),
+    [displaySelection, commitDisplaySelectionChange],
+  );
 
-      if (allSelected) {
-        commitDisplaySelectionChange([], daySlotIds);
-      } else {
-        const toAdd = daySlotIds.filter(
-          (slotId) => !displaySelection.has(slotId),
-        );
-        commitDisplaySelectionChange(toAdd, []);
-      }
-    },
-    [slotsByDate, displaySelection, commitDisplaySelectionChange],
+  const toggleGroup = useCallback(
+    (slotIds: string[]) =>
+      flipSlots(
+        isGroupSelected(slotIds)
+          ? slotIds
+          : slotIds.filter((id) => !displaySelection.has(id)),
+      ),
+    [displaySelection, flipSlots, isGroupSelected],
   );
 
   const setVoteMode = useCallback((newMode: VoteMode) => {
@@ -199,10 +194,11 @@ export function useSlotSelectionModel({
     voteMode,
     setVoteMode,
     commitDisplaySelectionChange,
-    selectEntireDay,
+    flipSlots,
+    toggleGroup,
     clearSelection,
     selectAll,
     applyConflicts,
-    isDayFullySelected,
+    isGroupSelected,
   };
 }

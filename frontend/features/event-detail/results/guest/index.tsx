@@ -42,6 +42,7 @@ export default function GuestResultsView({ eventId }: GuestResultsViewProps) {
     <div className="space-y-6">
       {/* Results View with HeatMap */}
       <ResultsView
+        slotUnit={data.event.schedule.slotUnit}
         slots={data.slots}
         votes={votesWithAvatars}
         participants={participantsWithAvatars}
@@ -50,7 +51,11 @@ export default function GuestResultsView({ eventId }: GuestResultsViewProps) {
           data.event.defaultGranularityMin,
         )}
         defaultMode={toVoteMode(data.event.defaultVoteMode)}
-        tip={tJoined("results.clickToSeeWho")}
+        tip={tJoined(
+          data.event.schedule.slotUnit === "DAY"
+            ? "results.clickDayToSeeWho"
+            : "results.clickToSeeWho",
+        )}
         committedSlotIds={committedSlotIds}
       />
     </div>

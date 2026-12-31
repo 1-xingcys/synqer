@@ -1,4 +1,9 @@
-import type { EventType, VoteMode, Weekday } from "@/types/event";
+import type {
+  EventSlotUnit,
+  EventType,
+  VoteMode,
+  Weekday,
+} from "@/types/event";
 import type { CalendarDay } from "@/lib/time";
 import type { TimeGranularity } from "@/types/event";
 
@@ -30,6 +35,8 @@ export interface CreateEventFormData {
   /** Candidate days of a one-time event, unique and ascending. */
   dates: CalendarDay[];
   weekdays: Weekday[];
+  /** Read through `isAllDayForm`: weekly events ignore it. */
+  slotUnit: EventSlotUnit;
   startTime: string;
   endTime: string;
   timeZone: string;

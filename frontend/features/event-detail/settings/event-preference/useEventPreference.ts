@@ -125,6 +125,7 @@ export function useEventPreference() {
 
   return {
     isLoading: isLoading && !event,
+    slotUnit: event?.schedule.slotUnit ?? "TIME",
     granularity: event
       ? normalizeGranularity(event.defaultGranularityMin)
       : DEFAULT_GRANULARITY,

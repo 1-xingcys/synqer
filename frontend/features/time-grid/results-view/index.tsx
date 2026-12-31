@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   ResultsAvailabilityMode,
+  ResultsSelection,
   ResultsViewProps,
-  SlotRangeInfo,
 } from "./types";
 import { ParticipantFilter } from "./ParticipantFilter";
 import { HeatMapLegend } from "./HeatMapLegend";
 import { ResultsHeatmapGrid } from "./ResultsHeatmapGrid";
+import { DayResultsCalendar } from "./DayResultsCalendar";
+import { ResultsGridToolsMenu } from "./ResultsGridToolsMenu";
+import { SlotDetailModal } from "./slot-detail-modal";
+import { cellSelectionState } from "./cellSelectionState";
 import { useFilteredVotes } from "./hooks/useFilteredVotes";
+import { useSlotAvailability } from "./hooks/useSlotAvailability";
 import type { TimeGranularity } from "@/types/event";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { eventDetailPath } from "@/lib/routing/eventRoutes";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import { Text } from "@/components/ui/text";
-
-export type { ResultsViewProps, SlotRangeInfo };
 
 const SELECTED_PARAM = "selected";
 const SELECTED_ALL = "all";
@@ -44,6 +47,7 @@ function normalizeGranularity(
 }
 
 export default function ResultsView({
+  slotUnit,
   slots,
   votes,
   participants,
@@ -59,6 +63,7 @@ export default function ResultsView({
   stagedBaselineSlotIds,
 }: ResultsViewProps) {
   const t = useTranslations("joined");
+  const isAllDay = slotUnit === "DAY";
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -116,7 +121,7 @@ export default function ResultsView({
       params.set(MODE_PARAM, defaultMode);
       changed = true;
     }
-    if (searchParams.get(GRANULARITY_PARAM) === null) {
+    if (!isAllDay && searchParams.get(GRANULARITY_PARAM) === null) {
       params.set(GRANULARITY_PARAM, String(defaultGranularity));
       changed = true;
     }
@@ -131,6 +136,7 @@ export default function ResultsView({
     participants.length,
     defaultMode,
     defaultGranularity,
+    isAllDay,
   ]);
 
   // Update URL when selection changes
@@ -175,7 +181,9 @@ export default function ResultsView({
       serializeSelectionParam(selectedParticipants),
     );
     url.searchParams.set(MODE_PARAM, availabilityMode);
-    url.searchParams.set(GRANULARITY_PARAM, String(granularity));
+    if (!isAllDay) {
+      url.searchParams.set(GRANULARITY_PARAM, String(granularity));
+    }
     return url.toString();
   }, [
     eventId,
@@ -183,6 +191,7 @@ export default function ResultsView({
     selectedParticipants,
     availabilityMode,
     granularity,
+    isAllDay,
   ]);
 
   const copyShareableLink = useCallback(() => {
@@ -194,17 +203,51 @@ export default function ResultsView({
     votes,
     selectedParticipants,
   });
-  const notVotedCount = useMemo(
-    () =>
-      participants.filter(
-        (p) => selectedParticipants.has(p.userId) && !p.hasVoted,
-      ).length,
-    [participants, selectedParticipants],
+  const {
+    getAvailableVotes,
+    getUnavailableParticipants,
+    getCount,
+    notVotedParticipants,
+    votedCount,
+  } = useSlotAvailability({ votesBySlot, participants, selectedParticipants });
+  const maxCount = availabilityMode === "available" ? maxVotes : votedCount;
+
+  const getSelectionState = useCallback(
+    (slotIds: string[]) =>
+      cellSelectionState(slotIds, {
+        committed: committedSlotIds,
+        staged: stagedSlotIds,
+        baseline: stagedBaselineSlotIds,
+      }),
+    [committedSlotIds, stagedSlotIds, stagedBaselineSlotIds],
   );
-  const legendMaxVotes =
-    availabilityMode === "available"
-      ? maxVotes
-      : selectedParticipants.size - notVotedCount;
+
+  const [selection, setSelection] = useState<ResultsSelection | null>(null);
+
+  const layoutProps = {
+    slots,
+    mode: availabilityMode,
+    maxCount,
+    getCount,
+    getSelectionState,
+    onSelect: setSelection,
+    toolsMenu: (
+      <ResultsGridToolsMenu
+        mode={availabilityMode}
+        onModeChange={handleModeChange}
+        granularity={
+          isAllDay
+            ? undefined
+            : { value: granularity, onChange: handleGranularityChange }
+        }
+        getShareableLink={getShareableLink}
+        onCopyShareLink={() => {
+          void copyShareableLink();
+        }}
+        linkCopied={linkCopied}
+      />
+    ),
+  };
 
   // Show empty state if no participants selected
   const showEmptyState = selectedParticipants.size === 0;
@@ -222,7 +265,7 @@ export default function ResultsView({
       >
         {/* Filter & Legend Section */}
         <div className="flex items-center justify-between gap-3 flex-wrap mt-1">
-          <HeatMapLegend maxVotes={legendMaxVotes} mode={availabilityMode} />
+          <HeatMapLegend maxVotes={maxCount} mode={availabilityMode} />
           <ParticipantFilter
             participants={participants}
             selectedParticipants={selectedParticipants}
@@ -257,28 +300,28 @@ export default function ResultsView({
               {t("results.selectParticipantsHint")}
             </Text>
           </div>
+        ) : isAllDay ? (
+          <DayResultsCalendar {...layoutProps} />
         ) : (
-          <ResultsHeatmapGrid
-            slots={slots}
-            votesBySlot={votesBySlot}
-            participants={participants}
-            selectedParticipants={selectedParticipants}
-            maxVotes={maxVotes}
+          <ResultsHeatmapGrid {...layoutProps} granularity={granularity} />
+        )}
+
+        {selection && (
+          <SlotDetailModal
+            isOpen
+            onClose={() => setSelection(null)}
+            selection={selection}
+            voters={getAvailableVotes(selection.slotIds)}
+            nonVoters={getUnavailableParticipants(selection.slotIds)}
+            notVoted={notVotedParticipants}
+            totalFiltered={selectedParticipants.size}
+            mode={availabilityMode}
+            rangeHint={t(
+              isAllDay ? "results.dayRangeHint" : "results.rangeHint",
+            )}
             canAddToEventTime={canAddToEventTime}
             isVotingPhase={isVotingPhase}
             onAddToEventTime={onAddToEventTime}
-            committedSlotIds={committedSlotIds}
-            stagedSlotIds={stagedSlotIds}
-            stagedBaselineSlotIds={stagedBaselineSlotIds}
-            mode={availabilityMode}
-            onModeChange={handleModeChange}
-            granularity={granularity}
-            onGranularityChange={handleGranularityChange}
-            getShareableLink={getShareableLink}
-            onCopyShareLink={() => {
-              void copyShareableLink();
-            }}
-            linkCopied={linkCopied}
           />
         )}
       </div>

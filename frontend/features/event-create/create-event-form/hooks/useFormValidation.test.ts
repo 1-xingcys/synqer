@@ -22,6 +22,7 @@ function buildFormData(
     description: "",
     dates: [calendarDay("2026-07-20")],
     weekdays: DEFAULT_WEEKDAYS,
+    slotUnit: "TIME",
     startTime: "09:00",
     endTime: "10:00",
     timeZone: "America/New_York",
@@ -72,6 +73,42 @@ describe("getCreateEventValidationErrors - voting deadline", () => {
     );
 
     expect(errors.has(ValidationError.DeadlineRequired)).toBe(true);
+  });
+});
+
+describe("getCreateEventValidationErrors - all-day", () => {
+  const now = new Date("2026-07-13T12:00:00.000Z");
+  const badTimes: Partial<CreateEventFormData> = {
+    slotUnit: "DAY",
+    startTime: "10:00",
+    endTime: "09:00",
+  };
+
+  it("ignores the hidden time fields", () => {
+    const errors = getCreateEventValidationErrors(buildFormData(badTimes), now);
+
+    expect(errors.size).toBe(0);
+  });
+
+  it("still checks the times of a recurring event", () => {
+    const errors = getCreateEventValidationErrors(
+      buildFormData({
+        ...badTimes,
+        eventType: "RECURRING",
+      }),
+      now,
+    );
+
+    expect(errors.has(ValidationError.StartTimeAfterEndTime)).toBe(true);
+  });
+
+  it("counts the switch as an unsaved change", () => {
+    expect(
+      hasCreateEventUnsavedChanges(
+        buildFormData({ slotUnit: "DAY" }),
+        buildFormData(),
+      ),
+    ).toBe(true);
   });
 });
 

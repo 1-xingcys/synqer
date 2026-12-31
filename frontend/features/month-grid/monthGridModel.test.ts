@@ -4,8 +4,11 @@ import type { Weekday } from "@/types/event";
 import {
   addMonths,
   buildMonthWeeks,
+  buildMonthsCovering,
   daysBetween,
+  daysOfWeeks,
   focusTarget,
+  isWeekGap,
   startOfMonth,
   weekdayOf,
 } from "./monthGridModel";
@@ -66,48 +69,136 @@ describe("buildMonthWeeks", () => {
   });
 });
 
+// August keeps the weeks of 08-01 and 08-29; September keeps the week of 08-29.
+const months = buildMonthsCovering(
+  [day("2027-09-01"), day("2027-08-31"), day("2027-08-07"), day("2027-08-06")],
+  SUNDAY_FIRST,
+);
+const sparse = daysOfWeeks(months.flatMap(({ weeks }) => weeks));
+
+describe("buildMonthsCovering", () => {
+  it("splits a week that spans two months without repeating a day", () => {
+    expect(months.map(({ month }) => month)).toEqual([
+      "2027-08-01",
+      "2027-09-01",
+    ]);
+    expect(months[0].weeks[1]).toEqual([
+      "2027-08-29",
+      "2027-08-30",
+      "2027-08-31",
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(months[1].weeks).toEqual([
+      [
+        null,
+        null,
+        null,
+        "2027-09-01",
+        "2027-09-02",
+        "2027-09-03",
+        "2027-09-04",
+      ],
+    ]);
+    expect(new Set(sparse).size).toBe(sparse.length);
+  });
+
+  it("marks where weeks were left out", () => {
+    expect(isWeekGap(months[0].weeks, 0)).toBe(false);
+    expect(isWeekGap(months[0].weeks, 1)).toBe(true);
+    expect(isWeekGap(august, 1)).toBe(false);
+  });
+
+  it("sees no gap after a first week that starts mid-week", () => {
+    // 2027-01-01 is a Friday.
+    const [january] = buildMonthsCovering(
+      [day("2027-01-01"), day("2027-01-03")],
+      SUNDAY_FIRST,
+    );
+    expect(isWeekGap(january.weeks, 1)).toBe(false);
+  });
+
+  it("returns nothing for no days", () => {
+    expect(buildMonthsCovering([], SUNDAY_FIRST)).toEqual([]);
+  });
+});
+
 describe("daysBetween", () => {
   it("follows date order across weeks, in either direction", () => {
     const expected = ["2027-08-06", "2027-08-07", "2027-08-08", "2027-08-09"];
     expect(
-      daysBetween(august, day("2027-08-06"), day("2027-08-09"), all),
+      daysBetween(
+        daysOfWeeks(august),
+        day("2027-08-06"),
+        day("2027-08-09"),
+        all,
+      ),
     ).toEqual(expected);
     expect(
-      daysBetween(august, day("2027-08-09"), day("2027-08-06"), all),
+      daysBetween(
+        daysOfWeeks(august),
+        day("2027-08-09"),
+        day("2027-08-06"),
+        all,
+      ),
     ).toEqual(expected);
   });
 
   it("crosses from one month into the next", () => {
     const january = buildMonthWeeks(day("2027-01-01"), SUNDAY_FIRST);
     expect(
-      daysBetween(january, day("2027-01-31"), day("2027-02-02"), all),
+      daysBetween(
+        daysOfWeeks(january),
+        day("2027-01-31"),
+        day("2027-02-02"),
+        all,
+      ),
     ).toEqual(["2027-01-31", "2027-02-01", "2027-02-02"]);
   });
 
   it("skips days that cannot be selected", () => {
     const fromEighth = (value: CalendarDay) => value >= "2027-08-08";
     expect(
-      daysBetween(august, day("2027-08-06"), day("2027-08-09"), fromEighth),
+      daysBetween(
+        daysOfWeeks(august),
+        day("2027-08-06"),
+        day("2027-08-09"),
+        fromEighth,
+      ),
     ).toEqual(["2027-08-08", "2027-08-09"]);
   });
 });
 
 describe("focusTarget", () => {
   it("moves by day and by week", () => {
-    expect(focusTarget(august, day("2027-08-07"), "ArrowRight", all)).toBe(
-      "2027-08-08",
-    );
-    expect(focusTarget(august, day("2027-08-08"), "ArrowUp", all)).toBe(
-      "2027-08-01",
-    );
+    expect(
+      focusTarget(daysOfWeeks(august), day("2027-08-07"), "ArrowRight", all),
+    ).toBe("2027-08-08");
+    expect(
+      focusTarget(daysOfWeeks(august), day("2027-08-08"), "ArrowUp", all),
+    ).toBe("2027-08-01");
   });
 
   it("jumps over unselectable days and stops at the edge", () => {
     const notNinth = (value: CalendarDay) => value !== "2027-08-09";
-    expect(focusTarget(august, day("2027-08-08"), "ArrowRight", notNinth)).toBe(
-      "2027-08-10",
+    expect(
+      focusTarget(
+        daysOfWeeks(august),
+        day("2027-08-08"),
+        "ArrowRight",
+        notNinth,
+      ),
+    ).toBe("2027-08-10");
+    expect(focusTarget(sparse, day("2027-08-04"), "ArrowDown", all)).toBe(
+      "2027-09-01",
     );
-    expect(focusTarget(august, day("2027-08-01"), "ArrowLeft", all)).toBeNull();
-    expect(focusTarget(august, day("2027-08-01"), "a", all)).toBeNull();
+    expect(
+      focusTarget(daysOfWeeks(august), day("2027-08-01"), "ArrowLeft", all),
+    ).toBeNull();
+    expect(
+      focusTarget(daysOfWeeks(august), day("2027-08-01"), "a", all),
+    ).toBeNull();
   });
 });

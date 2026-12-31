@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { isVotingDeadlineComplete } from "@/lib/event/votingDeadline";
 import { CreateEventFormData, MAX_CANDIDATE_DATES } from "../types";
 import { todayInZone } from "@/lib/time";
-import { parseTimeToMinutes } from "./utils";
+import { isAllDayForm, parseTimeToMinutes } from "./utils";
 
 export enum ValidationError {
   TitleRequired = "TitleRequired",
@@ -33,7 +33,7 @@ export function getCreateEventValidationErrors(
 
   const startMinutes = parseTimeToMinutes(formData.startTime);
   const endMinutes = parseTimeToMinutes(formData.endTime);
-  if (startMinutes >= endMinutes) {
+  if (!isAllDayForm(formData) && startMinutes >= endMinutes) {
     errorSet.add(ValidationError.StartTimeAfterEndTime);
   }
 
@@ -99,6 +99,7 @@ export function hasCreateEventUnsavedChanges(
     formData.description !== initialFormData.description ||
     !isSameStringArray(formData.dates, initialFormData.dates) ||
     !isSameStringArray(formData.weekdays, initialFormData.weekdays) ||
+    formData.slotUnit !== initialFormData.slotUnit ||
     formData.startTime !== initialFormData.startTime ||
     formData.endTime !== initialFormData.endTime ||
     formData.timeZone !== initialFormData.timeZone ||

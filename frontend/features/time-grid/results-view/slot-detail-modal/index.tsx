@@ -5,44 +5,40 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { AlertCircle, Check, X, Info } from "lucide-react";
 import { Vote, Participant } from "../../types";
-import { ResultsAvailabilityMode, SlotRangeInfo } from "../types";
+import { ResultsAvailabilityMode, ResultsSelection } from "../types";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import { AddButtonView, CloseButtonView } from "./footerViews";
 
 interface SlotDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  dateLabel: string;
-  timeLabel: string;
+  selection: ResultsSelection;
   voters: Vote[];
   nonVoters: Participant[];
   notVoted: Participant[];
   totalFiltered: number;
   mode?: ResultsAvailabilityMode;
-  /** The selection covers more than one column. */
-  isRange?: boolean;
+  /** Shown when the selection covers more than one column or day. */
+  rangeHint: string;
   // Host-only props for adding to event time
   canAddToEventTime?: boolean;
   isVotingPhase?: boolean;
-  onAddToEventTime?: (info: SlotRangeInfo) => Promise<boolean>;
-  rangeInfo?: SlotRangeInfo;
+  onAddToEventTime?: (slotIds: string[]) => Promise<boolean>;
 }
 
 export function SlotDetailModal({
   isOpen,
   onClose,
-  dateLabel,
-  timeLabel,
+  selection,
   voters,
   nonVoters,
   notVoted,
   totalFiltered,
   mode = "available",
-  isRange = false,
+  rangeHint,
   canAddToEventTime = false,
   isVotingPhase = false,
   onAddToEventTime,
-  rangeInfo,
 }: SlotDetailModalProps) {
   const t = useTranslations("joined");
   const modalRef = useRef<HTMLDivElement>(null);
@@ -77,11 +73,11 @@ export function SlotDetailModal({
   }, [isOpen]);
 
   const handleConfirmAdd = async () => {
-    if (!onAddToEventTime || !rangeInfo || isAdding) return;
+    if (!onAddToEventTime || isAdding) return;
 
     setIsAdding(true);
     try {
-      const success = await onAddToEventTime(rangeInfo);
+      const success = await onAddToEventTime(selection.slotIds);
       if (success) {
         handleClose();
       }
@@ -110,11 +106,13 @@ export function SlotDetailModal({
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-zinc-800 bg-linear-to-r from-gray-50 to-transparent dark:from-zinc-800/50 dark:to-transparent">
             <div>
               <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
-                {dateLabel}
+                {selection.dateLabel}
               </h3>
-              <p className="text-sm text-gray-500 dark:text-zinc-400 font-mono">
-                {timeLabel}
-              </p>
+              {selection.timeLabel && (
+                <p className="text-sm text-gray-500 dark:text-zinc-400 font-mono">
+                  {selection.timeLabel}
+                </p>
+              )}
             </div>
             <button
               onClick={handleClose}
@@ -165,10 +163,10 @@ export function SlotDetailModal({
                 </span>
               </div>
               {/* Range hint */}
-              {isRange && (
+              {selection.isRange && (
                 <p className="mt-2 text-xs text-gray-400 dark:text-zinc-500 flex items-center gap-1">
                   <Info className="w-3 h-3" />
-                  {t("results.rangeHint")}
+                  {rangeHint}
                 </p>
               )}
             </div>
@@ -346,7 +344,7 @@ export function SlotDetailModal({
 
           {/* Footer - Add to Event Time (for Host) or Close (mobile) */}
           <div className="px-5 py-3 border-t border-gray-100 dark:border-zinc-800">
-            {canAddToEventTime && onAddToEventTime && rangeInfo ? (
+            {canAddToEventTime && onAddToEventTime ? (
               <AddButtonView
                 isVotingPhase={isVotingPhase}
                 onAdd={() => void handleConfirmAdd()}

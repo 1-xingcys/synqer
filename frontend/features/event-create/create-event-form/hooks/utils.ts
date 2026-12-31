@@ -35,9 +35,16 @@ export function parseTimeToMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
+/** Weekly events are always timed, whatever the switch was left at. */
+export function isAllDayForm(
+  formData: Pick<CreateEventFormData, "eventType" | "slotUnit">,
+): boolean {
+  return formData.eventType === "ONE_TIME" && formData.slotUnit === "DAY";
+}
+
 type VotingDeadlineDefaultInput = Pick<
   CreateEventFormData,
-  "eventType" | "dates" | "startTime" | "endTime" | "timeZone"
+  "eventType" | "dates" | "slotUnit" | "startTime" | "endTime" | "timeZone"
 >;
 
 /**
@@ -45,7 +52,8 @@ type VotingDeadlineDefaultInput = Pick<
  *
  * One-time events have a natural end point — the event start — so the
  * deadline tracks it. Recurring events have none, so they get a fixed
- * "one week to collect availability" window instead.
+ * "one week to collect availability" window instead. All-day events close
+ * the night before their first day.
  *
  * Returns null when there is nothing sensible to propose.
  */
@@ -72,14 +80,23 @@ export function getDefaultVotingDeadline(
   // the deadline to that start would close voting the moment the event is
   // created, so fall back to the end of the same day's window.
   const wallNow = instantToZonedWallClock(now, formData.timeZone);
-  const hasStartPassed =
-    wallClockToDate(calendarDayToWallClock(firstDate, formData.startTime)) <=
-    wallNow;
+  const hasPassed = (day: CalendarDay, time: string) =>
+    wallClockToDate(calendarDayToWallClock(day, time)) <= wallNow;
+
+  if (isAllDayForm(formData)) {
+    const dayBefore = addCalendarDays(firstDate, -1);
+    return {
+      date: hasPassed(dayBefore, LATEST_DEADLINE_TIME) ? firstDate : dayBefore,
+      time: LATEST_DEADLINE_TIME,
+    };
+  }
 
   return {
     date: firstDate,
     time: toDeadlineTime(
-      hasStartPassed ? formData.endTime : formData.startTime,
+      hasPassed(firstDate, formData.startTime)
+        ? formData.endTime
+        : formData.startTime,
     ),
   };
 }

@@ -4,19 +4,25 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 import { VoteMode } from "@/types/event";
-import type { TimeGranularity } from "@/types/event";
+import type { EventSlotUnit, TimeGranularity } from "@/types/event";
 
 interface GridToolsMenuProps {
+  slotUnit: EventSlotUnit;
   voteMode: VoteMode;
   onModeChange: (mode: VoteMode) => void;
-  granularity: TimeGranularity;
-  onGranularityChange: (granularity: TimeGranularity) => void;
+  /** Omit when the layout has no slot size to choose. */
+  granularity?: {
+    value: TimeGranularity;
+    onChange: (granularity: TimeGranularity) => void;
+  };
   onSelectAll: () => void;
   onClearSelection: () => void;
-  showCalendarTools: boolean;
-  calendarStatus: { connected: boolean; googleEmail?: string } | null;
-  onOpenCalendarPanel: () => void;
-  onDisconnectCalendar: () => Promise<void>;
+  /** Omit when the event does not support Google Calendar conflicts. */
+  calendar?: {
+    status: { connected: boolean; googleEmail?: string } | null;
+    onOpenPanel: () => void;
+    onDisconnect: () => Promise<void>;
+  };
 }
 
 const GRANULARITY_ITEMS: { value: TimeGranularity; label: string }[] = [
@@ -26,21 +32,18 @@ const GRANULARITY_ITEMS: { value: TimeGranularity; label: string }[] = [
 ];
 
 export function GridToolsMenu({
+  slotUnit,
   voteMode,
   onModeChange,
   granularity,
-  onGranularityChange,
   onSelectAll,
   onClearSelection,
-  showCalendarTools,
-  calendarStatus,
-  onOpenCalendarPanel,
-  onDisconnectCalendar,
+  calendar,
 }: GridToolsMenuProps) {
   const tJoined = useTranslations("joined");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const isCalendarConnected = Boolean(calendarStatus?.connected);
+  const isCalendarConnected = Boolean(calendar?.status?.connected);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -72,7 +75,7 @@ export function GridToolsMenu({
             : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
         }`}
       >
-        <span>{tJoined("voteModeAvailable")}</span>
+        <span>{tJoined("voteModeAvailable", { unit: slotUnit })}</span>
         {voteMode === VoteMode.AVAILABLE && <Check className="w-4 h-4" />}
       </button>
       <button
@@ -86,7 +89,7 @@ export function GridToolsMenu({
             : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
         }`}
       >
-        <span>{tJoined("voteModeUnavailable")}</span>
+        <span>{tJoined("voteModeUnavailable", { unit: slotUnit })}</span>
         {voteMode === VoteMode.UNAVAILABLE && <X className="w-4 h-4" />}
       </button>
     </>
@@ -96,17 +99,17 @@ export function GridToolsMenu({
     <button
       key={item.value}
       onClick={() => {
-        onGranularityChange(item.value);
+        granularity?.onChange(item.value);
         setOpen(false);
       }}
       className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
-        granularity === item.value
+        granularity?.value === item.value
           ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
           : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
       }`}
     >
       <span>{tJoined(`mobileTools.${item.label}`)}</span>
-      {granularity === item.value && <Check className="w-4 h-4" />}
+      {granularity?.value === item.value && <Check className="w-4 h-4" />}
     </button>
   ));
 
@@ -136,7 +139,7 @@ export function GridToolsMenu({
   const integrationButtons = !isCalendarConnected ? (
     <button
       onClick={() => {
-        onOpenCalendarPanel();
+        calendar?.onOpenPanel();
         setOpen(false);
       }}
       className={`w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left`}
@@ -147,7 +150,7 @@ export function GridToolsMenu({
     <>
       <button
         onClick={() => {
-          onOpenCalendarPanel();
+          calendar?.onOpenPanel();
           setOpen(false);
         }}
         className={`w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left`}
@@ -156,7 +159,7 @@ export function GridToolsMenu({
       </button>
       <button
         onClick={() => {
-          void onDisconnectCalendar();
+          void calendar?.onDisconnect();
           setOpen(false);
         }}
         className="w-full px-3 py-2 text-left text-xs sm:text-sm text-[#be123c] dark:text-[#fda4af] hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
@@ -204,19 +207,23 @@ export function GridToolsMenu({
 
           <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
 
-          <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-            {tJoined("mobileTools.view")}
-          </div>
-          {granularityButtons}
+          {granularity && (
+            <>
+              <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                {tJoined("mobileTools.view")}
+              </div>
+              {granularityButtons}
 
-          <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+              <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+            </>
+          )}
 
           <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
             {tJoined("mobileTools.quickActions")}
           </div>
           {quickActionButtons}
 
-          {showCalendarTools && (
+          {calendar && (
             <>
               <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
 

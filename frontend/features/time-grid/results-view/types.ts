@@ -1,18 +1,33 @@
 import type { ReactNode } from "react";
-import type { AxisSpan } from "@/lib/event/axisSpan";
 import { TimeSlot, Vote, Participant } from "../types";
-import type { TimeGranularity } from "@/types/event";
+import type { EventSlotUnit, TimeGranularity } from "@/types/event";
+import type { CellSelectionState } from "./cellSelectionStyles";
 
 export type ResultsAvailabilityMode = "available" | "unavailable";
 
-export interface SlotRangeInfo {
-  axes: AxisSpan[];
-  startTime: number;
-  endTime: number;
+/** What the visitor picked, ready for the detail modal. */
+export interface ResultsSelection {
   slotIds: string[];
+  dateLabel: string;
+  /** Absent for all-day events. */
+  timeLabel?: string;
+  /** Covers more than one column or day. */
+  isRange: boolean;
+}
+
+/** What the time grid and the all-day calendar both render from. */
+export interface ResultsLayoutProps {
+  slots: TimeSlot[];
+  mode: ResultsAvailabilityMode;
+  /** The count drawn in the strongest colour. */
+  maxCount: number;
+  getCount: (slotIds: string[], mode: ResultsAvailabilityMode) => number;
+  getSelectionState: (slotIds: string[]) => CellSelectionState;
+  onSelect: (selection: ResultsSelection) => void;
 }
 
 export interface ResultsViewProps {
+  slotUnit: EventSlotUnit;
   slots: TimeSlot[];
   votes: Vote[];
   participants: Participant[];
@@ -27,7 +42,7 @@ export interface ResultsViewProps {
   // Host-only props for adding time ranges to event time
   canAddToEventTime?: boolean;
   isVotingPhase?: boolean;
-  onAddToEventTime?: (info: SlotRangeInfo) => Promise<boolean>;
+  onAddToEventTime?: (slotIds: string[]) => Promise<boolean>;
   // Committed slot IDs to display with persistent highlight
   committedSlotIds?: Set<string>;
   // Staged slot IDs to display with draft highlight

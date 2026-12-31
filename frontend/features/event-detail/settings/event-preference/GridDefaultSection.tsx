@@ -8,6 +8,7 @@ export function GridDefaultSection() {
   const t = useTranslations();
   const {
     isLoading,
+    slotUnit,
     granularity,
     voteMode,
     hasError,
@@ -27,6 +28,7 @@ export function GridDefaultSection() {
         granularity={granularity}
         voteMode={voteMode}
         disabled={isLoading}
+        slotUnit={slotUnit}
         onGranularityChange={setGranularity}
         onVoteModeChange={setVoteMode}
       />

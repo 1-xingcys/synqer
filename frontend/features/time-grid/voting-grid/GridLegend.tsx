@@ -1,21 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CalendarEvent } from "../types";
 import { VoteMode } from "@/types/event";
 
 interface GridLegendProps {
   voteMode: VoteMode;
   hasStagedVoteDraft: boolean;
-  showCalendarOnGrid: boolean;
-  calendarEvents: CalendarEvent[];
+  /** Explain the calendar event overlay. */
+  showCalendarEvents?: boolean;
 }
 
 export function GridLegend({
   voteMode,
   hasStagedVoteDraft,
-  showCalendarOnGrid,
-  calendarEvents,
+  showCalendarEvents = false,
 }: GridLegendProps) {
   const t = useTranslations("joined");
 
@@ -57,7 +55,7 @@ export function GridLegend({
         </>
       )}
       {/* Calendar event legend */}
-      {showCalendarOnGrid && calendarEvents.length > 0 && (
+      {showCalendarEvents && (
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 rounded bg-orange-400/80 dark:bg-orange-500/70" />
           <span>{t("googleCalendar.legendCalendarEvent")}</span>

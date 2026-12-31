@@ -17,6 +17,7 @@ function buildFormData(
     description: "",
     dates: [calendarDay("2026-07-20"), calendarDay("2026-07-22")],
     weekdays: DEFAULT_WEEKDAYS,
+    slotUnit: "TIME",
     startTime: "09:00",
     endTime: "17:00",
     timeZone: "America/New_York",
@@ -72,6 +73,27 @@ describe("getDefaultVotingDeadline - one-time events", () => {
     expect(
       getDefaultVotingDeadline(buildFormData({ dates: [] }), now),
     ).toBeNull();
+  });
+});
+
+describe("getDefaultVotingDeadline - all-day events", () => {
+  const propose = (now: string) =>
+    getDefaultVotingDeadline(buildFormData({ slotUnit: "DAY" }), new Date(now));
+
+  it("proposes the night before the first day", () => {
+    expect(propose("2026-07-13T12:00:00.000Z")).toEqual({
+      date: "2026-07-19",
+      time: "23:45",
+    });
+  });
+
+  it("keeps the night before until it has passed in the event's zone", () => {
+    // 23:44 on 2026-07-19 in New York, then 23:45.
+    expect(propose("2026-07-20T03:44:00.000Z")!.date).toBe("2026-07-19");
+    expect(propose("2026-07-20T03:45:00.000Z")).toEqual({
+      date: "2026-07-20",
+      time: "23:45",
+    });
   });
 });
 
@@ -142,6 +164,14 @@ describe("withSyncedVotingDeadline", () => {
     );
 
     expect(moved.votingDeadline!).toBe("2026-08-03");
+  });
+
+  it("recomputes when all-day is switched on", () => {
+    const timed = withSyncedVotingDeadline(buildFormData(), now);
+    const allDay = withSyncedVotingDeadline({ ...timed, slotUnit: "DAY" }, now);
+
+    expect(allDay.votingDeadline).toBe("2026-07-19");
+    expect(allDay.votingDeadlineTime).toBe("23:45");
   });
 
   it("leaves a host-edited deadline alone", () => {
