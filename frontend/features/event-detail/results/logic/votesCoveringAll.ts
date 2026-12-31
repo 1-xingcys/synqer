@@ -1,4 +1,4 @@
-import type { Vote } from "@/components/time-grid/types";
+import type { Vote } from "@/lib/event/votes";
 
 /** One vote per selected person who voted for every one of the slots. */
 export function votesCoveringAll(

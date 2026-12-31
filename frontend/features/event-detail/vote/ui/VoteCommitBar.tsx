@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { CommitFeedback } from "../api/useOptimisticVoting";
+import type { CommitFeedback } from "../types";
 
 interface VoteCommitBarProps {
   hasStagedVoteDraft: boolean;

@@ -11,7 +11,7 @@ import {
   buildPreviewRows,
   PREVIEW_DAYS,
   type PreviewCellFill,
-} from "./previewGridModel";
+} from "./previewRows";
 
 interface GridDefaultPreviewProps {
   granularity: TimeGranularity;

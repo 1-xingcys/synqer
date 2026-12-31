@@ -32,7 +32,7 @@ in order:
 | --- | --- |
 | `app/` | Route files only — page, layout, metadata. No feature logic. |
 | `features/` | One directory per screen or flow, holding everything only it uses. |
-| `components/` | Components shared across features. `ui/` is the primitive layer (Radix + CVA); `event/` and `layout/` are app-level pieces; `time-grid/` and `month-grid/` are the two layouts for picking times and days. |
+| `components/` | Components shared across features. `ui/` is the primitive layer (Radix + CVA); `event/` and `layout/` are app-level pieces; `time-grid/` and `month-calendar/` are the two layouts for picking times and days. |
 | `lib/` | Framework-free logic — time math, routing rules, share text, SEO metadata, the API client. |
 | `hooks/` | Shared data hooks over TanStack Query (`useAuth`, `useEventDetail`, `useMyEvents`, …). |
 | `contexts/` | LIFF and sidebar providers. |

@@ -1,4 +1,4 @@
-import type { Participant, Vote } from "@/components/time-grid/types";
+import type { Participant, Vote } from "@/lib/event/votes";
 import type { EventDetailData } from "@/hooks/useEventDetail";
 import type { HostedEventDetailData } from "@/hooks/useHostedEventDetail";
 

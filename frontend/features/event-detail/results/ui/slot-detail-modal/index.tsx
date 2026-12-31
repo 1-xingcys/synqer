@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { AlertCircle, Check, X, Info } from "lucide-react";
-import { Vote, Participant } from "@/components/time-grid/types";
+import type { Vote, Participant } from "@/lib/event/votes";
 import { ResultsAvailabilityMode, ResultsSelection } from "../../types";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import { AddButtonView, CloseButtonView } from "./footerViews";

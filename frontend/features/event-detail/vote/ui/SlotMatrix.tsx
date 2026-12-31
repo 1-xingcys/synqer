@@ -4,15 +4,15 @@ import { Fragment, memo } from "react";
 import { useTranslations } from "next-intl";
 import { TimeSlotCell } from "./TimeSlotCell";
 import { AxisGap } from "@/components/time-grid/ui";
-import { SlotMatrixRowViewModel } from "@/components/time-grid/types";
+import type { SlotMatrixRow } from "../logic/slotMatrixRows";
 import { VoteMode } from "@/types/event";
 
 interface SlotMatrixProps {
-  rows: SlotMatrixRowViewModel[];
+  rows: SlotMatrixRow[];
   voteMode: VoteMode;
   isDragging: boolean;
   slotHeight: string;
-  showCalendarOnGrid: boolean;
+  showGoogleCalendar: boolean;
   onMouseDown: (
     rowIndex: number,
     dateIndex: number,
@@ -47,7 +47,7 @@ export const SlotMatrix = memo(function SlotMatrix({
   voteMode,
   isDragging,
   slotHeight,
-  showCalendarOnGrid,
+  showGoogleCalendar,
   onMouseDown,
   onMouseEnter,
   onTouchStart,
@@ -91,9 +91,9 @@ export const SlotMatrix = memo(function SlotMatrix({
                 rectEdgeRight={cell.rectEdgeRight}
                 voteMode={voteMode}
                 voters={cell.voters}
-                slotCalendarEvents={cell.slotCalendarEvents}
+                googleCalendarEvents={cell.googleCalendarEvents}
                 eventSpanById={cell.eventSpanById}
-                showCalendarOnGrid={showCalendarOnGrid}
+                showGoogleCalendar={showGoogleCalendar}
                 mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
                 allDayLabel={allDayLabel}
                 onMouseDown={onMouseDown}

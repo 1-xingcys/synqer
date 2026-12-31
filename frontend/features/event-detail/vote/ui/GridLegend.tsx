@@ -6,14 +6,14 @@ import { VoteMode } from "@/types/event";
 interface GridLegendProps {
   voteMode: VoteMode;
   hasStagedVoteDraft: boolean;
-  /** Explain the calendar event overlay. */
-  showCalendarEvents?: boolean;
+  /** Explain the Google Calendar overlay. */
+  showGoogleCalendar?: boolean;
 }
 
 export function GridLegend({
   voteMode,
   hasStagedVoteDraft,
-  showCalendarEvents = false,
+  showGoogleCalendar = false,
 }: GridLegendProps) {
   const t = useTranslations("joined");
 
@@ -55,7 +55,7 @@ export function GridLegend({
         </>
       )}
       {/* Calendar event legend */}
-      {showCalendarEvents && (
+      {showGoogleCalendar && (
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 rounded bg-orange-400/80 dark:bg-orange-500/70" />
           <span>{t("googleCalendar.legendCalendarEvent")}</span>

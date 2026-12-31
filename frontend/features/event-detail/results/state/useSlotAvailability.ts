@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import type { Participant, Vote } from "@/components/time-grid/types";
+import type { Participant, Vote } from "@/lib/event/votes";
 import type { ResultsAvailabilityMode } from "../types";
 import { votesCoveringAll } from "../logic/votesCoveringAll";
 

@@ -4,14 +4,15 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { useEventDetail } from "@/hooks/useEventDetail";
+import { hasUserVoted } from "@/lib/event/votes";
 import { EventStatus } from "@/types/event";
 import {
   normalizeGranularity,
   normalizeShareVoteToChat,
   toVoteMode,
 } from "@/lib/event/eventPreference";
-import VotingGrid from "./VotingGrid";
-import { DayVotingCalendar } from "./DayVotingCalendar";
+import VoteTimeGrid from "./VoteTimeGrid";
+import { VoteCalendar } from "./VoteCalendar";
 
 export default function VoteTab() {
   const params = useParams();
@@ -23,11 +24,9 @@ export default function VoteTab() {
   if (!data || !user) return null;
   if (data.event.status !== EventStatus.VOTING) return null;
 
-  const currentUserHasVoted = data.expectedParticipants.some(
-    (participant) =>
-      (participant.userId === user.id.toString() ||
-        participant.user?.id === user.id.toString()) &&
-      participant.hasVoted,
+  const currentUserHasVoted = hasUserVoted(
+    data.expectedParticipants,
+    user.id.toString(),
   );
 
   const session = {
@@ -44,11 +43,11 @@ export default function VoteTab() {
   };
 
   if (data.event.schedule.slotUnit === "DAY") {
-    return <DayVotingCalendar {...session} />;
+    return <VoteCalendar {...session} />;
   }
 
   return (
-    <VotingGrid
+    <VoteTimeGrid
       {...session}
       timeZone={data.event.timeZone}
       capabilities={data.event.capabilities}

@@ -1,9 +1,10 @@
 "use client";
 
 import { memo } from "react";
-import { TimeSlot, CalendarEvent } from "@/components/time-grid/types";
+import type { TimeSlot } from "@/components/time-grid/types";
+import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 import { VoteMode } from "@/types/event";
-import { formatEventTime } from "@/components/time-grid/utils";
+import { formatGoogleCalendarEventTime } from "../logic/googleCalendarEvents";
 import {
   VOTE_CELL_STYLES,
   type VoteCellState,
@@ -25,9 +26,9 @@ interface TimeSlotCellProps {
   rectEdgeRight: boolean;
   voteMode: VoteMode;
   voters: string[];
-  slotCalendarEvents: CalendarEvent[];
+  googleCalendarEvents: GoogleCalendarEvent[];
   eventSpanById: Map<string, number>;
-  showCalendarOnGrid: boolean;
+  showGoogleCalendar: boolean;
   /** Comma-joined ids of every slot in this merged cell. */
   mergedSlotIdsAttr: string;
   allDayLabel: string;
@@ -68,9 +69,9 @@ export const TimeSlotCell = memo(function TimeSlotCell({
   rectEdgeRight,
   voteMode,
   voters,
-  slotCalendarEvents,
+  googleCalendarEvents,
   eventSpanById,
-  showCalendarOnGrid,
+  showGoogleCalendar,
   mergedSlotIdsAttr,
   allDayLabel,
   onMouseDown,
@@ -154,9 +155,9 @@ export const TimeSlotCell = memo(function TimeSlotCell({
       )}
 
       {/* Calendar events overlay - border style */}
-      {showCalendarOnGrid && slotCalendarEvents.length > 0 && (
+      {showGoogleCalendar && googleCalendarEvents.length > 0 && (
         <div className="absolute inset-0 pointer-events-none overflow-visible">
-          {slotCalendarEvents.slice(0, 2).map((event, idx) => {
+          {googleCalendarEvents.slice(0, 2).map((event, idx) => {
             const span = eventSpanById.get(event.id) ?? 0;
             if (span === 0) return null;
 
@@ -184,7 +185,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
                   height: `calc(${span} * var(--slot-height, 2.5rem) - ${offset}px)`,
                   zIndex: 10 + idx,
                 }}
-                title={`${event.summary}\n${formatEventTime(event, allDayLabel)}`}
+                title={`${event.summary}\n${formatGoogleCalendarEventTime(event, allDayLabel)}`}
               >
                 {/* Event title badge at top */}
                 <div
@@ -200,9 +201,9 @@ export const TimeSlotCell = memo(function TimeSlotCell({
               </div>
             );
           })}
-          {slotCalendarEvents.length > 2 && (
+          {googleCalendarEvents.length > 2 && (
             <div className="absolute bottom-0.5 right-0.5 text-[8px] bg-gray-800/70 text-white px-1 rounded z-20">
-              +{slotCalendarEvents.length - 2}
+              +{googleCalendarEvents.length - 2}
             </div>
           )}
         </div>

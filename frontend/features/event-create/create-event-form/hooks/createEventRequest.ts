@@ -2,7 +2,7 @@ import type { operations } from "@/generated/openapi";
 import { toVoteModeDto } from "@/lib/event/eventPreference";
 import { calendarDayToWallClock } from "@/lib/time";
 import type { CreateEventFormData } from "../types";
-import { isAllDayForm } from "./utils";
+import { isAllDayForm } from "../types";
 
 export type CreateEventRequest =
   operations["EventCoreController_create"]["requestBody"]["content"]["application/json"];

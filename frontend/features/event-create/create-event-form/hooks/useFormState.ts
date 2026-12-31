@@ -8,7 +8,7 @@ import {
   DEFAULT_START_TIME,
   DEFAULT_WEEKDAYS,
 } from "../types";
-import { withSyncedVotingDeadline } from "./utils";
+import { withSyncedVotingDeadline } from "./proposedDeadline";
 import { resolveDefaultTimeZone } from "@/lib/time";
 import {
   DEFAULT_GRANULARITY,

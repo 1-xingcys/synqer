@@ -2,7 +2,7 @@ import {
   buildMonthsCovering,
   formatMonth,
   type MonthSection,
-} from "@/components/month-grid";
+} from "@/components/month-calendar";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { axisDateToCalendarDay, type CalendarDay } from "@/lib/time";
 import type { TimeSlot } from "@/components/time-grid/types";

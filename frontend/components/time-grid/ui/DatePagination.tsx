@@ -3,7 +3,7 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { useLocale } from "next-intl";
 import { GridAxisColumn } from "../types";
-import { formatAxisPageRange } from "../utils";
+import { formatAxisPageRange } from "../axisLabels";
 
 interface DatePaginationProps {
   columns: GridAxisColumn[];

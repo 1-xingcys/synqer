@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { groupVotesBySlot } from "@/lib/event/votesBySlot";
-import { Vote } from "@/components/time-grid/types";
+import type { Vote } from "@/lib/event/votes";
 
 interface UseFilteredVotesProps {
   votes: Vote[];

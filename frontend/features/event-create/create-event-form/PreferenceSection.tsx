@@ -6,7 +6,7 @@ import { VoteNoticeFields } from "@/features/event-preference/vote-notice-fields
 import type { VoteMode } from "@/types/event";
 import type { TimeGranularity } from "@/types/event";
 import { useFormStateContext } from "./CreateEventFormContext";
-import { isAllDayForm } from "./hooks/utils";
+import { isAllDayForm } from "./types";
 
 export function PreferenceSection() {
   const t = useTranslations();

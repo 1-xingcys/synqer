@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import { isAxisGap } from "@/lib/event/axisSpan";
 import { AxisGap } from "./AxisGap";
 import { GridAxisColumn } from "../types";
-import { formatAxisHeader } from "../utils";
+import { formatAxisHeader } from "../axisLabels";
 
 interface DateHeaderProps {
   columns: GridAxisColumn[];
