@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { useEventDetail } from "@/hooks/useEventDetail";
-import { guestResultsParticipants, votesWithPictures } from "../resultsPeople";
+import {
+  guestResultsParticipants,
+  votesWithPictures,
+} from "../logic/resultsPeople";
 
 export function useJoinedEventResults(eventId: string) {
   const { data, isLoading, error } = useEventDetail(eventId);

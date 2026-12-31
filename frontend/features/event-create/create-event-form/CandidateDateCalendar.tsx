@@ -12,7 +12,7 @@ import {
   formatMonth,
   startOfMonth,
   weekdayOf,
-} from "@/features/month-grid";
+} from "@/components/month-grid";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
 import { cn } from "@/lib/ui/utils";

@@ -5,9 +5,9 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonRegion } from "@/components/ui/skeleton-region";
 import { OverviewTabSkeleton } from "../overview/OverviewTabSkeleton";
-import { ResultsTabSkeleton } from "../results/ResultsTabSkeleton";
+import { ResultsTabSkeleton } from "@/features/event-detail/results/ui/ResultsTabSkeleton";
 import { SettingsTabSkeleton } from "../settings/SettingsTabSkeleton";
-import { VoteTabSkeleton } from "../vote/VoteTabSkeleton";
+import { VoteTabSkeleton } from "@/features/event-detail/vote/ui/VoteTabSkeleton";
 
 /**
  * Whole-page placeholder for the event detail route: back link, title, tab bar

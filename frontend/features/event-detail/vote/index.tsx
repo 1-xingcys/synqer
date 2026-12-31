@@ -10,8 +10,8 @@ import {
   normalizeShareVoteToChat,
   toVoteMode,
 } from "@/lib/event/eventPreference";
-import VotingGrid from "@/features/time-grid/voting-grid";
-import { DayVotingCalendar } from "@/features/time-grid/voting-grid/DayVotingCalendar";
+import VotingGrid from "./VotingGrid";
+import { DayVotingCalendar } from "./DayVotingCalendar";
 
 export default function VoteTab() {
   const params = useParams();

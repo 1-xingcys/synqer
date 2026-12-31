@@ -5,17 +5,15 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { useHostedEventDetail } from "@/hooks/useHostedEventDetail";
 import { SkeletonRegion } from "@/components/ui/skeleton-region";
-import { ResultsTabSkeleton } from "../ResultsTabSkeleton";
+import { ResultsTabSkeleton } from "../ui/ResultsTabSkeleton";
 import { EventStatus } from "@/types/event";
 import { normalizeGranularity, toVoteMode } from "@/lib/event/eventPreference";
-import ResultsView from "@/features/time-grid/results-view";
-import { EventTimeSelector } from "./EventTimeSelector";
+import ResultsView from "../ResultsView";
+import { EventTimeSelector } from "./ui/EventTimeSelector";
 import { EventResultShareButton } from "./share";
-import {
-  useEventTimeSelection,
-  useEventTimeConfirmation,
-  useParticipantsData,
-} from "./hooks";
+import { useEventTimeConfirmation } from "./api/useEventTimeConfirmation";
+import { useEventTimeSelection } from "./state/useEventTimeSelection";
+import { useParticipantsData } from "./state/useParticipantsData";
 
 export default function HostResultsView() {
   const params = useParams();

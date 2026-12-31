@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { VoteMode } from "@/types/event";
 import type { TimeGranularity } from "@/types/event";
-import { TimeColumn } from "@/features/time-grid/ui";
-import { useResponsiveGrid } from "@/features/time-grid/hooks";
+import { TimeColumn } from "@/components/time-grid/ui";
+import { useResponsiveGrid } from "@/components/time-grid/hooks";
 import { cn } from "@/lib/ui/utils";
 import {
   buildPreviewRows,

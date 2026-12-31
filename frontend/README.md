@@ -31,18 +31,51 @@ in order:
 | Path | Contents |
 | --- | --- |
 | `app/` | Route files only — page, layout, metadata. No feature logic. |
-| `features/` | One directory per screen or flow, holding its components, hooks, and local state. |
-| `components/` | Shared across features. `ui/` is the primitive layer (Radix + CVA); `event/` and `layout/` are shared app-level pieces. |
+| `features/` | One directory per screen or flow, holding everything only it uses. |
+| `components/` | Components shared across features. `ui/` is the primitive layer (Radix + CVA); `event/` and `layout/` are app-level pieces; `time-grid/` and `month-grid/` are the two layouts for picking times and days. |
 | `lib/` | Framework-free logic — time math, routing rules, share text, SEO metadata, the API client. |
 | `hooks/` | Shared data hooks over TanStack Query (`useAuth`, `useEventDetail`, `useMyEvents`, …). |
 | `contexts/` | LIFF and sidebar providers. |
 | `i18n/`, `messages/` | Locale configuration, and the two message catalogues. |
 | `generated/` | `openapi.ts`, generated from the backend spec. Never edited by hand. |
 
-The test setup makes the boundary concrete: Jest only picks up `*.test.ts`, not
-`.tsx`. Logic worth testing therefore gets pulled out of the component into a
-plain module — either in `lib/`, or colocated next to the component that uses
-it, as `features/time-grid/voting-grid/domain/selection.ts` does.
+### Where a file goes
+
+Who uses it decides, not what kind of code it is:
+
+- **One feature** — inside that feature, even when it is a pure function.
+- **Several features** — `lib/<domain>/` without React, `hooks/` for a hook,
+  `components/` for a component.
+
+Imports go one way: `app` → `features` → `components` and `hooks` → `lib`.
+Features do not import each other. `event-preference` and `event-join` are
+still imported by other features and have yet to move.
+
+### Inside a feature
+
+A larger feature is split by responsibility. `features/event-detail/vote/` and
+`results/` are the examples to follow.
+
+| Path | Contents |
+| --- | --- |
+| root | Assembly: the entry component, which picks a layout, and the layouts it picks from. |
+| `api/` | Requests, mutations, and cache updates. Nothing else touches the query cache. |
+| `state/` | Hooks for what the screen holds or derives: mode, selection, drag, filters. They may call hooks from `api/`, but send no requests themselves. |
+| `logic/` | Pure functions without React, with tests. |
+| `ui/` | Components that get everything through props. |
+
+`logic/` imports from none of the others. A feature of a few files does not
+need these directories.
+
+Jest only picks up `*.test.ts`, not `.tsx`, so logic worth testing has to live
+in a plain module such as `features/event-detail/vote/logic/selection.ts`.
+
+### Names
+
+- A file name says what is inside. There is no `utils` for new code to go in;
+  `lib/ui/utils.ts` only holds `cn`, where the UI components expect it.
+- Code about Google Calendar says `GoogleCalendar`, so that `Calendar` alone
+  always means the month layout.
 
 ## Data flow
 
