@@ -51,11 +51,9 @@ export default function GuestResultsView({ eventId }: GuestResultsViewProps) {
           data.event.defaultGranularityMin,
         )}
         defaultMode={toVoteMode(data.event.defaultVoteMode)}
-        tip={tJoined(
-          data.event.schedule.slotUnit === "DAY"
-            ? "results.clickDayToSeeWho"
-            : "results.clickToSeeWho",
-        )}
+        tip={tJoined("results.clickToSeeWho", {
+          unit: data.event.schedule.slotUnit,
+        })}
         committedSlotIds={committedSlotIds}
       />
     </div>

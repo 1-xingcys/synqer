@@ -133,11 +133,9 @@ export default function HostResultsView() {
         eventId={eventId}
         defaultGranularity={normalizeGranularity(event.defaultGranularityMin)}
         defaultMode={toVoteMode(event.defaultVoteMode)}
-        tip={t(
-          event.schedule.slotUnit === "DAY"
-            ? "hosted.eventTimeSelector.emptyDayHint"
-            : "hosted.eventTimeSelector.emptyHint",
-        )}
+        tip={t("hosted.eventTimeSelector.emptyHint", {
+          unit: event.schedule.slotUnit,
+        })}
         canAddToEventTime={true}
         isVotingPhase={isVotingPhase}
         onAddToEventTime={addConfirmedTime}
