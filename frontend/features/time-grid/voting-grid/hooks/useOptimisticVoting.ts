@@ -7,7 +7,6 @@ import { commitStagedVotesApi } from "./votingApi";
 import {
   createPatchStagedVotesMutationOptions,
   getCurrentUserHasVoted,
-  orderByAllSlotIds,
   requestEventDetailResync,
   resyncEventDetailWhenSettled,
   stagedVoteMutationKey,
@@ -17,6 +16,7 @@ import {
   ShareResult,
   shareVoteCommitFlexMessage,
 } from "@/lib/line/line-flex-message";
+import { orderByAllSlotIds } from "@/lib/event/slotDraft";
 import { getLiff } from "@/lib/line/liff";
 import { Vote, StagedVote } from "../../types";
 import { VoteMode } from "@/types/event";

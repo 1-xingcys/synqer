@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { groupVotesBySlot } from "@/lib/event/votesBySlot";
 import { VotingGridProps } from "../../types";
 import { useCalendarConflictSyncApi } from "./useCalendarConflictSyncApi";
 import { useMergedTimeGridSelectionInteraction } from "./useMergedTimeGridSelectionInteraction";
@@ -13,7 +14,6 @@ import { useSlotCellDataProjection } from "./useSlotCellDataProjection";
 import { useSlotMatrixViewModel } from "./useSlotMatrixViewModel";
 import { useSlotGridModel } from "../../hooks/useSlotGridModel";
 import { useVoteSession } from "./useVoteSession";
-import { groupVotesBySlot } from "../../utils";
 import { VoteMode, type TimeGranularity } from "@/types/event";
 import { GridAxisColumn } from "../../types";
 

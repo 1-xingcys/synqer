@@ -8,7 +8,7 @@ import type { CalendarDay } from "@/lib/time";
 import { calendarDayMinuteToInstant } from "@/lib/time";
 import { axisDateToCalendarDay } from "@/lib/time";
 import { axisSpanKey, axisSpanOfSlot } from "@/lib/event/axisSpan";
-import { TimeSlot, Vote, CalendarEvent, GridAxisColumn } from "./types";
+import { TimeSlot, CalendarEvent, GridAxisColumn } from "./types";
 
 function warnInvalidSlot(slot: TimeSlot, reason: string) {
   console.warn(`[timeGrid] Skip invalid slot ${slot.id}: ${reason}`);
@@ -135,18 +135,6 @@ export const groupSlotsByAxis = (
       return acc;
     },
     {} as Record<string, TimeSlot[]>,
-  );
-};
-
-// Group votes by slot
-export const groupVotesBySlot = (votes: Vote[]): Record<string, Vote[]> => {
-  return votes.reduce(
-    (acc, vote) => {
-      if (!acc[vote.slotId]) acc[vote.slotId] = [];
-      acc[vote.slotId].push(vote);
-      return acc;
-    },
-    {} as Record<string, Vote[]>,
   );
 };
 

@@ -6,6 +6,25 @@ interface SelectionDiff {
 }
 
 /**
+ * The slots a visitor counts as available for before they change anything:
+ * their saved vote, or what the mode implies when they have not voted yet.
+ */
+export function getSavedAvailableSlotIds({
+  hasVoted,
+  committedSlotIds,
+  voteMode,
+  allSlotIds,
+}: {
+  hasVoted: boolean;
+  committedSlotIds: ReadonlySet<string>;
+  voteMode: VoteMode;
+  allSlotIds: string[];
+}): Set<string> {
+  if (hasVoted) return new Set(committedSlotIds);
+  return new Set(voteMode === VoteMode.UNAVAILABLE ? allSlotIds : []);
+}
+
+/**
  * Project canonical available-slot selection into UI selection for current mode.
  * - available mode: selected = available slots
  * - unavailable mode: selected = unavailable slots (complement of available)
