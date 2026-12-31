@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import { TimePicker } from "@/components/ui/TimePicker";
 import { CandidateDateCalendar } from "./CandidateDateCalendar";
 import { useFormStateContext } from "./CreateEventFormContext";
 import { useDateTimeFields } from "./hooks/useDateTimeFields";
+import { isAllDayForm } from "./hooks/utils";
 import { ValidationError } from "./hooks/useFormValidation";
 import { VotingDeadlineFields } from "./VotingDeadlineFields";
 import { MAX_CANDIDATE_DATES } from "./types";
@@ -23,6 +25,8 @@ import { todayInZone } from "@/lib/time";
 import { useTap } from "@/lib/ui/useTap";
 import { cn } from "@/lib/ui/utils";
 import { formatWeekdayLabel, getOrderedWeekdays } from "@/lib/event/event-time";
+
+const ALL_DAY_SWITCH_ID = "all-day-event";
 
 export function ConfigurationSection() {
   const t = useTranslations();
@@ -35,6 +39,7 @@ export function ConfigurationSection() {
 
   const {
     handleDatesChange,
+    handleAllDayChange,
     handleStartTimeChange,
     handleEndTimeChange,
     handleTimeZoneChange,
@@ -48,6 +53,7 @@ export function ConfigurationSection() {
   const today = todayInZone(formData.timeZone);
   const orderedWeekdays = getOrderedWeekdays(locale);
   const isRecurring = formData.eventType === "RECURRING";
+  const isAllDay = isAllDayForm(formData);
 
   const supportedTimeZones =
     typeof Intl.supportedValuesOf === "function"
@@ -173,34 +179,66 @@ export function ConfigurationSection() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label>{t("createEvent.configuration.dailyTimeWindow")}</Label>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0">
-                  <TimePicker
-                    value={formData.startTime}
-                    onChange={handleStartTimeChange}
-                    type="start"
-                    hasError={hasTimeError}
-                    ariaLabel={t(
-                      "createEvent.configuration.dailyTimeWindowStartAria",
-                    )}
-                  />
-                </div>
-                <ArrowRight
-                  className="w-4 h-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <div className="flex-1 min-w-0">
-                  <TimePicker
-                    value={formData.endTime}
-                    onChange={handleEndTimeChange}
-                    type="end"
-                    hasError={hasTimeError}
-                    ariaLabel={t(
-                      "createEvent.configuration.dailyTimeWindowEndAria",
-                    )}
-                  />
+            <div>
+              <div className="flex items-center justify-between gap-4">
+                <Label>{t("createEvent.configuration.dailyTimeWindow")}</Label>
+                {!isRecurring && (
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor={ALL_DAY_SWITCH_ID}
+                      className="cursor-pointer"
+                    >
+                      {t("createEvent.configuration.allDay")}
+                    </Label>
+                    <Switch
+                      id={ALL_DAY_SWITCH_ID}
+                      checked={isAllDay}
+                      onCheckedChange={handleAllDayChange}
+                    />
+                  </div>
+                )}
+              </div>
+              {/* Stays mounted so the height animates and the times survive. */}
+              <div
+                className={cn(
+                  "grid transition-all duration-300 ease-in-out motion-reduce:transition-none",
+                  isAllDay
+                    ? "grid-rows-[0fr] opacity-0"
+                    : "grid-rows-[1fr] opacity-100",
+                )}
+                inert={isAllDay}
+              >
+                <div className="overflow-hidden">
+                  <div className="pt-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <TimePicker
+                          value={formData.startTime}
+                          onChange={handleStartTimeChange}
+                          type="start"
+                          hasError={hasTimeError}
+                          ariaLabel={t(
+                            "createEvent.configuration.dailyTimeWindowStartAria",
+                          )}
+                        />
+                      </div>
+                      <ArrowRight
+                        className="w-4 h-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <TimePicker
+                          value={formData.endTime}
+                          onChange={handleEndTimeChange}
+                          type="end"
+                          hasError={hasTimeError}
+                          ariaLabel={t(
+                            "createEvent.configuration.dailyTimeWindowEndAria",
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

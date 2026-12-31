@@ -4,6 +4,7 @@ import { memo } from "react";
 import { TimeSlot, CalendarEvent } from "../types";
 import { VoteMode } from "@/types/event";
 import { formatEventTime } from "../utils";
+import { VOTE_CELL_STYLES, type VoteCellState } from "./voteCellStyles";
 
 interface TimeSlotCellProps {
   slot: TimeSlot;
@@ -108,27 +109,14 @@ export const TimeSlotCell = memo(function TimeSlotCell({
     borderClasses = borders.filter(Boolean).join(" ");
   }
 
-  // Determine background color based on selection state and vote mode
-  const getBackgroundClass = () => {
-    if (isSelected) {
-      if (selectionTone === "staged") {
-        return voteMode === VoteMode.AVAILABLE
-          ? "bg-emerald-300 dark:bg-emerald-400"
-          : "bg-rose-300 dark:bg-rose-400";
-      }
-
-      return voteMode === VoteMode.AVAILABLE
-        ? "bg-emerald-500 dark:bg-emerald-600"
-        : "bg-rose-500 dark:bg-rose-500";
-    }
-    if (isPartiallySelected) {
-      // Striped pattern for partial selection
-      return voteMode === VoteMode.AVAILABLE
-        ? "bg-emerald-200 dark:bg-emerald-700"
-        : "bg-rose-200 dark:bg-rose-800";
-    }
-    return "bg-white dark:bg-zinc-900";
-  };
+  const state: VoteCellState = isSelected
+    ? selectionTone === "staged"
+      ? "staged"
+      : "committed"
+    : isPartiallySelected
+      ? "partial"
+      : "none";
+  const style = VOTE_CELL_STYLES[voteMode][state];
 
   return (
     <div
@@ -144,7 +132,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
         flex-1 min-w-0 relative
         cursor-pointer transition-colors duration-75
         ${borderClasses}
-        ${getBackgroundClass()}
+        ${style.fill}
         ${!isDragging && !isSelected && !isPartiallySelected ? "hover:bg-gray-50 dark:hover:bg-zinc-800" : ""}
       `}
       style={{ height: "var(--slot-height, 2.5rem)" }}
@@ -220,21 +208,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
       {/* Vote count indicator */}
       {voters.length > 0 && (
         <div
-          className={`absolute bottom-1 right-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
-            isSelected
-              ? selectionTone === "staged"
-                ? voteMode === VoteMode.AVAILABLE
-                  ? "bg-emerald-400 dark:bg-emerald-500 text-white"
-                  : "bg-rose-400 dark:bg-rose-500 text-white"
-                : voteMode === VoteMode.AVAILABLE
-                  ? "bg-emerald-600 dark:bg-emerald-700 text-white"
-                  : "bg-rose-600 dark:bg-rose-700 text-white"
-              : isPartiallySelected
-                ? voteMode === VoteMode.AVAILABLE
-                  ? "bg-emerald-400 dark:bg-emerald-600 text-white"
-                  : "bg-rose-400 dark:bg-rose-600 text-white"
-                : "bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400"
-          }`}
+          className={`absolute bottom-1 right-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${style.badge}`}
         >
           {voters.length}
         </div>

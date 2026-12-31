@@ -10,6 +10,7 @@ const formData: CreateEventFormData = {
   description: "",
   dates: [calendarDay("2027-08-07"), calendarDay("2027-08-14")],
   weekdays: ["MONDAY"],
+  slotUnit: "TIME",
   startTime: "09:00",
   endTime: "17:00",
   timeZone: "Asia/Taipei",
@@ -46,6 +47,25 @@ describe("toCreateEventRequest", () => {
 
     expect(request.weekdays).toEqual(["MONDAY"]);
     expect(request.dates).toBeUndefined();
+  });
+
+  it("sends an all-day event without times", () => {
+    const request = toCreateEventRequest({ ...formData, slotUnit: "DAY" });
+
+    expect(request.slotUnit).toBe("DAY");
+    expect(request).not.toHaveProperty("startTime");
+    expect(request).not.toHaveProperty("endTime");
+    expect(request).not.toHaveProperty("slotDurationMin");
+  });
+
+  it("keeps a recurring event timed even if all-day was left on", () => {
+    expect(
+      toCreateEventRequest({
+        ...formData,
+        eventType: "RECURRING",
+        slotUnit: "DAY",
+      }),
+    ).toMatchObject({ slotUnit: "TIME", startTime: "09:00", endTime: "17:00" });
   });
 
   it("omits a deadline that is switched off", () => {

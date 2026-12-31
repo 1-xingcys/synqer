@@ -9,8 +9,14 @@ import {
 } from "@/lib/time";
 import type { Weekday } from "@/types/event";
 
-/** Seven consecutive days. */
-export type MonthWeek = CalendarDay[];
+/** Seven columns; null leaves the cell blank. */
+export type MonthWeek = (CalendarDay | null)[];
+
+export interface MonthSection {
+  /** Shown above the weeks. */
+  heading?: string;
+  weeks: MonthWeek[];
+}
 
 const FOCUS_STEP: Record<string, number> = {
   ArrowLeft: -1,
@@ -32,6 +38,19 @@ export function addMonths(monthStart: CalendarDay, count: number): CalendarDay {
   return wallClockToCalendarDay(new Date(Date.UTC(year, month - 1 + count, 1)));
 }
 
+export function formatMonth(day: CalendarDay, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(calendarDayToDate(day));
+}
+
+/** Every day the weeks show, in date order. */
+export function daysOfWeeks(weeks: MonthWeek[]): CalendarDay[] {
+  return weeks.flat().filter((day) => day !== null);
+}
+
 /** The weeks showing a month, filled up with days of the months around it. */
 export function buildMonthWeeks(
   monthStart: CalendarDay,
@@ -51,22 +70,55 @@ export function buildMonthWeeks(
   return weeks;
 }
 
+/**
+ * The months holding at least one of `days`, each with only the weeks that hold
+ * one. A week split between two months appears in both, so no day repeats.
+ */
+export function buildMonthsCovering(
+  days: CalendarDay[],
+  weekdays: Weekday[],
+): { month: CalendarDay; weeks: MonthWeek[] }[] {
+  const shown = new Set(days);
+  return [...new Set(days.map(startOfMonth))].sort().map((month) => ({
+    month,
+    weeks: buildMonthWeeks(month, weekdays)
+      .map((week) =>
+        week.map((day) => (day && startOfMonth(day) === month ? day : null)),
+      )
+      .filter((week) => week.some((day) => day && shown.has(day))),
+  }));
+}
+
+function startOfWeek(week: MonthWeek): CalendarDay | null {
+  const column = week.findIndex((day) => day !== null);
+  const day = week[column];
+  return day ? addCalendarDays(day, -column) : null;
+}
+
+/** Whether weeks were left out before the week at `index`. */
+export function isWeekGap(weeks: MonthWeek[], index: number): boolean {
+  if (index === 0) return false;
+  const previous = startOfWeek(weeks[index - 1]);
+  return (
+    previous !== null &&
+    startOfWeek(weeks[index]) !== addCalendarDays(previous, 7)
+  );
+}
+
 /** Selectable days from one end to the other in date order, both included. */
 export function daysBetween(
-  weeks: MonthWeek[],
+  days: CalendarDay[],
   from: CalendarDay,
   to: CalendarDay,
   isSelectable: (day: CalendarDay) => boolean,
 ): CalendarDay[] {
   const [first, last] = from <= to ? [from, to] : [to, from];
-  return weeks
-    .flat()
-    .filter((day) => day >= first && day <= last && isSelectable(day));
+  return days.filter((day) => day >= first && day <= last && isSelectable(day));
 }
 
 /** The day an arrow key moves to, or null when it moves nowhere. */
 export function focusTarget(
-  weeks: MonthWeek[],
+  days: CalendarDay[],
   from: CalendarDay,
   key: string,
   isSelectable: (day: CalendarDay) => boolean,
@@ -74,10 +126,12 @@ export function focusTarget(
   const step = FOCUS_STEP[key];
   if (!step) return null;
 
-  const visible = new Set(weeks.flat());
+  const visible = new Set(days);
+  const last = days[days.length - 1];
   let day = addCalendarDays(from, step);
-  while (visible.has(day)) {
-    if (isSelectable(day)) return day;
+  while (day >= days[0] && day <= last) {
+    // Weeks can be left out, so keep going past days that are not shown.
+    if (visible.has(day) && isSelectable(day)) return day;
     day = addCalendarDays(day, step);
   }
   return null;

@@ -25,6 +25,7 @@ function getInitialFormData(): CreateEventFormData {
     description: "",
     dates: [],
     weekdays: [...DEFAULT_WEEKDAYS],
+    slotUnit: "TIME",
     startTime: DEFAULT_START_TIME,
     endTime: DEFAULT_END_TIME,
     timeZone,

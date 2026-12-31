@@ -1,19 +1,9 @@
 "use client";
 
-import {
-  Fragment,
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  useMemo,
-} from "react";
+import { Fragment, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useLocale } from "next-intl";
-import { ResultsAvailabilityMode, SlotRangeInfo } from "./types";
+import type { ResultsLayoutProps } from "./types";
 import { getHeatmapClasses } from "./HeatMapLegend";
-import { SlotDetailModal } from "./slot-detail-modal";
-import { ResultsGridToolsMenu } from "./ResultsGridToolsMenu";
-import { useResultsAvailabilityMetrics } from "./hooks/useResultsAvailabilityMetrics";
 import {
   AxisGap,
   DateHeader,
@@ -29,8 +19,8 @@ import {
   usePaginatedDates,
   useMergedTimeRowsModel,
   useSlotGridModel,
+  useStickyActive,
 } from "../hooks";
-import { TimeSlot, Vote, Participant } from "../types";
 import type { TimeGranularity } from "@/types/event";
 import {
   SelectionRange,
@@ -41,67 +31,25 @@ import {
   type CellSelectionState,
 } from "./cellSelectionStyles";
 
-interface ResultsHeatmapGridProps {
-  slots: TimeSlot[];
-  /** Votes grouped by slotId (passed in from ResultsView). */
-  votesBySlot: Record<string, Vote[]>;
-  participants: Participant[];
-  selectedParticipants: Set<string>;
-  maxVotes: number;
-  mode: ResultsAvailabilityMode;
-  onModeChange: (mode: ResultsAvailabilityMode) => void;
+interface ResultsHeatmapGridProps extends ResultsLayoutProps {
   granularity: TimeGranularity;
-  onGranularityChange: (granularity: TimeGranularity) => void;
-  // Host-only props for adding time ranges to event time
-  canAddToEventTime?: boolean;
-  isVotingPhase?: boolean;
-  onAddToEventTime?: (info: SlotRangeInfo) => Promise<boolean>;
-  // Committed slot IDs to display with persistent highlight
-  committedSlotIds?: Set<string>;
-  // Staged slot IDs to display with draft highlight
-  stagedSlotIds?: Set<string> | null;
-  // Baseline slot IDs used to tell whether staged slots are newly added
-  stagedBaselineSlotIds?: Set<string> | null;
-  getShareableLink: () => string;
-  onCopyShareLink: () => void;
-  linkCopied: boolean;
+  toolsMenu: ReactNode;
 }
 
 export function ResultsHeatmapGrid({
   slots,
-  votesBySlot,
-  participants,
-  selectedParticipants,
-  maxVotes,
   mode,
-  onModeChange,
+  maxCount,
+  getCount,
+  getSelectionState,
+  onSelect,
   granularity,
-  onGranularityChange,
-  canAddToEventTime = false,
-  isVotingPhase = false,
-  onAddToEventTime,
-  committedSlotIds,
-  stagedSlotIds,
-  stagedBaselineSlotIds,
-  getShareableLink,
-  onCopyShareLink,
-  linkCopied,
+  toolsMenu,
 }: ResultsHeatmapGridProps) {
   const locale = useLocale();
   const gridRef = useRef<HTMLDivElement>(null);
-  const stickySentinelRef = useRef<HTMLDivElement>(null);
-  const [isStickyActive, setIsStickyActive] = useState(false);
+  const { sentinelRef, isStickyActive } = useStickyActive();
   const { datesPerPage, slotHeight } = useResponsiveGrid();
-
-  // Modal state
-  const [modalData, setModalData] = useState<{
-    dateLabel: string;
-    isRange: boolean;
-    timeLabel: string;
-    voters: Vote[];
-    nonVoters: Participant[];
-    rangeInfo: SlotRangeInfo;
-  } | null>(null);
 
   const { slotsByDate, dates, columns, timeSlots } = useSlotGridModel({
     slots,
@@ -133,58 +81,29 @@ export function ResultsHeatmapGrid({
     [paginatedColumns],
   );
 
-  const {
-    getCellCount,
-    getAvailableVotesForRange,
-    getUnavailableParticipantsForRange,
-    getSlotIdsFromRange,
-    notVotedParticipants,
-    votedCount,
-  } = useResultsAvailabilityMetrics({
-    slotsByDate,
-    dates,
-    mergedTimeRows,
-    votesBySlot,
-    participants,
-    selectedParticipants,
-  });
+  const slotIdsOfCell = useCallback(
+    (slotIndices: number[], dateKey: string) =>
+      slotIndices.flatMap((index) => slotsByDate[dateKey]?.[index]?.id ?? []),
+    [slotsByDate],
+  );
+
+  const countByCell = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const dateKey of paginatedDates) {
+      mergedTimeRows.forEach((row, rowIndex) => {
+        counts.set(
+          `${dateKey}::${rowIndex}`,
+          getCount(slotIdsOfCell(row.slotIndices, dateKey), mode),
+        );
+      });
+    }
+    return counts;
+  }, [paginatedDates, mergedTimeRows, slotIdsOfCell, getCount, mode]);
 
   const getCellSelectionState = useCallback(
-    (slotIndices: number[], dateKey: string): CellSelectionState => {
-      const slotIds = slotIndices
-        .map((idx) => slotsByDate[dateKey]?.[idx]?.id)
-        .filter((slotId): slotId is string => Boolean(slotId));
-
-      const hasCommitted = Boolean(
-        committedSlotIds &&
-          slotIds.some((slotId) => committedSlotIds.has(slotId)),
-      );
-      const hasStaged = Boolean(
-        stagedSlotIds && slotIds.some((slotId) => stagedSlotIds.has(slotId)),
-      );
-      const hasStagedBaseline = Boolean(
-        stagedBaselineSlotIds &&
-          slotIds.some((slotId) => stagedBaselineSlotIds.has(slotId)),
-      );
-      const hasStagedRemoved = Boolean(
-        stagedBaselineSlotIds &&
-          stagedSlotIds &&
-          slotIds.some(
-            (slotId) =>
-              stagedBaselineSlotIds.has(slotId) && !stagedSlotIds.has(slotId),
-          ),
-      );
-
-      if (stagedSlotIds) {
-        if (hasStaged && !hasStagedBaseline) return "staged-add";
-        if (hasStagedRemoved) return "staged-remove";
-        if (hasCommitted || hasStagedBaseline) return "committed";
-        return "none";
-      }
-
-      return hasCommitted ? "committed" : "none";
-    },
-    [committedSlotIds, stagedBaselineSlotIds, stagedSlotIds, slotsByDate],
+    (slotIndices: number[], dateKey: string) =>
+      getSelectionState(slotIdsOfCell(slotIndices, dateKey)),
+    [getSelectionState, slotIdsOfCell],
   );
 
   // Get selected cell boundaries for border rendering
@@ -238,36 +157,17 @@ export function ResultsHeatmapGrid({
     [getCellSelectionState, paginatedDates, mergedTimeRows, gapBefore],
   );
 
-  // Show modal with selection data
-  const showModalForSelection = useCallback(
-    (range: SelectionRange) => {
-      const voters = getAvailableVotesForRange(range.cells);
-      const nonVoters = getUnavailableParticipantsForRange(range.cells);
-      const slotIds = getSlotIdsFromRange(range.cells);
-
-      // Format time label
-      const timeLabel = `${formatMinutesToTime(range.startTime)} - ${formatMinutesToTime(range.endTime)}`;
-
-      setModalData({
+  const handleRangeSelect = useCallback(
+    (range: SelectionRange) =>
+      onSelect({
+        slotIds: range.cells.flatMap((cell) =>
+          slotIdsOfCell(cell.slotIndices, cell.dateKey),
+        ),
         dateLabel: formatAxisSpansLabel(range.axes, locale),
+        timeLabel: `${formatMinutesToTime(range.startTime)} - ${formatMinutesToTime(range.endTime)}`,
         isRange: new Set(range.cells.map((cell) => cell.dateKey)).size > 1,
-        timeLabel,
-        voters,
-        nonVoters,
-        rangeInfo: {
-          axes: range.axes,
-          startTime: range.startTime,
-          endTime: range.endTime,
-          slotIds,
-        },
-      });
-    },
-    [
-      getAvailableVotesForRange,
-      getUnavailableParticipantsForRange,
-      getSlotIdsFromRange,
-      locale,
-    ],
+      }),
+    [onSelect, slotIdsOfCell, locale],
   );
 
   const {
@@ -285,37 +185,16 @@ export function ResultsHeatmapGrid({
     gridRef,
     mergedTimeRows,
     paginatedColumns,
-    onRangeSelect: showModalForSelection,
+    onRangeSelect: handleRangeSelect,
   });
-  const maxHeatmapCount = mode === "available" ? maxVotes : votedCount;
   const firstTimeLabel =
     mergedTimeRows.length > 0
       ? formatMinutesToTime(mergedTimeRows[0].startMinute)
       : undefined;
 
-  useEffect(() => {
-    const sentinel = stickySentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const active =
-          !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        setIsStickyActive(active);
-      },
-      { threshold: [0, 1] },
-    );
-
-    observer.observe(sentinel);
-    return () => {
-      observer.disconnect();
-      setIsStickyActive(false);
-    };
-  }, []);
-
   return (
     <div className="space-y-0">
-      <div ref={stickySentinelRef} className="h-px" aria-hidden />
+      <div ref={sentinelRef} className="h-px" aria-hidden />
 
       <div
         className={`sticky top-0 ${Z_INDEX.GRID_BASE} bg-white/100 dark:bg-zinc-900/100 backdrop-blur supports-[backdrop-filter]:bg-white/100 dark:supports-[backdrop-filter]:bg-zinc-900/100 space-y-2 sm:space-y-3`}
@@ -330,15 +209,7 @@ export function ResultsHeatmapGrid({
               onPageChange={setCurrentPage}
             />
           </div>
-          <ResultsGridToolsMenu
-            mode={mode}
-            onModeChange={onModeChange}
-            granularity={granularity}
-            onGranularityChange={onGranularityChange}
-            getShareableLink={getShareableLink}
-            onCopyShareLink={onCopyShareLink}
-            linkCopied={linkCopied}
-          />
+          {toolsMenu}
         </div>
 
         <DateHeader
@@ -376,12 +247,9 @@ export function ResultsHeatmapGrid({
                 <div key={rowIndex} className="flex">
                   {paginatedColumns.map((column, dateIndex) => {
                     const dateKey = column.key;
-                    const cellCount = getCellCount(rowIndex, dateKey, mode);
-                    const colors = getHeatmapClasses(
-                      cellCount,
-                      maxHeatmapCount,
-                      mode,
-                    );
+                    const cellCount =
+                      countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
+                    const colors = getHeatmapClasses(cellCount, maxCount, mode);
                     const hasVotes = cellCount > 0;
                     const inSelection =
                       isDragging && isInDragRectangle(rowIndex, dateIndex);
@@ -503,26 +371,6 @@ export function ResultsHeatmapGrid({
           </div>
         </div>
       </div>
-
-      {/* Slot Detail Modal */}
-      {modalData && (
-        <SlotDetailModal
-          isOpen={!!modalData}
-          onClose={() => setModalData(null)}
-          dateLabel={modalData.dateLabel}
-          isRange={modalData.isRange}
-          timeLabel={modalData.timeLabel}
-          voters={modalData.voters}
-          nonVoters={modalData.nonVoters}
-          notVoted={notVotedParticipants}
-          totalFiltered={selectedParticipants.size}
-          mode={mode}
-          canAddToEventTime={canAddToEventTime}
-          isVotingPhase={isVotingPhase}
-          rangeInfo={modalData.rangeInfo}
-          onAddToEventTime={onAddToEventTime}
-        />
-      )}
     </div>
   );
 }

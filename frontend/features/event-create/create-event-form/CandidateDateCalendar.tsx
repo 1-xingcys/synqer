@@ -8,27 +8,16 @@ import {
   MonthGrid,
   addMonths,
   buildMonthWeeks,
+  daysOfWeeks,
+  formatMonth,
   startOfMonth,
   weekdayOf,
 } from "@/features/month-grid";
-import {
-  calendarDayParts,
-  calendarDayToDate,
-  type CalendarDay,
-} from "@/lib/time";
+import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
+import { calendarDayParts, type CalendarDay } from "@/lib/time";
 import { cn } from "@/lib/ui/utils";
 import type { Weekday } from "@/types/event";
 import { toggleAllDates, toggleDates } from "./candidateDates";
-
-const WEEKDAYS: Weekday[] = [
-  "SUNDAY",
-  "MONDAY",
-  "TUESDAY",
-  "WEDNESDAY",
-  "THURSDAY",
-  "FRIDAY",
-  "SATURDAY",
-];
 
 interface CandidateDateCalendarProps {
   dates: CalendarDay[];
@@ -52,7 +41,7 @@ export function CandidateDateCalendar({
     setEnterFrom(count > 0 ? "right" : "left");
   };
 
-  const weeks = buildMonthWeeks(month, WEEKDAYS);
+  const weeks = buildMonthWeeks(month, SUNDAY_FIRST_WEEKDAYS);
   const selected = new Set(dates);
   // A chosen day can fall into the past when the time zone changes; keep it
   // selectable so it can still be removed.
@@ -64,20 +53,14 @@ export function CandidateDateCalendar({
   const isInMonth = (day: CalendarDay) => startOfMonth(day) === month;
 
   const pickWeekday = (weekday: Weekday) => {
-    const days = weeks
-      .flat()
-      .filter(
-        (day) =>
-          isInMonth(day) && isSelectable(day) && weekdayOf(day) === weekday,
-      );
+    const days = daysOfWeeks(weeks).filter(
+      (day) =>
+        isInMonth(day) && isSelectable(day) && weekdayOf(day) === weekday,
+    );
     onChange((current) => toggleAllDates(current, days));
   };
 
-  const monthLabel = new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(calendarDayToDate(month));
+  const monthLabel = formatMonth(month, locale);
 
   return (
     <div className="rounded-md border border-input p-2 sm:p-3">
@@ -107,8 +90,8 @@ export function CandidateDateCalendar({
       </div>
 
       <MonthGrid
-        weeks={weeks}
-        weekdays={WEEKDAYS}
+        sections={[{ weeks }]}
+        weekdays={SUNDAY_FIRST_WEEKDAYS}
         enterFrom={enterFrom}
         locale={locale}
         label={`${t("candidateDates")} ${monthLabel}`}

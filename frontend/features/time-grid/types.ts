@@ -60,7 +60,8 @@ export interface CalendarEvent {
   isAllDay: boolean;
 }
 
-export interface VotingGridProps {
+/** What a vote needs, however the slots are laid out. */
+export interface VoteSessionProps {
   slots: TimeSlot[];
   votes: Vote[];
   stagedVote: StagedVote | null;
@@ -68,12 +69,19 @@ export interface VotingGridProps {
   currentUserId: string;
   eventId: string;
   eventTitle: string;
-  timeZone: string;
-  capabilities: EventCapabilities;
-  defaultGranularity: TimeGranularity;
   defaultVoteMode: VoteMode;
   /** Host preference: whether committing a vote posts a notice into the chat. */
   shareVoteToChat: boolean;
+}
+
+export interface DayVotingCalendarProps extends VoteSessionProps {
+  votingDeadline: WallClock | null;
+}
+
+export interface VotingGridProps extends VoteSessionProps {
+  timeZone: string;
+  capabilities: EventCapabilities;
+  defaultGranularity: TimeGranularity;
   votingDeadline: WallClock | null;
 }
 

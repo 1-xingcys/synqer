@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { Text } from "@/components/ui/text";
-import { VoteMode } from "@/types/event";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { VotingGridProps } from "../types";
+import { useStickyActive } from "../hooks";
 import { useVotingGridController } from "./hooks/useVotingGridController";
-import { formatDeadlineLabel } from "@/lib/event/event-time";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import { DateHeader, TimeColumn, DatePagination } from "../ui";
@@ -15,41 +13,18 @@ import { SlotMatrix } from "./SlotMatrix";
 import { GoogleCalendarPanel } from "./GoogleCalendarPanel";
 import { GridToolsMenu } from "./GridToolsMenu";
 import { VoteCommitBar } from "./VoteCommitBar";
+import { VoteInstruction } from "./VoteInstruction";
 
 export default function VotingGrid({
-  slots,
-  votes,
-  stagedVote,
-  currentUserHasVoted,
-  eventId,
-  currentUserId,
-  eventTitle,
-  timeZone,
-  capabilities,
-  defaultGranularity,
-  defaultVoteMode,
-  shareVoteToChat,
   votingDeadline,
+  ...props
 }: VotingGridProps) {
+  const { eventId, currentUserHasVoted } = props;
   const tJoined = useTranslations("joined");
-  const locale = useLocale();
   const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
-  const [isStickyActive, setIsStickyActive] = useState(false);
-  const stickySentinelRef = useRef<HTMLDivElement>(null);
-  const { selection, pagination, matrix, calendar } = useVotingGridController({
-    slots,
-    votes,
-    stagedVote,
-    currentUserHasVoted,
-    eventId,
-    currentUserId,
-    eventTitle,
-    timeZone,
-    capabilities,
-    defaultGranularity,
-    defaultVoteMode,
-    shareVoteToChat,
-  });
+  const { sentinelRef, isStickyActive } = useStickyActive();
+  const { selection, pagination, matrix, calendar } =
+    useVotingGridController(props);
 
   const {
     voteMode,
@@ -125,48 +100,18 @@ export default function VotingGrid({
     };
   }, [isCalendarModalOpen]);
 
-  useEffect(() => {
-    const sentinel = stickySentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const active =
-          !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        setIsStickyActive(active);
-      },
-      { threshold: [0, 1] },
-    );
-
-    observer.observe(sentinel);
-    return () => {
-      observer.disconnect();
-      setIsStickyActive(false);
-    };
-  }, []);
-
-  const deadline = votingDeadline
-    ? formatDeadlineLabel(votingDeadline, locale)
-    : null;
-  const instruction =
-    voteMode === VoteMode.AVAILABLE
-      ? deadline
-        ? tJoined("votingInstructionAvailableDeadline", { deadline })
-        : tJoined("votingInstructionAvailable")
-      : deadline
-        ? tJoined("votingInstructionUnavailableDeadline", { deadline })
-        : tJoined("votingInstructionUnavailable");
-
   return (
     <div className="space-y-4 sm:space-y-6">
-      <Text variant="hint" align="center">
-        {instruction}
-      </Text>
+      <VoteInstruction
+        slotUnit="TIME"
+        voteMode={voteMode}
+        votingDeadline={votingDeadline}
+      />
       <div
         className={`relative ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 shadow rounded-lg overflow-visible border border-gray-200 dark:border-zinc-800 px-2 pb-2 sm:px-6 sm:pb-6`}
       >
         <div>
-          <div ref={stickySentinelRef} className="h-px" aria-hidden />
+          <div ref={sentinelRef} className="h-px" aria-hidden />
 
           <div
             className={`sticky top-0 ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 backdrop-blur supports-[backdrop-filter]:bg-white/100 dark:supports-[backdrop-filter]:bg-zinc-900/100 space-y-2 sm:space-y-4`}
@@ -188,16 +133,21 @@ export default function VotingGrid({
                 />
               </div>
               <GridToolsMenu
+                slotUnit="TIME"
                 voteMode={voteMode}
                 onModeChange={setVoteMode}
-                granularity={granularity}
-                onGranularityChange={setGranularity}
+                granularity={{ value: granularity, onChange: setGranularity }}
                 onSelectAll={selectAll}
                 onClearSelection={clearSelection}
-                showCalendarTools={isCalendarSupported}
-                calendarStatus={calendarStatus}
-                onOpenCalendarPanel={() => setIsCalendarModalOpen(true)}
-                onDisconnectCalendar={disconnectCalendar}
+                calendar={
+                  isCalendarSupported
+                    ? {
+                        status: calendarStatus,
+                        onOpenPanel: () => setIsCalendarModalOpen(true),
+                        onDisconnect: disconnectCalendar,
+                      }
+                    : undefined
+                }
               />
             </div>
 
@@ -245,8 +195,9 @@ export default function VotingGrid({
             <GridLegend
               voteMode={voteMode}
               hasStagedVoteDraft={hasStagedVoteDraft}
-              showCalendarOnGrid={showCalendarOnGrid}
-              calendarEvents={calendarEvents}
+              showCalendarEvents={
+                showCalendarOnGrid && calendarEvents.length > 0
+              }
             />
           </div>
         </div>

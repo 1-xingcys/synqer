@@ -2,6 +2,7 @@ import type { operations } from "@/generated/openapi";
 import { toVoteModeDto } from "@/lib/event/eventPreference";
 import { calendarDayToWallClock } from "@/lib/time";
 import type { CreateEventFormData } from "../types";
+import { isAllDayForm } from "./utils";
 
 export type CreateEventRequest =
   operations["EventCoreController_create"]["requestBody"]["content"]["application/json"];
@@ -22,9 +23,14 @@ export function toCreateEventRequest(
       isRecurring && formData.weekdays.length > 0
         ? formData.weekdays
         : undefined,
-    startTime: formData.startTime,
-    endTime: formData.endTime,
-    slotDurationMin: 15,
+    ...(isAllDayForm(formData)
+      ? { slotUnit: "DAY" }
+      : {
+          slotUnit: "TIME",
+          startTime: formData.startTime,
+          endTime: formData.endTime,
+          slotDurationMin: 15,
+        }),
     timeZone: formData.timeZone,
     defaultGranularityMin: formData.defaultGranularityMin,
     defaultVoteMode: toVoteModeDto(formData.defaultVoteMode),

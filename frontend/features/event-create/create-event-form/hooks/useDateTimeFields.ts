@@ -37,6 +37,18 @@ export function useDateTimeFields(
     [setFormData],
   );
 
+  const handleAllDayChange = useCallback(
+    (allDay: boolean) => {
+      setFormData((prev) =>
+        withSyncedVotingDeadline({
+          ...prev,
+          slotUnit: allDay ? "DAY" : "TIME",
+        }),
+      );
+    },
+    [setFormData],
+  );
+
   const handleStartTimeChange = useCallback(
     (value: string) => {
       setFormData((prev) =>
@@ -90,6 +102,7 @@ export function useDateTimeFields(
   return {
     handleEventTypeChange,
     handleDatesChange,
+    handleAllDayChange,
     handleStartTimeChange,
     handleEndTimeChange,
     handleTimeZoneChange,

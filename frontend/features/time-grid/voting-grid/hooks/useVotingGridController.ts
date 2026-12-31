@@ -7,37 +7,15 @@ import { useMergedTimeGridSelectionInteraction } from "./useMergedTimeGridSelect
 import { useMergedTimeRowsModel } from "../../hooks/useMergedTimeRowsModel";
 import { useResponsiveGrid } from "../../hooks/useResponsiveGrid";
 import { usePaginatedDates } from "../../hooks/usePaginatedDates";
-import {
-  useOptimisticVoting,
-  type CommitFeedback,
-} from "./useOptimisticVoting";
+import type { CommitFeedback } from "./useOptimisticVoting";
 import { useCalendarOverlayProjection } from "./useCalendarOverlayProjection";
 import { useSlotCellDataProjection } from "./useSlotCellDataProjection";
 import { useSlotMatrixViewModel } from "./useSlotMatrixViewModel";
 import { useSlotGridModel } from "../../hooks/useSlotGridModel";
-import { useSlotSelectionModel } from "./useSlotSelectionModel";
+import { useVoteSession } from "./useVoteSession";
 import { groupVotesBySlot } from "../../utils";
-import {
-  EventCapabilities,
-  VoteMode,
-  type TimeGranularity,
-} from "@/types/event";
+import { VoteMode, type TimeGranularity } from "@/types/event";
 import { GridAxisColumn } from "../../types";
-
-interface UseVotingGridControllerProps {
-  slots: VotingGridProps["slots"];
-  votes: VotingGridProps["votes"];
-  stagedVote: VotingGridProps["stagedVote"];
-  currentUserHasVoted: VotingGridProps["currentUserHasVoted"];
-  eventId: VotingGridProps["eventId"];
-  currentUserId: VotingGridProps["currentUserId"];
-  eventTitle: VotingGridProps["eventTitle"];
-  timeZone: VotingGridProps["timeZone"];
-  capabilities: EventCapabilities;
-  defaultGranularity: VotingGridProps["defaultGranularity"];
-  defaultVoteMode: VotingGridProps["defaultVoteMode"];
-  shareVoteToChat: VotingGridProps["shareVoteToChat"];
-}
 
 interface UseVotingGridControllerResult {
   selection: {
@@ -106,43 +84,15 @@ interface UseVotingGridControllerResult {
  * interaction handlers the view needs.
  */
 export function useVotingGridController({
-  slots,
-  votes,
-  stagedVote,
-  currentUserHasVoted,
-  eventId,
-  currentUserId,
-  eventTitle,
   timeZone,
   capabilities,
   defaultGranularity,
-  defaultVoteMode,
-  shareVoteToChat,
-}: UseVotingGridControllerProps): UseVotingGridControllerResult {
+  ...session
+}: Omit<VotingGridProps, "votingDeadline">): UseVotingGridControllerResult {
+  const { slots, votes, eventId } = session;
   const [granularity, setGranularity] =
     useState<TimeGranularity>(defaultGranularity);
   const { datesPerPage, slotHeight } = useResponsiveGrid();
-
-  const {
-    committedSlots,
-    stagedSlots,
-    hasStagedVoteDraft,
-    commitFeedback,
-    updateStagedVotes,
-    commitStagedVotes,
-    isCommitting,
-  } = useOptimisticVoting({
-    eventId,
-    currentUserId,
-    eventTitle,
-    votes,
-    stagedVote,
-    shareVoteToChat,
-  });
-
-  const { slotsByDate, dates, columns, timeSlots } = useSlotGridModel({
-    slots,
-  });
 
   const {
     voteMode,
@@ -150,21 +100,23 @@ export function useVotingGridController({
     displaySelection: modeDisplaySelection,
     committedDisplaySelection,
     commitDisplaySelectionChange,
-    selectEntireDay,
+    toggleGroup,
+    isGroupSelected,
     clearSelection,
     selectAll,
     applyConflicts,
-    isDayFullySelected,
-  } = useSlotSelectionModel({
-    slots,
-    slotsByDate,
-    committedSlots,
-    stagedSlots,
     hasStagedVoteDraft,
-    hasVoted: currentUserHasVoted,
-    initialVoteMode: defaultVoteMode,
-    onSelectionCommit: updateStagedVotes,
+    commitFeedback,
+    commitStagedVotes,
+    isCommitting,
+  } = useVoteSession(session);
+
+  const { slotsByDate, dates, columns, timeSlots } = useSlotGridModel({
+    slots,
   });
+
+  const slotIdsOfDate = (dateKey: string) =>
+    (slotsByDate[dateKey] ?? []).map((slot) => slot.id);
 
   const { mergedTimeRows } = useMergedTimeRowsModel({
     timeSlots,
@@ -262,8 +214,8 @@ export function useVotingGridController({
       commitStagedVotes,
       isCommitting,
       commitFeedback,
-      isDayFullySelected,
-      selectEntireDay,
+      isDayFullySelected: (dateKey) => isGroupSelected(slotIdsOfDate(dateKey)),
+      selectEntireDay: (dateKey) => toggleGroup(slotIdsOfDate(dateKey)),
     },
     pagination: {
       columns,

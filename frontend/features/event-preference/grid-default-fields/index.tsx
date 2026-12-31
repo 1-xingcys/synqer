@@ -4,10 +4,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { VoteMode } from "@/types/event";
-import type { TimeGranularity } from "@/types/event";
+import type { EventSlotUnit, TimeGranularity } from "@/types/event";
 import { GRANULARITY_OPTIONS } from "@/lib/event/eventPreference";
 import { cn } from "@/lib/ui/utils";
 import { PreferenceRow } from "../PreferenceRow";
+import { DayDefaultPreview } from "./DayDefaultPreview";
 import { GridDefaultPreview } from "./GridDefaultPreview";
 
 interface GridDefaultFieldsProps {
@@ -16,13 +17,15 @@ interface GridDefaultFieldsProps {
   onGranularityChange: (granularity: TimeGranularity) => void;
   onVoteModeChange: (voteMode: VoteMode) => void;
   disabled?: boolean;
+  /** All-day events have no granularity and preview as a calendar. */
+  slotUnit?: EventSlotUnit;
   showPreview?: boolean;
 }
 
 const VOTE_MODE_SWITCH_ID = "grid-default-vote-mode";
 
 /**
- * How the time grid first appears to participants.
+ * How the voting view first appears to participants.
  *
  * These only seed the initial view: participants can still switch granularity
  * and vote mode themselves, and their choice is never persisted. Fully
@@ -35,36 +38,40 @@ export function GridDefaultFields({
   onGranularityChange,
   onVoteModeChange,
   disabled = false,
+  slotUnit = "TIME",
   showPreview = false,
 }: GridDefaultFieldsProps) {
   const t = useTranslations("eventPreference.gridDefault");
+  const isAllDay = slotUnit === "DAY";
   const isAvailableMode = voteMode === VoteMode.AVAILABLE;
 
   return (
     <div className="space-y-4">
-      <PreferenceRow label={t("granularityLabel")}>
-        <div className="flex items-center gap-1">
-          {GRANULARITY_OPTIONS.map((option) => {
-            const isSelected = option === granularity;
+      {!isAllDay && (
+        <PreferenceRow label={t("granularityLabel")}>
+          <div className="flex items-center gap-1">
+            {GRANULARITY_OPTIONS.map((option) => {
+              const isSelected = option === granularity;
 
-            return (
-              <Button
-                key={option}
-                type="button"
-                variant={isSelected ? "default" : "outline"}
-                className={cn(
-                  "h-7 px-2.5 text-xs",
-                  !isSelected && "text-muted-foreground",
-                )}
-                disabled={disabled}
-                onClick={() => onGranularityChange(option)}
-              >
-                {t(`granularity${option}`)}
-              </Button>
-            );
-          })}
-        </div>
-      </PreferenceRow>
+              return (
+                <Button
+                  key={option}
+                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  className={cn(
+                    "h-7 px-2.5 text-xs",
+                    !isSelected && "text-muted-foreground",
+                  )}
+                  disabled={disabled}
+                  onClick={() => onGranularityChange(option)}
+                >
+                  {t(`granularity${option}`)}
+                </Button>
+              );
+            })}
+          </div>
+        </PreferenceRow>
+      )}
 
       <PreferenceRow label={t("voteModeLabel")} htmlFor={VOTE_MODE_SWITCH_ID}>
         <div className="flex items-center gap-2">
@@ -77,8 +84,8 @@ export function GridDefaultFields({
             )}
           >
             {isAvailableMode
-              ? t("voteModeAvailableHint")
-              : t("voteModeUnavailableHint")}
+              ? t("voteModeAvailableHint", { unit: slotUnit })
+              : t("voteModeUnavailableHint", { unit: slotUnit })}
           </p>
           <Switch
             id={VOTE_MODE_SWITCH_ID}
@@ -96,9 +103,12 @@ export function GridDefaultFields({
         </div>
       </PreferenceRow>
 
-      {showPreview && (
-        <GridDefaultPreview granularity={granularity} voteMode={voteMode} />
-      )}
+      {showPreview &&
+        (isAllDay ? (
+          <DayDefaultPreview voteMode={voteMode} />
+        ) : (
+          <GridDefaultPreview granularity={granularity} voteMode={voteMode} />
+        ))}
     </div>
   );
 }

@@ -1,21 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
 import { GridDefaultFields } from "@/features/event-preference/grid-default-fields";
 import { VoteNoticeFields } from "@/features/event-preference/vote-notice-fields";
 import type { VoteMode } from "@/types/event";
 import type { TimeGranularity } from "@/types/event";
-import { cn } from "@/lib/ui/utils";
 import { useFormStateContext } from "./CreateEventFormContext";
-
-const PREFERENCE_CONTENT_ID = "create-event-preference-content";
+import { isAllDayForm } from "./hooks/utils";
 
 export function PreferenceSection() {
   const t = useTranslations();
-
-  const [isExpanded, setIsExpanded] = useState(false);
 
   const {
     state: { formData, setFormData },
@@ -44,52 +38,22 @@ export function PreferenceSection() {
         </div>
 
         {/* Content */}
-        <div className="flex-1">
-          <button
-            type="button"
-            onClick={() => setIsExpanded((prev) => !prev)}
-            aria-expanded={isExpanded}
-            aria-controls={PREFERENCE_CONTENT_ID}
-            className="flex w-fit items-center gap-1.5 text-left cursor-pointer"
-          >
-            <h2 className="text-base font-semibold text-foreground">
-              {t("createEvent.preference.title")}
-            </h2>
-            <ChevronDown
-              className={cn(
-                "w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200",
-                isExpanded && "rotate-180",
-              )}
-              aria-hidden="true"
-            />
-          </button>
-
-          <div
-            id={PREFERENCE_CONTENT_ID}
-            className={cn(
-              "grid transition-all duration-300 ease-in-out motion-reduce:transition-none",
-              isExpanded
-                ? "grid-rows-[1fr] opacity-100"
-                : "grid-rows-[0fr] opacity-0",
-            )}
-            inert={!isExpanded}
-          >
-            <div className="overflow-hidden">
-              <div className="pt-4 space-y-4">
-                <VoteNoticeFields
-                  shareVoteToChat={formData.shareVoteToChat}
-                  onShareVoteToChatChange={handleShareVoteToChatChange}
-                />
-                <GridDefaultFields
-                  granularity={formData.defaultGranularityMin}
-                  voteMode={formData.defaultVoteMode}
-                  showPreview
-                  onGranularityChange={handleGranularityChange}
-                  onVoteModeChange={handleVoteModeChange}
-                />
-              </div>
-            </div>
-          </div>
+        <div className="flex-1 space-y-4">
+          <h2 className="text-base font-semibold text-foreground">
+            {t("createEvent.preference.title")}
+          </h2>
+          <VoteNoticeFields
+            shareVoteToChat={formData.shareVoteToChat}
+            onShareVoteToChatChange={handleShareVoteToChatChange}
+          />
+          <GridDefaultFields
+            granularity={formData.defaultGranularityMin}
+            voteMode={formData.defaultVoteMode}
+            slotUnit={isAllDayForm(formData) ? "DAY" : "TIME"}
+            showPreview
+            onGranularityChange={handleGranularityChange}
+            onVoteModeChange={handleVoteModeChange}
+          />
         </div>
       </div>
     </div>

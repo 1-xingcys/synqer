@@ -10,6 +10,17 @@ export const CANONICAL_WEEKDAY_ORDER: Weekday[] = [
   "SUNDAY",
 ];
 
+/** Column order of every month calendar. */
+export const SUNDAY_FIRST_WEEKDAYS: Weekday[] = [
+  "SUNDAY",
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+];
+
 const WEEKDAY_REFERENCE_DATE: Record<Weekday, Date> = {
   MONDAY: new Date("2024-01-01T12:00:00.000Z"),
   TUESDAY: new Date("2024-01-02T12:00:00.000Z"),
@@ -37,17 +48,8 @@ function getLocaleFirstDay(locale: string): number {
 
 function normalizeFirstDay(firstDay: number): Weekday {
   const weekdayFromIntl = firstDay === 7 ? 0 : firstDay;
-  const orderedFromSunday: Weekday[] = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
 
-  return orderedFromSunday[weekdayFromIntl] ?? "MONDAY";
+  return SUNDAY_FIRST_WEEKDAYS[weekdayFromIntl] ?? "MONDAY";
 }
 
 export function getOrderedWeekdays(locale: string): Weekday[] {
