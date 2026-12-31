@@ -84,7 +84,6 @@ describe('EventUpdateService', () => {
         endDate: new Date('2024-12-25'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       const result = await service.update(eventId, userId, updateDto);
@@ -103,7 +102,6 @@ describe('EventUpdateService', () => {
           weekdays: undefined,
           startMinuteOfDay: 540,
           endMinuteOfDay: 600,
-          slotDurationMin: 15,
         },
       });
     });
@@ -133,7 +131,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       const result = await service.update(eventId, userId, updateDto);
@@ -167,7 +164,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -204,7 +200,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -241,7 +236,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -290,7 +284,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -339,7 +332,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -359,7 +351,6 @@ describe('EventUpdateService', () => {
         endDate: new Date('2024-12-25'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       };
       const mockEvent = {
         id: eventId,
@@ -452,7 +443,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -489,7 +479,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -539,7 +528,6 @@ describe('EventUpdateService', () => {
         endDate: updatedEvent.oneTimeSchedule.endDate,
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       });
 
       await service.update(eventId, userId, updateDto);
@@ -583,7 +571,6 @@ describe('EventUpdateService', () => {
         endDate: new Date('2024-12-15'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       };
       const mockEvent = {
         id: eventId,
@@ -621,7 +608,6 @@ describe('EventUpdateService', () => {
         endDate: new Date('2024-12-25'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
-        slotDurationMin: 15,
       };
       const mockEvent = {
         id: eventId,

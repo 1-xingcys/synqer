@@ -29,7 +29,6 @@ type MappedEventList = {
     weekdays?: Weekday[];
     startMinuteOfDay: number;
     endMinuteOfDay: number;
-    slotDurationMin: number;
   };
   createdAt: Date;
   votingDeadline: Date | null;
@@ -165,7 +164,6 @@ export class EventMapperService {
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,
-        slotDurationMin: schedule.slotDurationMin,
       },
       createdAt: event.createdAt,
       votingDeadline: event.votingDeadline,
@@ -227,7 +225,6 @@ export class EventMapperService {
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,
-        slotDurationMin: schedule.slotDurationMin,
       },
       timeZone: event.timeZone,
       defaultGranularityMin: event.defaultGranularityMin,

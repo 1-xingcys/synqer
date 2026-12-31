@@ -113,11 +113,6 @@ export class CreateEventDto {
   })
   endTime?: string; // "18:00" or "24:00"
 
-  /** Ignored. Accepted because pages opened before its removal still send it. */
-  @ApiPropertyOptional({ deprecated: true })
-  @IsOptional()
-  slotDurationMin?: number;
-
   @IsOptional()
   @IsString()
   timeZone?: string;

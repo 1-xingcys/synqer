@@ -81,7 +81,6 @@ export class EventUpdateService {
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,
-        slotDurationMin: schedule.slotDurationMin,
       },
     };
   }
