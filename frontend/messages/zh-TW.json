@@ -891,8 +891,12 @@
     "configuration": {
       "title": "Configuration",
       "candidateDates": "候選日期",
-      "candidateDatesStartAria": "候選日期起始",
-      "candidateDatesEndAria": "候選日期結束",
+      "candidateDatesSelected": "已選 {count} 天",
+      "previousMonth": "上個月",
+      "nextMonth": "下個月",
+      "toggleWeekdayInMonth": "切換這個月的所有{weekday}",
+      "dateInPastError": "候選日期不能早於今天",
+      "tooManyDatesError": "最多只能選 {max} 天",
       "weekdays": "投票星期",
       "weekdaysHint": "至少選 1 天，最多 7 天",
       "weekdaysError": "請至少選擇一天作為 recurring 活動的候選星期",
@@ -905,8 +909,7 @@
       "slotDuration": "時間間隔",
       "minutes": "分鐘",
       "slotDurationDescription": "每個時段的持續時間",
-      "timeError": "開始時間必須早於結束時間",
-      "startDateInPastError": "活動開始日期不能早於今天"
+      "timeError": "開始時間必須早於結束時間"
     },
     "votingDeadline": {
       "enable": "設定截止時間",

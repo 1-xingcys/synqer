@@ -12,13 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/DatePicker";
 import { TimePicker } from "@/components/ui/TimePicker";
+import { CandidateDateCalendar } from "./CandidateDateCalendar";
 import { useFormStateContext } from "./CreateEventFormContext";
 import { useDateTimeFields } from "./hooks/useDateTimeFields";
 import { ValidationError } from "./hooks/useFormValidation";
 import { VotingDeadlineFields } from "./VotingDeadlineFields";
+import { MAX_CANDIDATE_DATES } from "./types";
 import { todayInZone } from "@/lib/time";
+import { useTap } from "@/lib/ui/useTap";
 import { cn } from "@/lib/ui/utils";
 import { formatWeekdayLabel, getOrderedWeekdays } from "@/lib/event/event-time";
 
@@ -32,8 +34,7 @@ export function ConfigurationSection() {
   } = useFormStateContext();
 
   const {
-    handleStartDateChange,
-    handleEndDateChange,
+    handleDatesChange,
     handleStartTimeChange,
     handleEndTimeChange,
     handleTimeZoneChange,
@@ -63,7 +64,16 @@ export function ConfigurationSection() {
     : [formData.timeZone, ...supportedTimeZones];
 
   const hasTimeError = errors.has(ValidationError.StartTimeAfterEndTime);
-  const hasStartDateInPastError = errors.has(ValidationError.StartDateInPast);
+  const hasValidDateCount =
+    !errors.has(ValidationError.DatesRequired) &&
+    !errors.has(ValidationError.TooManyDates);
+  const dateErrorMessage = errors.has(ValidationError.TooManyDates)
+    ? t("createEvent.configuration.tooManyDatesError", {
+        max: MAX_CANDIDATE_DATES,
+      })
+    : errors.has(ValidationError.DateInPast)
+      ? t("createEvent.configuration.dateInPastError")
+      : null;
   const hasWeekdayError = errors.has(ValidationError.WeekdaysRequired);
   const VotingDeadlineErrorMessage = errors.has(
     ValidationError.DeadlineRequired,
@@ -79,6 +89,8 @@ export function ConfigurationSection() {
         : [...prev.weekdays, weekday],
     }));
   };
+
+  const tapWeekday = useTap(toggleWeekday);
 
   return (
     <div className="rounded-lg py-6 lg:px-6 bg-white dark:bg-zinc-900 relative">
@@ -100,36 +112,36 @@ export function ConfigurationSection() {
 
           <div className="space-y-2">
             {!isRecurring ? (
-              <div className="space-y-2">
-                <Label>{t("createEvent.configuration.candidateDates")}</Label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0">
-                    <DatePicker
-                      value={formData.startDate}
-                      onChange={handleStartDateChange}
-                      placeholder={t("createEvent.configuration.selectDate")}
-                      minDate={today}
-                      ariaLabel={t(
-                        "createEvent.configuration.candidateDatesStartAria",
-                      )}
-                    />
-                  </div>
-                  <ArrowRight
-                    className="w-4 h-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <DatePicker
-                      value={formData.endDate}
-                      onChange={handleEndDateChange}
-                      placeholder={t("createEvent.configuration.selectDate")}
-                      minDate={formData.startDate || today}
-                      ariaLabel={t(
-                        "createEvent.configuration.candidateDatesEndAria",
-                      )}
-                    />
-                  </div>
+              <div className="space-y-2 pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label>{t("createEvent.configuration.candidateDates")}</Label>
+                  <span
+                    className={cn(
+                      "text-xs sm:text-sm",
+                      hasValidDateCount
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-destructive",
+                    )}
+                    aria-live="polite"
+                  >
+                    {t("createEvent.configuration.candidateDatesSelected", {
+                      count: formData.dates.length,
+                    })}
+                  </span>
                 </div>
+                <CandidateDateCalendar
+                  dates={formData.dates}
+                  today={today}
+                  onChange={handleDatesChange}
+                />
+                {dateErrorMessage && (
+                  <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+                    <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                    <p className="text-sm text-destructive">
+                      {dateErrorMessage}
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2">
@@ -144,10 +156,10 @@ export function ConfigurationSection() {
                         type="button"
                         variant={isSelected ? "default" : "outline"}
                         className={cn(
-                          "h-8",
+                          "h-8 duration-75",
                           !isSelected && "text-muted-foreground",
                         )}
-                        onClick={() => toggleWeekday(weekday)}
+                        {...tapWeekday(weekday)}
                       >
                         {formatWeekdayLabel(
                           weekday,
@@ -236,16 +248,6 @@ export function ConfigurationSection() {
               <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
               <p className="text-sm text-destructive">
                 {t("createEvent.configuration.timeError")}
-              </p>
-            </div>
-          )}
-
-          {/* Start Date In Past Error */}
-          {hasStartDateInPastError && !isRecurring && (
-            <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-              <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-              <p className="text-sm text-destructive">
-                {t("createEvent.configuration.startDateInPastError")}
               </p>
             </div>
           )}

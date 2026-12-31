@@ -2,13 +2,12 @@
 
 import { useCallback } from "react";
 import { useRouter } from "@/i18n/routing";
-import { calendarDayToWallClock } from "@/lib/time";
-import { toVoteModeDto } from "@/lib/event/eventPreference";
 import { useLiffContext } from "@/contexts/LiffContext";
 import { apiFetchJson } from "@/lib/api/apiClient";
 import { DEFAULT_OVERVIEW_PATH } from "@/lib/routing/eventRoutes";
 import type { operations } from "@/generated/openapi";
 import { CreateEventFormData } from "../types";
+import { toCreateEventRequest } from "./createEventRequest";
 import { getCreateEventValidationErrors } from "./useFormValidation";
 
 interface UseFormActionsProps {
@@ -19,8 +18,6 @@ interface UseFormActionsProps {
   setShowCancelConfirm: (show: boolean) => void;
 }
 
-type CreateEventRequest =
-  operations["EventCoreController_create"]["requestBody"]["content"]["application/json"];
 type CreateEventResponse =
   operations["EventCoreController_create"]["responses"][201]["content"]["application/json"];
 
@@ -47,57 +44,10 @@ export function useFormActions({
       setLoading(true);
 
       try {
-        const isRecurring = formData.eventType === "RECURRING";
-
-        // Defensive null check for required fields
-        if (!isRecurring && (!formData.startDate || !formData.endDate)) {
-          console.error("Missing required date fields");
-          return;
-        }
-
-        let votingDeadlineISO: string | undefined;
-        if (
-          formData.votingDeadlineEnabled &&
-          formData.votingDeadline &&
-          formData.votingDeadlineTime
-        ) {
-          votingDeadlineISO = calendarDayToWallClock(
-            formData.votingDeadline,
-            formData.votingDeadlineTime,
-          );
-        }
-
-        const payload: CreateEventRequest = {
-          type: formData.eventType,
-          title: formData.title,
-          description: formData.description || undefined,
-          startDate: !isRecurring
-            ? (formData.startDate ?? undefined)
-            : undefined,
-          endDate: !isRecurring ? (formData.endDate ?? undefined) : undefined,
-          weekdays:
-            isRecurring && formData.weekdays.length > 0
-              ? formData.weekdays
-              : undefined,
-          startTime: formData.startTime,
-          endTime: formData.endTime,
-          slotDurationMin: 15,
-          timeZone: formData.timeZone,
-          defaultGranularityMin: formData.defaultGranularityMin,
-          defaultVoteMode: toVoteModeDto(formData.defaultVoteMode),
-          shareVoteToChat: formData.shareVoteToChat,
-          votingDeadline: votingDeadlineISO,
-          lineGroupId: formData.lineGroupId || undefined,
-          expectedLineUserIds:
-            formData.selectedLineUserIds.length > 0
-              ? formData.selectedLineUserIds
-              : undefined,
-        };
-
         const result = await apiFetchJson<CreateEventResponse>("/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(toCreateEventRequest(formData)),
         });
         router.push(`/new/success/${result.eventId}`);
       } catch (error) {

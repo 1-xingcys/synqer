@@ -891,8 +891,12 @@
     "configuration": {
       "title": "Configuration",
       "candidateDates": "Candidate dates",
-      "candidateDatesStartAria": "Candidate date range start",
-      "candidateDatesEndAria": "Candidate date range end",
+      "candidateDatesSelected": "{count, plural, one {# day} other {# days}} selected",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "toggleWeekdayInMonth": "Toggle every {weekday} this month",
+      "dateInPastError": "Candidate dates cannot be earlier than today",
+      "tooManyDatesError": "You can select at most {max} dates",
       "weekdays": "Weekdays",
       "weekdaysHint": "Select at least 1 day and at most 7 days",
       "weekdaysError": "Select at least one weekday for a recurring event",
@@ -905,8 +909,7 @@
       "slotDuration": "Time slot duration",
       "minutes": "minutes",
       "slotDurationDescription": "Duration of each time slot",
-      "timeError": "Start time must be earlier than end time",
-      "startDateInPastError": "Event start date cannot be earlier than today"
+      "timeError": "Start time must be earlier than end time"
     },
     "votingDeadline": {
       "enable": "Set Voting Deadline",

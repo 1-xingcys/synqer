@@ -15,8 +15,7 @@ function buildFormData(
     eventType: "ONE_TIME",
     title: "Team sync",
     description: "",
-    startDate: calendarDay("2026-07-20"),
-    endDate: calendarDay("2026-07-22"),
+    dates: [calendarDay("2026-07-20"), calendarDay("2026-07-22")],
     weekdays: DEFAULT_WEEKDAYS,
     startTime: "09:00",
     endTime: "17:00",
@@ -71,7 +70,7 @@ describe("getDefaultVotingDeadline - one-time events", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
 
     expect(
-      getDefaultVotingDeadline(buildFormData({ startDate: null }), now),
+      getDefaultVotingDeadline(buildFormData({ dates: [] }), now),
     ).toBeNull();
   });
 });
@@ -118,7 +117,7 @@ describe("getDefaultVotingDeadline - recurring events", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
 
     const result = getDefaultVotingDeadline(
-      buildFormData({ eventType: "RECURRING", startDate: null }),
+      buildFormData({ eventType: "RECURRING", dates: [] }),
       now,
     );
 
@@ -138,7 +137,7 @@ describe("withSyncedVotingDeadline", () => {
 
   it("keeps tracking the schedule as the start date moves", () => {
     const moved = withSyncedVotingDeadline(
-      buildFormData({ startDate: calendarDay("2026-08-03") }),
+      buildFormData({ dates: [calendarDay("2026-08-03")] }),
       now,
     );
 
@@ -159,10 +158,7 @@ describe("withSyncedVotingDeadline", () => {
   });
 
   it("clears the proposal when there is nothing to propose", () => {
-    const result = withSyncedVotingDeadline(
-      buildFormData({ startDate: null }),
-      now,
-    );
+    const result = withSyncedVotingDeadline(buildFormData({ dates: [] }), now);
 
     expect(result.votingDeadline).toBeNull();
     expect(result.votingDeadlineTime).toBeNull();

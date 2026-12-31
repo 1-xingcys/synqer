@@ -11,7 +11,7 @@ import {
   DEFAULT_SHARE_VOTE_TO_CHAT,
   DEFAULT_VOTE_MODE,
 } from "@/lib/event/eventPreference";
-import { calendarDay } from "@/lib/time";
+import { addCalendarDays, calendarDay } from "@/lib/time";
 
 function buildFormData(
   overrides: Partial<CreateEventFormData> = {},
@@ -20,8 +20,7 @@ function buildFormData(
     eventType: "ONE_TIME",
     title: "Team sync",
     description: "",
-    startDate: calendarDay("2026-07-20"),
-    endDate: calendarDay("2026-07-20"),
+    dates: [calendarDay("2026-07-20")],
     weekdays: DEFAULT_WEEKDAYS,
     startTime: "09:00",
     endTime: "10:00",
@@ -85,7 +84,7 @@ describe("getCreateEventValidationErrors - start date", () => {
 
     const errors = getCreateEventValidationErrors(buildFormData(), now);
 
-    expect(errors.has(ValidationError.StartDateInPast)).toBe(false);
+    expect(errors.has(ValidationError.DateInPast)).toBe(false);
   });
 
   it("rejects a start date before today", () => {
@@ -93,13 +92,12 @@ describe("getCreateEventValidationErrors - start date", () => {
 
     const errors = getCreateEventValidationErrors(
       buildFormData({
-        startDate: calendarDay("2026-07-19"),
-        endDate: calendarDay("2026-07-19"),
+        dates: [calendarDay("2026-07-19")],
       }),
       now,
     );
 
-    expect(errors.has(ValidationError.StartDateInPast)).toBe(true);
+    expect(errors.has(ValidationError.DateInPast)).toBe(true);
   });
 
   it("resolves 'today' in the event's time zone, not the browser's", () => {
@@ -110,13 +108,12 @@ describe("getCreateEventValidationErrors - start date", () => {
 
     const errors = getCreateEventValidationErrors(
       buildFormData({
-        startDate: calendarDay("2026-07-15"),
-        endDate: calendarDay("2026-07-15"),
+        dates: [calendarDay("2026-07-15")],
       }),
       now,
     );
 
-    expect(errors.has(ValidationError.StartDateInPast)).toBe(false);
+    expect(errors.has(ValidationError.DateInPast)).toBe(false);
   });
 
   it("does not apply the start date rule to recurring events", () => {
@@ -125,13 +122,12 @@ describe("getCreateEventValidationErrors - start date", () => {
     const errors = getCreateEventValidationErrors(
       buildFormData({
         eventType: "RECURRING",
-        startDate: calendarDay("2020-01-01"),
-        endDate: calendarDay("2020-01-01"),
+        dates: [calendarDay("2020-01-01")],
       }),
       now,
     );
 
-    expect(errors.has(ValidationError.StartDateInPast)).toBe(false);
+    expect(errors.has(ValidationError.DateInPast)).toBe(false);
   });
 });
 
@@ -170,6 +166,45 @@ describe("hasCreateEventUnsavedChanges - grid preferences", () => {
     expect(
       hasCreateEventUnsavedChanges(
         buildFormData({ shareVoteToChat: false }),
+        initial,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("getCreateEventValidationErrors - candidate dates", () => {
+  const now = new Date("2026-07-20T16:00:00.000Z");
+  const errorsFor = (overrides: Partial<CreateEventFormData>) =>
+    getCreateEventValidationErrors(buildFormData(overrides), now);
+  const consecutive = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      addCalendarDays(calendarDay("2026-07-20"), index),
+    );
+
+  it("requires at least one date for a one-time event only", () => {
+    expect(errorsFor({ dates: [] }).has(ValidationError.DatesRequired)).toBe(
+      true,
+    );
+    expect(
+      errorsFor({ dates: [], eventType: "RECURRING" }).has(
+        ValidationError.DatesRequired,
+      ),
+    ).toBe(false);
+  });
+
+  it("accepts 92 dates and rejects 93", () => {
+    expect(errorsFor({ dates: consecutive(92) }).size).toBe(0);
+    expect(
+      errorsFor({ dates: consecutive(93) }).has(ValidationError.TooManyDates),
+    ).toBe(true);
+  });
+
+  it("notices a change to the dates between the first and last", () => {
+    const initial = buildFormData({ dates: consecutive(3) });
+    const [first, , last] = consecutive(3);
+    expect(
+      hasCreateEventUnsavedChanges(
+        buildFormData({ dates: [first, last] }),
         initial,
       ),
     ).toBe(true);

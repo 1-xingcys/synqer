@@ -10,7 +10,6 @@ import {
 } from "../types";
 import { withSyncedVotingDeadline } from "./utils";
 import { resolveDefaultTimeZone } from "@/lib/time";
-import { todayInZone } from "@/lib/time";
 import {
   DEFAULT_GRANULARITY,
   DEFAULT_SHARE_VOTE_TO_CHAT,
@@ -19,14 +18,12 @@ import {
 
 function getInitialFormData(): CreateEventFormData {
   const timeZone = resolveDefaultTimeZone();
-  const today = todayInZone(timeZone);
 
   return withSyncedVotingDeadline({
     eventType: DEFAULT_EVENT_TYPE,
     title: "",
     description: "",
-    startDate: today,
-    endDate: today,
+    dates: [],
     weekdays: [...DEFAULT_WEEKDAYS],
     startTime: DEFAULT_START_TIME,
     endTime: DEFAULT_END_TIME,
@@ -46,6 +43,7 @@ function getInitialFormData(): CreateEventFormData {
 function cloneFormData(formData: CreateEventFormData): CreateEventFormData {
   return {
     ...formData,
+    dates: [...formData.dates],
     weekdays: [...formData.weekdays],
     selectedLineUserIds: [...formData.selectedLineUserIds],
   };
