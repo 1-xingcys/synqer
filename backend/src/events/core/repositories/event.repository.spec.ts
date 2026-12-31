@@ -60,8 +60,7 @@ describe('EventRepository', () => {
         description: 'Description',
         type: EventType.ONE_TIME,
         ownerId: 'user-123',
-        startDate: new Date('2024-12-25'),
-        endDate: new Date('2024-12-25'),
+        dates: [new Date('2024-12-25')],
         startMinuteOfDay: 540,
         endMinuteOfDay: 1080,
         slotDurationMin: 15,
@@ -120,8 +119,7 @@ describe('EventRepository', () => {
         title: 'Test Event',
         type: EventType.ONE_TIME,
         ownerId: null,
-        startDate: new Date(),
-        endDate: new Date(),
+        dates: [new Date('2024-12-25')],
         startMinuteOfDay: 540,
         endMinuteOfDay: 1080,
         slotDurationMin: 15,
@@ -169,6 +167,52 @@ describe('EventRepository', () => {
 
       expect(result.event).toEqual(mockEvent);
       expect(result.creatorLineUserId).toBeUndefined();
+    });
+
+    it('should store the dates and mirror their ends as the range', async () => {
+      const createSchedule = jest.fn().mockResolvedValue({});
+      mockPrismaService.$transaction.mockImplementation(async (callback) =>
+        callback({
+          event: { create: jest.fn().mockResolvedValue({ id: 'event-1' }) },
+          oneTimeEventSchedule: { create: createSchedule },
+          eventTimeSlot: { createMany: jest.fn() },
+          eventExpectedParticipant: { createMany: jest.fn() },
+          authIdentity: { findFirst: jest.fn().mockResolvedValue(null) },
+          lineGroupMember: { findMany: jest.fn().mockResolvedValue([]) },
+        }),
+      );
+      const dates = [
+        new Date('2027-08-07'),
+        new Date('2027-08-08'),
+        new Date('2027-08-14'),
+      ];
+
+      await repository.createWithSlotsAndParticipants(
+        {
+          type: EventType.ONE_TIME,
+          ownerId: null,
+          dates,
+          startMinuteOfDay: 540,
+          endMinuteOfDay: 600,
+          slotDurationMin: 15,
+          timeZone: 'Asia/Taipei',
+          defaultGranularityMin: 30,
+          defaultVoteMode: EventVoteMode.AVAILABLE,
+          shareVoteToChat: true,
+          votingDeadline: null,
+          lineGroupId: null,
+        },
+        [],
+        [],
+      );
+
+      expect(createSchedule).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          dates,
+          startDate: dates[0],
+          endDate: dates[2],
+        }),
+      });
     });
   });
 

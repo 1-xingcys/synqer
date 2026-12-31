@@ -5,6 +5,12 @@ import { TimeSlotService } from '../../shared/services/time-slot.service';
 import { EventRepository } from '../repositories/event.repository';
 import { DEFAULT_TIME_ZONE } from '../../../common/time';
 import { DEFAULT_GRANULARITY_MIN } from '../../shared/constants/event-preference.constants';
+import { MAX_CANDIDATE_DATES } from '../../shared/constants/event-validation.constants';
+import {
+  countCalendarDays,
+  expandDateRange,
+  parseCandidateDates,
+} from '../../shared/utils/candidate-dates';
 
 @Injectable()
 export class EventCreationService {
@@ -21,6 +27,7 @@ export class EventCreationService {
       type = EventType.ONE_TIME,
       title,
       description,
+      dates,
       startDate,
       endDate,
       weekdays,
@@ -83,6 +90,7 @@ export class EventCreationService {
       {
         title,
         description,
+        dates,
         startDate,
         endDate,
         startMinuteOfDay,
@@ -157,6 +165,7 @@ export class EventCreationService {
     input: {
       title?: string;
       description?: string;
+      dates?: string[];
       startDate?: string;
       endDate?: string;
       startMinuteOfDay: number;
@@ -172,16 +181,9 @@ export class EventCreationService {
     participantData: Array<{ lineUserId: string }>,
     userId?: string,
   ) {
-    const oneTimeDateRange = this.requireOneTimeDateRange(
-      input.startDate,
-      input.endDate,
-    );
-
-    const startDateObj = new Date(oneTimeDateRange.startDate);
-    const endDateObj = new Date(oneTimeDateRange.endDate);
+    const dates = this.resolveCandidateDates(input);
     const slots = this.timeSlotService.generateTimeSlots(
-      startDateObj,
-      endDateObj,
+      dates,
       input.startMinuteOfDay,
       input.endMinuteOfDay,
       input.slotDurationMin,
@@ -193,8 +195,7 @@ export class EventCreationService {
         description: input.description,
         type: EventType.ONE_TIME,
         ownerId: userId || null,
-        startDate: startDateObj,
-        endDate: endDateObj,
+        dates,
         startMinuteOfDay: input.startMinuteOfDay,
         endMinuteOfDay: input.endMinuteOfDay,
         slotDurationMin: input.slotDurationMin,
@@ -211,21 +212,47 @@ export class EventCreationService {
     );
   }
 
-  /**
-   * Validate the date range: startDate <= endDate
-   */
-  private requireOneTimeDateRange(startDate?: string, endDate?: string) {
-    if (!startDate || !endDate) {
-      throw new BadRequestException('Start date and end date are required');
+  /** Normalize either input format to unique ascending candidate days. */
+  private resolveCandidateDates(input: {
+    dates?: string[];
+    startDate?: string;
+    endDate?: string;
+  }): Date[] {
+    if (input.dates) {
+      const dates = parseCandidateDates(input.dates);
+      if (!dates) {
+        throw new BadRequestException('Invalid candidate date');
+      }
+      this.assertCandidateDateCount(dates.length);
+      return dates;
     }
 
-    if (new Date(startDate) > new Date(endDate)) {
+    if (!input.startDate || !input.endDate) {
+      throw new BadRequestException('Candidate dates are required');
+    }
+
+    const start = new Date(input.startDate);
+    const end = new Date(input.endDate);
+    if (start > end) {
       throw new BadRequestException(
         'Start date must be before or equal to end date',
       );
     }
 
-    return { startDate, endDate };
+    // Count first so an oversized range is never expanded.
+    this.assertCandidateDateCount(countCalendarDays(start, end));
+    return expandDateRange(start, end);
+  }
+
+  private assertCandidateDateCount(count: number) {
+    if (count === 0) {
+      throw new BadRequestException('Candidate dates are required');
+    }
+    if (count > MAX_CANDIDATE_DATES) {
+      throw new BadRequestException(
+        `An event can have at most ${MAX_CANDIDATE_DATES} candidate dates`,
+      );
+    }
   }
 
   /**

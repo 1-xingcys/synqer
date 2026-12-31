@@ -192,8 +192,7 @@ describe('EventCreationService', () => {
 
       // 24:00 should be treated as 1440 minutes
       expect(timeSlotService.generateTimeSlots).toHaveBeenCalledWith(
-        expect.any(Date),
-        expect.any(Date),
+        [new Date('2024-12-25')],
         540, // startMinuteOfDay
         1440, // endMinuteOfDay (24:00)
         15,
@@ -342,6 +341,97 @@ describe('EventCreationService', () => {
 
       expect(result).toEqual({
         eventId: 'event-123',
+      });
+    });
+
+    describe('candidate dates', () => {
+      const { startDate: _start, endDate: _end, ...dtoWithoutRange } = validDto;
+
+      beforeEach(() => {
+        mockEventRepository.createWithSlotsAndParticipants.mockResolvedValue({
+          event: { id: 'event-123' },
+          creatorLineUserId: undefined,
+        });
+      });
+
+      const createdDates = () =>
+        mockEventRepository.createWithSlotsAndParticipants.mock.calls[0][0].dates;
+
+      it('should sort and deduplicate the given dates', async () => {
+        await service.create({
+          ...dtoWithoutRange,
+          dates: ['2027-08-14', '2027-08-07', '2027-08-14'],
+        });
+
+        const expected = [new Date('2027-08-07'), new Date('2027-08-14')];
+        expect(createdDates()).toEqual(expected);
+        expect(timeSlotService.generateTimeSlots).toHaveBeenCalledWith(
+          expected,
+          540,
+          1080,
+          15,
+        );
+      });
+
+      it('should prefer dates over a range sent alongside them', async () => {
+        await service.create({ ...validDto, dates: ['2027-08-07'] });
+
+        expect(createdDates()).toEqual([new Date('2027-08-07')]);
+      });
+
+      it('should expand a legacy range', async () => {
+        await service.create({
+          ...validDto,
+          startDate: '2027-08-31',
+          endDate: '2027-09-01',
+        });
+
+        expect(createdDates()).toEqual([
+          new Date('2027-08-31'),
+          new Date('2027-09-01'),
+        ]);
+      });
+
+      it('should reject a day that does not exist', async () => {
+        await expect(
+          service.create({ ...dtoWithoutRange, dates: ['2027-02-30'] }),
+        ).rejects.toThrow(new BadRequestException('Invalid candidate date'));
+      });
+
+      it('should reject a missing range when there are no dates', async () => {
+        await expect(service.create(dtoWithoutRange)).rejects.toThrow(
+          new BadRequestException('Candidate dates are required'),
+        );
+      });
+
+      it('should accept a range of exactly 92 days', async () => {
+        await service.create({
+          ...validDto,
+          startDate: '2027-07-01',
+          endDate: '2027-09-30',
+        });
+
+        expect(createdDates()).toHaveLength(92);
+      });
+
+      it('should reject more than 92 days in either format', async () => {
+        const error = new BadRequestException(
+          'An event can have at most 92 candidate dates',
+        );
+        const dates = Array.from({ length: 93 }, (_, index) =>
+          new Date(Date.UTC(2027, 6, 1 + index)).toISOString().slice(0, 10),
+        );
+
+        await expect(
+          service.create({ ...dtoWithoutRange, dates }),
+        ).rejects.toThrow(error);
+        await expect(
+          service.create({
+            ...validDto,
+            startDate: '2027-07-01',
+            endDate: '2027-10-01',
+          }),
+        ).rejects.toThrow(error);
       });
     });
 

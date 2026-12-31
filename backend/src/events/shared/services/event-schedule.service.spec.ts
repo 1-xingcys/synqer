@@ -13,6 +13,10 @@ describe('EventScheduleService', () => {
       const result = service.resolveSchedule({
         type: EventType.ONE_TIME,
         oneTimeSchedule: {
+          dates: [
+            new Date('2024-02-01T00:00:00.000Z'),
+            new Date('2024-02-02T00:00:00.000Z'),
+          ],
           startDate: new Date('2024-02-01T00:00:00.000Z'),
           endDate: new Date('2024-02-02T00:00:00.000Z'),
           startMinuteOfDay: 540,
@@ -24,12 +28,37 @@ describe('EventScheduleService', () => {
 
       expect(result).toEqual({
         type: EventType.ONE_TIME,
+        dates: [
+          new Date('2024-02-01T00:00:00.000Z'),
+          new Date('2024-02-02T00:00:00.000Z'),
+        ],
         startDate: new Date('2024-02-01T00:00:00.000Z'),
         endDate: new Date('2024-02-02T00:00:00.000Z'),
         startMinuteOfDay: 540,
         endMinuteOfDay: 600,
         slotDurationMin: 15,
       });
+    });
+
+    it('should expand the range when a row predates the dates column', () => {
+      const result = service.resolveSchedule({
+        type: EventType.ONE_TIME,
+        oneTimeSchedule: {
+          dates: [],
+          startDate: new Date('2024-02-28T00:00:00.000Z'),
+          endDate: new Date('2024-03-01T00:00:00.000Z'),
+          startMinuteOfDay: 540,
+          endMinuteOfDay: 600,
+          slotDurationMin: 15,
+        },
+        recurringSchedule: null,
+      });
+
+      expect(result.dates).toEqual([
+        new Date('2024-02-28T00:00:00.000Z'),
+        new Date('2024-02-29T00:00:00.000Z'),
+        new Date('2024-03-01T00:00:00.000Z'),
+      ]);
     });
 
     it('should throw when one-time schedule data is missing', () => {
@@ -85,6 +114,11 @@ describe('EventScheduleService', () => {
         service.getCalendarRange({
           type: EventType.ONE_TIME,
           oneTimeSchedule: {
+            // A gap must not shrink the queried range
+            dates: [
+              new Date('2024-02-01T00:00:00.000Z'),
+              new Date('2024-02-03T00:00:00.000Z'),
+            ],
             startDate: new Date('2024-02-01T00:00:00.000Z'),
             endDate: new Date('2024-02-03T00:00:00.000Z'),
             startMinuteOfDay: 540,

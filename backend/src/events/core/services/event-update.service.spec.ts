@@ -80,6 +80,7 @@ describe('EventUpdateService', () => {
       mockEventRepository.update.mockResolvedValue(updatedEvent);
       mockEventScheduleService.resolveSchedule.mockReturnValue({
         type: EventType.ONE_TIME,
+        dates: [new Date('2024-12-25')],
         startDate: new Date('2024-12-25'),
         endDate: new Date('2024-12-25'),
         startMinuteOfDay: 540,
@@ -97,6 +98,7 @@ describe('EventUpdateService', () => {
         description: 'Description',
         schedule: {
           kind: EventType.ONE_TIME,
+          dates: [new Date('2024-12-25')],
           startDate: new Date('2024-12-25'),
           endDate: new Date('2024-12-25'),
           weekdays: undefined,

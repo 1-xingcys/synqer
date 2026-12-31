@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EventType, Weekday } from '@prisma/client';
 import { EventScheduleSummary } from '../interfaces/event-contract.interface';
+import { expandDateRange } from '../utils/candidate-dates';
 
 export type OneTimeScheduleRecord = {
+  dates: Date[];
   startDate: Date;
   endDate: Date;
   startMinuteOfDay: number;
@@ -40,10 +42,14 @@ export class EventScheduleService {
       throw new Error('One-time event is missing oneTimeSchedule');
     }
 
+    const { dates, startDate, endDate } = event.oneTimeSchedule;
+
     return {
       type: EventType.ONE_TIME,
-      startDate: event.oneTimeSchedule.startDate,
-      endDate: event.oneTimeSchedule.endDate,
+      // Rows written by a backend older than the dates column have none.
+      dates: dates.length > 0 ? dates : expandDateRange(startDate, endDate),
+      startDate,
+      endDate,
       startMinuteOfDay: event.oneTimeSchedule.startMinuteOfDay,
       endMinuteOfDay: event.oneTimeSchedule.endMinuteOfDay,
       slotDurationMin: event.oneTimeSchedule.slotDurationMin,

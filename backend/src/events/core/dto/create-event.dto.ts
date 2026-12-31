@@ -26,7 +26,11 @@ import { GRANULARITY_OPTIONS } from '../../shared/constants/event-preference.con
 
 type CreateEventValidationTarget = {
   type?: EventType;
+  dates?: string[];
 };
+
+const needsDateRange = (o: CreateEventValidationTarget) =>
+  (o.type ?? EventType.ONE_TIME) === EventType.ONE_TIME && o.dates == null;
 
 export class CreateEventDto {
   @ApiPropertyOptional({ enum: EventType, enumName: 'EventType' })
@@ -48,17 +52,27 @@ export class CreateEventDto {
   })
   description?: string;
 
-  @ValidateIf(
-    (o: CreateEventValidationTarget) =>
-      (o.type ?? EventType.ONE_TIME) === EventType.ONE_TIME,
-  )
+  // Candidate days of a one-time event; takes precedence over startDate/endDate
+  @ApiPropertyOptional({
+    type: String,
+    isArray: true,
+    example: ['2027-08-07', '2027-08-14'],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    each: true,
+    message: 'dates must be in YYYY-MM-DD format',
+  })
+  dates?: string[];
+
+  // Legacy contiguous range, used only when dates is absent
+  @ValidateIf(needsDateRange)
   @IsDateString()
   startDate?: string; // "2025-08-12"
 
-  @ValidateIf(
-    (o: CreateEventValidationTarget) =>
-      (o.type ?? EventType.ONE_TIME) === EventType.ONE_TIME,
-  )
+  @ValidateIf(needsDateRange)
   @IsDateString()
   endDate?: string; // "2025-08-15"
 

@@ -228,6 +228,7 @@ model OneTimeEventSchedule {
   eventId          String   @unique
   startDate        DateTime
   endDate          DateTime
+  dates            DateTime[] @default([]) // Candidate days at UTC midnight, ascending; startDate/endDate mirror its ends
   startMinuteOfDay Int
   endMinuteOfDay   Int
   slotDurationMin  Int      @default(15)

@@ -13,5 +13,6 @@ export interface EventScheduleSummary {
   slotDurationMin: number;
   startDate?: Date;
   endDate?: Date;
+  dates?: Date[];
   weekdays?: Weekday[];
 }

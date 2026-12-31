@@ -41,15 +41,13 @@ describe('TimeSlotService', () => {
 
   describe('generateTimeSlots', () => {
     it('should generate slots for a single day', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-25');
+      const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540; // 09:00
       const endMinuteOfDay = 600; // 10:00
       const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -79,15 +77,13 @@ describe('TimeSlotService', () => {
     });
 
     it('should generate slots for multiple days', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-26');
+      const dates = [new Date('2024-12-25'), new Date('2024-12-26')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 570; // 30 minutes
       const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -97,15 +93,13 @@ describe('TimeSlotService', () => {
     });
 
     it('should handle slot duration that does not divide evenly', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-25');
+      const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540; // 09:00
       const endMinuteOfDay = 580; // 09:40 (40 minutes total)
       const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -118,15 +112,13 @@ describe('TimeSlotService', () => {
     });
 
     it('should return empty array when start time equals end time', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-25');
+      const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 540;
       const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -136,15 +128,13 @@ describe('TimeSlotService', () => {
     });
 
     it('should handle full day slots', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-25');
+      const dates = [new Date('2024-12-25')];
       const startMinuteOfDay = 0;
       const endMinuteOfDay = 1440; // 24:00
       const slotDurationMin = 60;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -154,15 +144,13 @@ describe('TimeSlotService', () => {
     });
 
     it('should generate unique dates for each day', () => {
-      const startDate = new Date('2024-12-25');
-      const endDate = new Date('2024-12-27');
+      const dates = [new Date('2024-12-25'), new Date('2024-12-26'), new Date('2024-12-27')];
       const startMinuteOfDay = 540;
       const endMinuteOfDay = 555;
       const slotDurationMin = 15;
 
       const result = service.generateTimeSlots(
-        startDate,
-        endDate,
+        dates,
         startMinuteOfDay,
         endMinuteOfDay,
         slotDurationMin,
@@ -170,10 +158,28 @@ describe('TimeSlotService', () => {
 
       expect(result).toHaveLength(3); // 1 slot per day x 3 days
 
-      const dates = result.map((s) => s.date.toISOString().split('T')[0]);
-      expect(dates[0]).toBe('2024-12-25');
-      expect(dates[1]).toBe('2024-12-26');
-      expect(dates[2]).toBe('2024-12-27');
+      const days = result.map((s) => s.date.toISOString().split('T')[0]);
+      expect(days[0]).toBe('2024-12-25');
+      expect(days[1]).toBe('2024-12-26');
+      expect(days[2]).toBe('2024-12-27');
+    });
+
+    it('should skip the days between non-contiguous dates', () => {
+      const result = service.generateTimeSlots(
+        [new Date('2027-08-07'), new Date('2027-08-14')],
+        540,
+        570,
+        15,
+      );
+
+      expect(
+        result.map((s) => [s.date.toISOString().slice(0, 10), s.startMinute]),
+      ).toEqual([
+        ['2027-08-07', 540],
+        ['2027-08-07', 555],
+        ['2027-08-14', 540],
+        ['2027-08-14', 555],
+      ]);
     });
   });
 

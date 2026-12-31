@@ -19,6 +19,7 @@ type MappedEventList = {
     kind: EventType;
     startDate?: Date;
     endDate?: Date;
+    dates?: Date[];
     weekdays?: Weekday[];
     startMinuteOfDay: number;
     endMinuteOfDay: number;
@@ -151,6 +152,7 @@ export class EventMapperService {
         kind: schedule.type,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
+        dates: schedule.dates,
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,
@@ -206,6 +208,7 @@ export class EventMapperService {
         kind: schedule.type,
         startDate: schedule.startDate,
         endDate: schedule.endDate,
+        dates: schedule.dates,
         weekdays: schedule.weekdays,
         startMinuteOfDay: schedule.startMinuteOfDay,
         endMinuteOfDay: schedule.endMinuteOfDay,

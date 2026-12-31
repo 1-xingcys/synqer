@@ -26,8 +26,7 @@ export class EventRepository {
       description?: string;
       type: EventType;
       ownerId: string | null;
-      startDate: Date;
-      endDate: Date;
+      dates: Date[]; // non-empty, ascending
       startMinuteOfDay: number;
       endMinuteOfDay: number;
       slotDurationMin: number;
@@ -68,8 +67,9 @@ export class EventRepository {
       await prisma.oneTimeEventSchedule.create({
         data: {
           eventId: event.id,
-          startDate: eventData.startDate,
-          endDate: eventData.endDate,
+          dates: eventData.dates,
+          startDate: eventData.dates[0],
+          endDate: eventData.dates[eventData.dates.length - 1],
           startMinuteOfDay: eventData.startMinuteOfDay,
           endMinuteOfDay: eventData.endMinuteOfDay,
           slotDurationMin: eventData.slotDurationMin,
