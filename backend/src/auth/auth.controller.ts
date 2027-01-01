@@ -15,6 +15,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { AuthIdentity, User } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -139,16 +140,7 @@ export class AuthController {
         throw new BadRequestException('User not found after LIFF login');
       }
 
-      // Return user info
-      return {
-        id: userWithIdentities.id,
-        displayName: userWithIdentities.displayName,
-        primaryEmail: userWithIdentities.primaryEmail,
-        avatarUrl: userWithIdentities.avatarUrl,
-        providers: userWithIdentities.identities.map(
-          (identity) => identity.provider,
-        ),
-      };
+      return this.toAuthUserResponse(userWithIdentities);
     } catch (error) {
       console.error('LIFF login error:', error);
       if (error instanceof UnauthorizedException) {
@@ -168,14 +160,7 @@ export class AuthController {
       throw new BadRequestException('User not found');
     }
 
-    // Format response
-    return {
-      id: user.id,
-      displayName: user.displayName,
-      primaryEmail: user.primaryEmail,
-      avatarUrl: user.avatarUrl,
-      providers: user.identities.map((identity) => identity.provider),
-    };
+    return this.toAuthUserResponse(user);
   }
 
   // Logout
@@ -204,6 +189,19 @@ export class AuthController {
 
     // Return response body (NestJS will serialize and send it)
     return { message: 'Logged out successfully' };
+  }
+
+  private toAuthUserResponse(
+    user: User & { identities: AuthIdentity[] },
+  ): AuthUserResponseDto {
+    return {
+      id: user.id,
+      displayName: user.displayName,
+      primaryEmail: user.primaryEmail,
+      avatarUrl: user.avatarUrl,
+      providers: user.identities.map((identity) => identity.provider),
+      hasSeenVoteGuide: user.voteGuideSeenAt !== null,
+    };
   }
 
   // Validate redirect URL to prevent open redirect attacks

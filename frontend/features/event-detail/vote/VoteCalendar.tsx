@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MonthCalendar, weekdayOf } from "@/components/month-calendar";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
@@ -16,9 +16,11 @@ import type { VoteCalendarProps } from "./types";
 import { GridLegend } from "./ui/GridLegend";
 import { GridToolsMenu } from "./ui/GridToolsMenu";
 import { VoteStatusBar } from "./ui/VoteStatusBar";
+import { VoteGuide } from "./ui/VoteGuide";
 import { VoteInstruction } from "./ui/VoteInstruction";
 import { useRevealOnChange } from "./state/useRevealOnChange";
 import { useMyVote } from "./state/useMyVote";
+import { useVoteGuide } from "./state/useVoteGuide";
 import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
 import { getVoteCellState, type VoteChange } from "./logic/voteChange";
 import { VoteChangeMark } from "./ui/VoteChangeMark";
@@ -28,7 +30,7 @@ export function VoteCalendar({
   votingDeadline,
   ...session
 }: VoteCalendarProps) {
-  const { slots, currentUserHasVoted } = session;
+  const { slots, currentUserHasVoted, hasSeenVoteGuide } = session;
   const t = useTranslations("joined");
   const locale = useLocale();
   const {
@@ -50,12 +52,36 @@ export function VoteCalendar({
     clearModeNotice,
   } = useMyVote(session);
   const weeksRef = useRevealOnChange(voteMode);
+  const weekdaysRef = useRef<HTMLDivElement>(null);
+  const toolsRef = useRef<HTMLButtonElement>(null);
+  const modesRef = useRef<HTMLDivElement>(null);
+  const guide = useVoteGuide(hasSeenVoteGuide);
+  const guideTargets = {
+    datesRef: weekdaysRef,
+    cellsRef: weeksRef,
+    toolsRef,
+    modesRef,
+  };
 
   const calendar = useMemo(
     () => buildDayCalendar(slots, locale),
     [slots, locale],
   );
   const { slotIdByDay } = calendar;
+
+  const { demoGrid } = guide;
+  const getShownDay = (slotId: string, isInDrag: boolean) => {
+    if (demoGrid) {
+      const isOn = demoGrid.slotIds.has(slotId);
+      return { isOn, wasOn: false, inDrag: demoGrid.isDragging && isOn };
+    }
+    return {
+      // A drag flips every day it covers, so preview the flipped state.
+      isOn: displaySelection.has(slotId) !== isInDrag,
+      wasOn: committedDisplaySelection.has(slotId),
+      inDrag: isInDrag,
+    };
+  };
 
   const isSelected = (day: CalendarDay) => {
     const slotId = slotIdByDay.get(day);
@@ -72,6 +98,15 @@ export function VoteCalendar({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <VoteGuide
+        step={guide.step}
+        slotUnit="DAY"
+        voteMode={voteMode}
+        targets={guideTargets}
+        onNext={guide.showNextStep}
+        onClose={guide.closeGuide}
+        onDemoGridChange={guide.setDemoGrid}
+      />
       <VoteInstruction
         slotUnit="DAY"
         voteMode={voteMode}
@@ -83,6 +118,7 @@ export function VoteCalendar({
         className={`relative ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 shadow rounded-lg border border-gray-200 dark:border-zinc-800 px-2 pb-2 sm:px-6 sm:pb-6`}
       >
         <MonthCalendar
+          weekdaysRef={weekdaysRef}
           weeksRef={weeksRef}
           sections={calendar.sections}
           weekHeightRem={3.5}
@@ -105,6 +141,10 @@ export function VoteCalendar({
               <div className="flex items-center justify-between gap-2 py-2">
                 <span className="px-1 text-sm font-medium">{month}</span>
                 <GridToolsMenu
+                  triggerRef={toolsRef}
+                  modesRef={modesRef}
+                  isShownByGuide={guide.step === "tools"}
+                  onOpenGuide={guide.openGuide}
                   slotUnit="DAY"
                   voteMode={voteMode}
                   onModeChange={setVoteMode}
@@ -121,7 +161,7 @@ export function VoteCalendar({
             label: (weekday) => t("toggleWeekday", { weekday }),
             onPick: toggleWeekday,
           }}
-          renderDay={(day, { inDrag, selectable }) => {
+          renderDay={(day, { inDrag: isInDrag, selectable }) => {
             const slotId = slotIdByDay.get(day);
             if (!selectable || !slotId) {
               return (
@@ -131,15 +171,14 @@ export function VoteCalendar({
               );
             }
 
-            // A drag flips every day it covers, so preview the flipped state.
-            const isOn = displaySelection.has(slotId) !== inDrag;
-            const wasOn = committedDisplaySelection.has(slotId);
+            const { isOn, wasOn, inDrag } = getShownDay(slotId, isInDrag);
             const change: VoteChange =
               isOn === wasOn ? "none" : isOn ? "added" : "removed";
             const state = getVoteCellState({ isSelected: isOn, change });
             const style = VOTE_CELL_STYLES[voteMode][state];
             return (
               <span
+                data-slot-id={slotId}
                 className={cn(
                   "relative flex size-full items-center justify-center rounded-md border border-gray-200 text-sm font-medium transition-colors duration-75 dark:border-zinc-700",
                   style.fill,

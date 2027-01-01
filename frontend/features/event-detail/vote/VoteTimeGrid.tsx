@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { useStickyActive } from "@/components/time-grid/hooks";
 import { useRevealOnChange } from "./state/useRevealOnChange";
+import { useVoteGuide } from "./state/useVoteGuide";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { BottomSheet } from "@/components/ui/Dialog";
@@ -19,18 +20,22 @@ import { SlotMatrix } from "./ui/SlotMatrix";
 import { GoogleCalendarPanel } from "./ui/GoogleCalendarPanel";
 import { GridToolsMenu } from "./ui/GridToolsMenu";
 import { VoteStatusBar } from "./ui/VoteStatusBar";
+import { VoteGuide } from "./ui/VoteGuide";
 import { VoteInstruction } from "./ui/VoteInstruction";
 
 export default function VoteTimeGrid({
   votingDeadline,
   ...props
 }: VoteTimeGridProps) {
-  const { eventId, currentUserHasVoted } = props;
+  const { eventId, currentUserHasVoted, hasSeenVoteGuide } = props;
   const tJoined = useTranslations("joined");
   const [isGoogleCalendarOpen, setIsGoogleCalendarOpen] = useState(false);
   const { sentinelRef, isStickyActive } = useStickyActive();
-  const { selection, pagination, matrix, googleCalendar } =
-    useVoteTimeGrid(props);
+  const guide = useVoteGuide(hasSeenVoteGuide);
+  const { selection, pagination, matrix, googleCalendar } = useVoteTimeGrid({
+    ...props,
+    demoGrid: guide.demoGrid,
+  });
 
   const {
     voteMode,
@@ -88,6 +93,10 @@ export default function VoteTimeGrid({
     markConflictsAsUnavailable,
   } = googleCalendar;
   const gridRef = useRevealOnChange(`${voteMode}-${granularity}`);
+  const datesRef = useRef<HTMLDivElement>(null);
+  const toolsRef = useRef<HTMLButtonElement>(null);
+  const modesRef = useRef<HTMLDivElement>(null);
+  const guideTargets = { datesRef, cellsRef: gridRef, toolsRef, modesRef };
   const firstTimeLabel =
     mergedTimeRows.length > 0
       ? formatMinutesToTime(mergedTimeRows[0].startMinute)
@@ -95,6 +104,15 @@ export default function VoteTimeGrid({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <VoteGuide
+        step={guide.step}
+        slotUnit="TIME"
+        voteMode={voteMode}
+        targets={guideTargets}
+        onNext={guide.showNextStep}
+        onClose={guide.closeGuide}
+        onDemoGridChange={guide.setDemoGrid}
+      />
       <VoteInstruction
         slotUnit="TIME"
         voteMode={voteMode}
@@ -134,6 +152,10 @@ export default function VoteTimeGrid({
                 />
               </div>
               <GridToolsMenu
+                triggerRef={toolsRef}
+                modesRef={modesRef}
+                isShownByGuide={guide.step === "tools"}
+                onOpenGuide={guide.openGuide}
                 slotUnit="TIME"
                 voteMode={voteMode}
                 onModeChange={setVoteMode}
@@ -152,15 +174,19 @@ export default function VoteTimeGrid({
               />
             </div>
 
-            <DateHeader
-              columns={columns.filter((column) =>
-                paginatedDates.includes(column.key),
-              )}
-              isDayFullySelected={isDayFullySelected}
-              onSelectDay={selectEntireDay}
-              firstTimeLabel={firstTimeLabel}
-              isStickyActive={isStickyActive}
-            />
+            <div ref={datesRef}>
+              <DateHeader
+                columns={columns.filter((column) =>
+                  paginatedDates.includes(column.key),
+                )}
+                isDayFullySelected={isDayFullySelected}
+                onSelectDay={selectEntireDay}
+                firstTimeLabel={firstTimeLabel}
+                isStickyActive={
+                  isStickyActive || Boolean(guide.demoGrid?.isScrolled)
+                }
+              />
+            </div>
           </div>
 
           <div

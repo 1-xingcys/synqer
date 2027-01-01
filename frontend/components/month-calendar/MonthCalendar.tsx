@@ -58,6 +58,7 @@ interface MonthCalendarProps {
    * first section's own heading.
    */
   renderToolbar?: (heading: string | undefined) => ReactNode;
+  weekdaysRef?: Ref<HTMLDivElement>;
   /** The weeks without the headers, for animating them. */
   weeksRef?: Ref<HTMLDivElement>;
   /** Makes the weekday headers clickable. */
@@ -94,6 +95,7 @@ export function MonthCalendar({
   quickTaps = true,
   enterFrom,
   renderToolbar,
+  weekdaysRef,
   weeksRef,
   weekdayAction,
   renderDay,
@@ -243,7 +245,7 @@ export function MonthCalendar({
         )}
       >
         {renderToolbar?.((sections[topSection] ?? sections[0])?.heading)}
-        <div role="row" className="grid grid-cols-7">
+        <div ref={weekdaysRef} role="row" className="grid grid-cols-7">
           {weekdays.map((weekday, column) => {
             const name = formatWeekdayLabel(weekday, locale, "long");
             const shortName = formatWeekdayLabel(

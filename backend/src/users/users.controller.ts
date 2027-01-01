@@ -1,6 +1,15 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { SessionAuthGuard } from '../auth/guards';
+import { CurrentUser } from '../auth/decorators';
 
 @Controller('users')
 export class UsersController {
@@ -14,5 +23,13 @@ export class UsersController {
   @UseGuards(SessionAuthGuard)
   async searchUsers(@Query('q') query: string) {
     return this.usersService.searchUsers(query);
+  }
+
+  /** Records that the voting guide was shown, so it does not open again. */
+  @Post('me/vote-guide/seen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(SessionAuthGuard)
+  async markVoteGuideSeen(@CurrentUser() userId: string): Promise<void> {
+    await this.usersService.markVoteGuideSeen(userId);
   }
 }

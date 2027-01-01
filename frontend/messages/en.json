@@ -260,6 +260,22 @@
       "question": "Free for all {unit, select, DAY {dates} other {times}}?",
       "action": "I'm always free"
     },
+    "voteGuide": {
+      "open": "How to vote",
+      "label": "How to use the voting page",
+      "skip": "Skip",
+      "next": "Next",
+      "done": "Got it",
+      "select": {
+        "title": "Tap or drag to select {unit, select, DAY {dates} other {times}}",
+        "body": "{unit, select, DAY {Tap a weekday above to select every date on that day.} other {Tap a date above to select the whole day.}}",
+        "scrollHint": "To scroll the page, swipe along the times on the left."
+      },
+      "tools": {
+        "title": "Only a few {unit, select, DAY {dates} other {times}} {otherMode, select, available {work} other {don't work}}?",
+        "body": "Mark the {unit, select, DAY {dates} other {times}} you're {otherMode, select, available {available} other {unavailable}} instead. {unit, select, DAY {Select all and clear are} other {Slot size, select all and clear are}} in this menu too."
+      }
+    },
     "modeNotice": {
       "switched": "Now marking when you're {mode, select, available {available} other {unavailable}}",
       "allAvailable": "All marked as available"

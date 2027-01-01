@@ -40,6 +40,8 @@ export default function VoteTab() {
     defaultVoteMode: toVoteMode(data.event.defaultVoteMode),
     shareVoteToChat: normalizeShareVoteToChat(data.event.shareVoteToChat),
     votingDeadline: data.event.votingDeadline,
+    // Missing while an older API is still being replaced by a deploy.
+    hasSeenVoteGuide: user.hasSeenVoteGuide !== false,
   };
 
   if (data.event.schedule.slotUnit === "DAY") {
