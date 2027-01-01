@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, useRef, useEffect } from "react";
-import { useLocale } from "next-intl";
-import { GridAxisColumn } from "../types";
+import { useLocale, useTranslations } from "next-intl";
+import { cn } from "@/lib/ui/utils";
+import type { GridAxisColumn } from "../types";
 import { formatAxisPageRange } from "../axisLabels";
 
 interface DatePaginationProps {
@@ -10,15 +11,28 @@ interface DatePaginationProps {
   currentPage: number;
   datesPerPage: number;
   onPageChange: (page: number) => void;
+  /** Draws attention to the next page. */
+  nextHighlight?: "steady" | "pulsing";
 }
+
+const pageButtonClass = (highlight?: DatePaginationProps["nextHighlight"]) =>
+  cn(
+    "flex items-center gap-1 px-2 sm:px-3 py-1.5 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+    highlight
+      ? "bg-sky-600 text-white hover:bg-sky-700"
+      : "text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700",
+    highlight === "pulsing" && "animate-attention",
+  );
 
 export function DatePagination({
   columns: axisColumns,
   currentPage,
   datesPerPage,
   onPageChange,
+  nextHighlight,
 }: DatePaginationProps) {
   const locale = useLocale();
+  const t = useTranslations("timeGrid");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const totalPages = Math.ceil(axisColumns.length / datesPerPage);
@@ -60,7 +74,8 @@ export function DatePagination({
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 0}
-        className="flex items-center gap-1 px-2 sm:px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        aria-label={t("previousPage")}
+        className={pageButtonClass()}
       >
         <svg
           className="w-4 h-4"
@@ -75,7 +90,7 @@ export function DatePagination({
             d="M15 19l-7-7 7-7"
           />
         </svg>
-        <span className="hidden sm:inline">Prev</span>
+        <span className="hidden sm:inline">{t("previousPage")}</span>
       </button>
 
       {/* Page indicator with dropdown */}
@@ -172,9 +187,10 @@ export function DatePagination({
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages - 1}
-        className="flex items-center gap-1 px-2 sm:px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        aria-label={t("nextPage")}
+        className={pageButtonClass(nextHighlight)}
       >
-        <span className="hidden sm:inline">Next</span>
+        <span className="hidden sm:inline">{t("nextPage")}</span>
         <svg
           className="w-4 h-4"
           fill="none"

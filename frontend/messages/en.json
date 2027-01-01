@@ -132,10 +132,10 @@
   "joined": {
     "title": "Joined Events",
     "description": "Events you're participating in",
-    "votingInstructionAvailableDeadline": "Vote for your available {unit, select, DAY {dates} other {times}} before {deadline}",
-    "votingInstructionAvailable": "Vote for your available {unit, select, DAY {dates} other {times}}",
-    "votingInstructionUnavailableDeadline": "Vote for your unavailable {unit, select, DAY {dates} other {times}} before {deadline}",
-    "votingInstructionUnavailable": "Vote for your unavailable {unit, select, DAY {dates} other {times}}",
+    "votingInstructionAvailableDeadline": "Vote for your <mode>available</mode> {unit, select, DAY {dates} other {times}} before {deadline}",
+    "votingInstructionAvailable": "Vote for your <mode>available</mode> {unit, select, DAY {dates} other {times}}",
+    "votingInstructionUnavailableDeadline": "Vote for your <mode>unavailable</mode> {unit, select, DAY {dates} other {times}} before {deadline}",
+    "votingInstructionUnavailable": "Vote for your <mode>unavailable</mode> {unit, select, DAY {dates} other {times}}",
     "pageHint": {
       "voting": {
         "title": "Vote Your Availability",
@@ -255,8 +255,15 @@
     "selectUnavailableMode": "Select your unavailable times",
     "dragToSelectAvailable": "Drag to select times you're available, or click dates to select entire days",
     "dragToSelectUnavailable": "Drag to select times you're NOT available, or click dates to select entire days",
-    "stagedVotePending": "You have unsubmitted vote changes",
-    "firstVotePending": "Your vote has not been submitted yet",
+    "stagedVotePending": "You have unsubmitted votes",
+    "allAvailablePrompt": {
+      "question": "Free for all {unit, select, DAY {dates} other {times}}?",
+      "action": "I'm always free"
+    },
+    "modeNotice": {
+      "switched": "Now marking when you're {mode, select, available {available} other {unavailable}}",
+      "allAvailable": "All marked as available"
+    },
     "confirmVote": "Confirm Votes",
     "confirmingVote": "Confirming...",
     "voteCommitSuccess": "Votes submitted",
@@ -951,6 +958,10 @@
     "preference": {
       "title": "Preference"
     }
+  },
+  "timeGrid": {
+    "previousPage": "Previous",
+    "nextPage": "Next"
   },
   "eventPreference": {
     "gridDefault": {

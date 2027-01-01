@@ -42,6 +42,8 @@ interface UseVoteSelectionReturn {
   toggleGroup: (slotIds: string[]) => void;
   clearSelection: () => void;
   selectAll: () => void;
+  /** Switch to picking available slots and select all of them. */
+  markAllAvailable: () => void;
   applyConflicts: (conflictingSlotIds: string[]) => void;
   isGroupSelected: (slotIds: string[]) => boolean;
 }
@@ -171,6 +173,11 @@ export function useVoteSelection({
     onSelectionCommit(addSlotIds, removeSlotIds, voteMode);
   }, [voteMode, allSlotIds, effectiveAvailableSlots, onSelectionCommit]);
 
+  const markAllAvailable = useCallback(() => {
+    setVoteModeState(VoteMode.AVAILABLE);
+    onSelectionCommit(allSlotIds, [], VoteMode.AVAILABLE);
+  }, [allSlotIds, onSelectionCommit]);
+
   const applyConflicts = useCallback(
     (conflictingSlotIds: string[]) => {
       const { addSlotIds, removeSlotIds } = getMarkUnavailableDiff(
@@ -192,6 +199,7 @@ export function useVoteSelection({
     toggleGroup,
     clearSelection,
     selectAll,
+    markAllAvailable,
     applyConflicts,
     isGroupSelected,
   };

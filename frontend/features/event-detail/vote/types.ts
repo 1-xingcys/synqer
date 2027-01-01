@@ -15,6 +15,14 @@ export interface StagedVote {
 
 export type CommitFeedback = "idle" | "success" | "error";
 
+/** A mode change to announce. */
+export interface ModeNotice {
+  /** Changes with every notice, so repeating one plays it again. */
+  id: number;
+  type: "switched" | "allAvailable";
+  mode: VoteMode;
+}
+
 /** What a vote needs, however the slots are laid out. */
 export interface VoteLayoutProps {
   slots: TimeSlot[];

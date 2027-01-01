@@ -132,10 +132,10 @@
   "joined": {
     "title": "加入的活動",
     "description": "您正在參與的活動",
-    "votingInstructionAvailableDeadline": "請在 {deadline} 前投票選擇你「可以」的{unit, select, DAY {日期} other {時間}}",
-    "votingInstructionAvailable": "投票選擇你「可以」的{unit, select, DAY {日期} other {時間}}",
-    "votingInstructionUnavailableDeadline": "請在 {deadline} 前投票選擇你「不行」的{unit, select, DAY {日期} other {時間}}",
-    "votingInstructionUnavailable": "投票選擇你「不行」的{unit, select, DAY {日期} other {時間}}",
+    "votingInstructionAvailableDeadline": "請在 {deadline} 前投票選擇你<mode>「可以」</mode>的{unit, select, DAY {日期} other {時間}}",
+    "votingInstructionAvailable": "投票選擇你<mode>「可以」</mode>的{unit, select, DAY {日期} other {時間}}",
+    "votingInstructionUnavailableDeadline": "請在 {deadline} 前投票選擇你<mode>「不行」</mode>的{unit, select, DAY {日期} other {時間}}",
+    "votingInstructionUnavailable": "投票選擇你<mode>「不行」</mode>的{unit, select, DAY {日期} other {時間}}",
     "pageHint": {
       "voting": {
         "title": "投票選擇時間",
@@ -255,8 +255,15 @@
     "selectUnavailableMode": "選擇你不行的時間",
     "dragToSelectAvailable": "拖曳選取你「可以」的時段，或點擊日期選取整天",
     "dragToSelectUnavailable": "拖曳選取你「不行」的時段，或點擊日期選取整天",
-    "stagedVotePending": "你有尚未提交的投票變更",
-    "firstVotePending": "你的投票尚未提交",
+    "stagedVotePending": "你有尚未提交的投票",
+    "allAvailablePrompt": {
+      "question": "所有{unit, select, DAY {日期} other {時間}}都可以？",
+      "action": "我都可以"
+    },
+    "modeNotice": {
+      "switched": "已切換為{mode, select, available {「可以」} other {「不行」}}模式",
+      "allAvailable": "已切換為「可以」模式並全選"
+    },
     "confirmVote": "確認投票",
     "confirmingVote": "確認中...",
     "voteCommitSuccess": "投票已提交",
@@ -951,6 +958,10 @@
     "preference": {
       "title": "Preference"
     }
+  },
+  "timeGrid": {
+    "previousPage": "上一頁",
+    "nextPage": "下一頁"
   },
   "eventPreference": {
     "gridDefault": {

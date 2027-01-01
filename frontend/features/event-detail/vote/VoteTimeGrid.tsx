@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { useStickyActive } from "@/components/time-grid/hooks";
+import { useRevealOnChange } from "./state/useRevealOnChange";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { BottomSheet } from "@/components/ui/Dialog";
@@ -17,7 +18,7 @@ import { GridLegend } from "./ui/GridLegend";
 import { SlotMatrix } from "./ui/SlotMatrix";
 import { GoogleCalendarPanel } from "./ui/GoogleCalendarPanel";
 import { GridToolsMenu } from "./ui/GridToolsMenu";
-import { VoteCommitBar } from "./ui/VoteCommitBar";
+import { VoteStatusBar } from "./ui/VoteStatusBar";
 import { VoteInstruction } from "./ui/VoteInstruction";
 
 export default function VoteTimeGrid({
@@ -36,10 +37,14 @@ export default function VoteTimeGrid({
     setVoteMode,
     clearSelection,
     selectAll,
+    markAllAvailable,
+    isMarkingAllAvailable,
     hasStagedVoteDraft,
     commitStagedVotes,
     isCommitting,
     commitFeedback,
+    modeNotice,
+    clearModeNotice,
     isDayFullySelected,
     selectEntireDay,
   } = selection;
@@ -50,6 +55,7 @@ export default function VoteTimeGrid({
     currentPage,
     datesPerPage,
     handlePageChange,
+    unseenPagesReminder,
   } = pagination;
 
   const {
@@ -81,6 +87,7 @@ export default function VoteTimeGrid({
     disconnectGoogleCalendar,
     markConflictsAsUnavailable,
   } = googleCalendar;
+  const gridRef = useRevealOnChange(`${voteMode}-${granularity}`);
   const firstTimeLabel =
     mergedTimeRows.length > 0
       ? formatMinutesToTime(mergedTimeRows[0].startMinute)
@@ -92,6 +99,8 @@ export default function VoteTimeGrid({
         slotUnit="TIME"
         voteMode={voteMode}
         votingDeadline={votingDeadline}
+        modeNotice={modeNotice}
+        onModeNoticeEnd={clearModeNotice}
       />
       <div
         className={`relative ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 shadow rounded-lg overflow-visible border border-gray-200 dark:border-zinc-800 px-2 pb-2 sm:px-6 sm:pb-6`}
@@ -102,12 +111,17 @@ export default function VoteTimeGrid({
           <div
             className={`sticky top-0 ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 backdrop-blur supports-[backdrop-filter]:bg-white/100 dark:supports-[backdrop-filter]:bg-zinc-900/100 space-y-2 sm:space-y-4`}
           >
-            <VoteCommitBar
+            <VoteStatusBar
               hasStagedVoteDraft={hasStagedVoteDraft}
               hasCommittedVote={currentUserHasVoted}
               isCommitting={isCommitting}
               commitFeedback={commitFeedback}
               onCommit={commitStagedVotes}
+              voteMode={voteMode}
+              slotUnit="TIME"
+              onMarkAllAvailable={markAllAvailable}
+              isMarkingAllAvailable={isMarkingAllAvailable}
+              hasUnseenPages={unseenPagesReminder !== undefined}
             />
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
@@ -116,6 +130,7 @@ export default function VoteTimeGrid({
                   currentPage={currentPage}
                   datesPerPage={datesPerPage}
                   onPageChange={handlePageChange}
+                  nextHighlight={unseenPagesReminder}
                 />
               </div>
               <GridToolsMenu
@@ -149,7 +164,8 @@ export default function VoteTimeGrid({
           </div>
 
           <div
-            className="select-none transition-opacity duration-200 touch-pan-y"
+            ref={gridRef}
+            className="select-none touch-pan-y"
             onMouseUp={handleGridMouseUp}
           >
             <div className="relative">
