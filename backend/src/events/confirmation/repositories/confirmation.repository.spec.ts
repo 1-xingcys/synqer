@@ -141,24 +141,34 @@ describe('ConfirmationRepository', () => {
     });
   });
 
-  describe('updateConfirmedSlotsInTransaction', () => {
-    it('should update confirmed slots in a transaction', async () => {
-      const eventId = 'event-123';
-      const slotIds = ['slot-1', 'slot-2'];
+  describe('runInConfirmationLock', () => {
+    it("takes the event's advisory lock before running the callback", async () => {
+      const order: string[] = [];
+      const mockTx = {
+        $executeRaw: jest.fn((..._args: unknown[]) => {
+          order.push('lock');
+          return Promise.resolve(1);
+        }),
+      };
+      mockPrismaService.$transaction.mockImplementation(
+        async (callback: (tx: unknown) => Promise<unknown>) => callback(mockTx),
+      );
 
-      mockPrismaService.$transaction.mockImplementation(async (callback) => {
-        const mockPrisma = {
-          confirmedEventTimeSlot: {
-            deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-            createMany: jest.fn().mockResolvedValue({ count: 2 }),
-          },
-        };
-        return callback(mockPrisma);
-      });
+      const result = await repository.runInConfirmationLock(
+        'event-123',
+        (tx) => {
+          order.push('callback');
+          expect(tx).toBe(mockTx);
+          return Promise.resolve('done');
+        },
+      );
 
-      await repository.updateConfirmedSlotsInTransaction(eventId, slotIds);
-
-      expect(prismaService.$transaction).toHaveBeenCalled();
+      expect(order).toEqual(['lock', 'callback']);
+      expect(result).toBe('done');
+      // Tagged-template call: the interpolated values land after the strings.
+      expect(mockTx.$executeRaw.mock.calls[0][1]).toBe(
+        'confirmation:event-123',
+      );
     });
   });
 

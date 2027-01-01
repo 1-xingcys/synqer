@@ -1,10 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { ConfirmationService } from './confirmation.service';
 import { ConfirmationRepository } from '../repositories/confirmation.repository';
 import { EventStatusService } from '../../shared/services/event-status.service';
 import { EventAuthorizationService } from '../../shared/services/event-authorization.service';
 import { TimeSlotRepository } from '../../shared/repositories/time-slot.repository';
+
+/** The transaction client the lock hands to its callback. */
+const mockTransactionClient = {} as unknown as Prisma.TransactionClient;
 
 describe('ConfirmationService', () => {
   let service: ConfirmationService;
@@ -15,7 +19,7 @@ describe('ConfirmationService', () => {
 
   const mockConfirmationRepository = {
     findSlotsByIdsAndEventId: jest.fn(),
-    updateConfirmedSlotsInTransaction: jest.fn(),
+    replaceConfirmedSlots: jest.fn(),
     findEventWithConfirmedSlots: jest.fn(),
     deleteAllConfirmedSlots: jest.fn(),
     findEventBasicInfo: jest.fn(),
@@ -23,7 +27,13 @@ describe('ConfirmationService', () => {
     findStagedConfirmation: jest.fn(),
     upsertStagedConfirmation: jest.fn(),
     deleteStagedConfirmation: jest.fn(),
-    commitStagedConfirmationInTransaction: jest.fn(),
+    commitStagedConfirmation: jest.fn(),
+    runInConfirmationLock: jest.fn(
+      async (
+        _eventId: string,
+        fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
+      ) => fn(mockTransactionClient),
+    ),
   };
 
   const mockEventStatusService = {
@@ -97,7 +107,7 @@ describe('ConfirmationService', () => {
 
       mockEventAuthorizationService.verifyOwner.mockResolvedValue(undefined);
       mockConfirmationRepository.findSlotsByIdsAndEventId.mockResolvedValue(mockSlots);
-      mockConfirmationRepository.updateConfirmedSlotsInTransaction.mockResolvedValue(undefined);
+      mockConfirmationRepository.replaceConfirmedSlots.mockResolvedValue(undefined);
       mockConfirmationRepository.findEventWithConfirmedSlots.mockResolvedValue(mockUpdatedEvent);
       mockEventStatusService.computeEventStatus.mockReturnValue('CONFIRMED');
 
@@ -105,7 +115,11 @@ describe('ConfirmationService', () => {
 
       expect(eventAuthorizationService.verifyOwner).toHaveBeenCalledWith(eventId, userId);
       expect(confirmationRepository.findSlotsByIdsAndEventId).toHaveBeenCalledWith(eventId, ['slot-1', 'slot-2']);
-      expect(confirmationRepository.updateConfirmedSlotsInTransaction).toHaveBeenCalledWith(eventId, ['slot-1', 'slot-2']);
+      expect(confirmationRepository.replaceConfirmedSlots).toHaveBeenCalledWith(
+        eventId,
+        ['slot-1', 'slot-2'],
+        mockTransactionClient,
+      );
       expect(result).toEqual({
         id: eventId,
         confirmedSlotIds: ['slot-1', 'slot-2'],
@@ -144,7 +158,7 @@ describe('ConfirmationService', () => {
 
       mockEventAuthorizationService.verifyOwner.mockResolvedValue(undefined);
       mockConfirmationRepository.findSlotsByIdsAndEventId.mockResolvedValue(mockSlots);
-      mockConfirmationRepository.updateConfirmedSlotsInTransaction.mockResolvedValue(undefined);
+      mockConfirmationRepository.replaceConfirmedSlots.mockResolvedValue(undefined);
       mockConfirmationRepository.findEventWithConfirmedSlots.mockResolvedValue(mockUpdatedEvent);
       mockEventStatusService.computeEventStatus.mockReturnValue('CONFIRMED');
 
@@ -172,7 +186,7 @@ describe('ConfirmationService', () => {
 
       mockEventAuthorizationService.verifyOwner.mockResolvedValue(undefined);
       mockConfirmationRepository.findSlotsByIdsAndEventId.mockResolvedValue(mockSlots);
-      mockConfirmationRepository.updateConfirmedSlotsInTransaction.mockResolvedValue(undefined);
+      mockConfirmationRepository.replaceConfirmedSlots.mockResolvedValue(undefined);
       mockConfirmationRepository.findEventWithConfirmedSlots.mockResolvedValue(null);
 
       await expect(service.confirmEventTime(eventId, userId, dto)).rejects.toThrow(
@@ -201,7 +215,10 @@ describe('ConfirmationService', () => {
       const result = await service.cancelConfirmedTime(eventId, userId);
 
       expect(eventAuthorizationService.verifyOwner).toHaveBeenCalledWith(eventId, userId);
-      expect(confirmationRepository.deleteAllConfirmedSlots).toHaveBeenCalledWith(eventId);
+      expect(confirmationRepository.deleteAllConfirmedSlots).toHaveBeenCalledWith(
+        eventId,
+        mockTransactionClient,
+      );
       expect(eventStatusService.computeEventStatus).toHaveBeenCalledWith({
         eventType: mockUpdatedEvent.type,
         votingDeadline: mockUpdatedEvent.votingDeadline,
@@ -248,6 +265,7 @@ describe('ConfirmationService', () => {
         eventId,
         ['slot-1', 'slot-2'],
         ['slot-1'],
+        mockTransactionClient,
       );
       expect(result).toEqual({
         success: true,
@@ -268,7 +286,7 @@ describe('ConfirmationService', () => {
         baselineSlotIds: [],
         updatedAt: new Date('2026-03-14T00:00:00.000Z'),
       });
-      mockConfirmationRepository.commitStagedConfirmationInTransaction.mockResolvedValue(
+      mockConfirmationRepository.commitStagedConfirmation.mockResolvedValue(
         undefined,
       );
       mockConfirmationRepository.findEventWithConfirmedSlots.mockResolvedValue({
@@ -289,9 +307,10 @@ describe('ConfirmationService', () => {
 
       const result = await service.commitStagedConfirmation(eventId, userId);
 
-      expect(confirmationRepository.commitStagedConfirmationInTransaction).toHaveBeenCalledWith(
+      expect(confirmationRepository.commitStagedConfirmation).toHaveBeenCalledWith(
         eventId,
         ['slot-1'],
+        mockTransactionClient,
       );
       expect(result).toEqual({
         id: eventId,

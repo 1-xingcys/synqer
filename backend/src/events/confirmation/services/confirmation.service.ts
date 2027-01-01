@@ -9,7 +9,7 @@ import { EventAuthorizationService } from '../../shared/services/event-authoriza
 import { TimeSlotRepository } from '../../shared/repositories/time-slot.repository';
 
 /**
- * 活動時間確認服務（業務邏輯層）
+ * Event time confirmation service (business logic layer)
  */
 @Injectable()
 export class ConfirmationService {
@@ -21,7 +21,7 @@ export class ConfirmationService {
   ) {}
 
   /**
-   * 確認活動時間（僅限活動擁有者）
+   * Confirm the event time (owner only)
    */
   async confirmEventTime(
     eventId: string,
@@ -30,10 +30,10 @@ export class ConfirmationService {
   ) {
     await this.eventAuthorizationService.verifyOwner(eventId, userId);
 
-    // 去重 slotIds
+    // Deduplicate slotIds
     const uniqueSlotIds = [...new Set(dto.slotIds)];
 
-    // 驗證所有 slotIds 都屬於這個活動
+    // Check every slotId belongs to this event
     const slots = await this.confirmationRepository.findSlotsByIdsAndEventId(
       eventId,
       uniqueSlotIds,
@@ -45,17 +45,19 @@ export class ConfirmationService {
       );
     }
 
-    // 使用 transaction 更新確認的時段
-    await this.confirmationRepository.updateConfirmedSlotsInTransaction(
-      eventId,
-      uniqueSlotIds,
+    await this.confirmationRepository.runInConfirmationLock(eventId, (tx) =>
+      this.confirmationRepository.replaceConfirmedSlots(
+        eventId,
+        uniqueSlotIds,
+        tx,
+      ),
     );
 
-    // 查詢更新後的資料並回傳實際儲存的結果
+    // Read back what was actually stored
     const updatedEvent =
       await this.confirmationRepository.findEventWithConfirmedSlots(eventId);
 
-    // 理論上不會發生（verifyOwner 已驗證），但作為防禦性檢查
+    // Defensive: verifyOwner has already checked the event exists
     if (!updatedEvent) {
       throw new BadRequestException('Event not found');
     }
@@ -73,7 +75,7 @@ export class ConfirmationService {
   }
 
   /**
-   * 更新 staged confirmation 草稿
+   * Update the staged confirmation draft incrementally
    */
   async updateStagedConfirmation(
     eventId: string,
@@ -101,76 +103,98 @@ export class ConfirmationService {
       ...uniqueRemoveSlotIds,
     ]);
 
-    const existing =
-      await this.confirmationRepository.findStagedConfirmation(eventId);
-
-    let baseSlotIds: string[];
-    let baselineSlotIds: string[];
-
-    if (existing) {
-      baseSlotIds = this.toCanonicalSlotIds(allSlotIds, existing.slotIds);
-      baselineSlotIds = this.toCanonicalSlotIds(
-        allSlotIds,
-        existing.baselineSlotIds,
-      );
-    } else {
-      const confirmedSlotIds =
-        await this.confirmationRepository.findConfirmedSlotIds(eventId);
-      baselineSlotIds = this.toCanonicalSlotIds(allSlotIds, confirmedSlotIds);
-      baseSlotIds = [...baselineSlotIds];
-    }
-
-    const nextSlotIds = new Set(baseSlotIds);
-    uniqueAddSlotIds.forEach((slotId) => nextSlotIds.add(slotId));
-    uniqueRemoveSlotIds.forEach((slotId) => nextSlotIds.delete(slotId));
-
-    const nextCanonicalSlotIds = this.toCanonicalSlotIds(
-      allSlotIds,
-      nextSlotIds,
-    );
-
-    if (this.areSameSlotIds(nextCanonicalSlotIds, baselineSlotIds)) {
-      if (existing) {
-        await this.confirmationRepository.deleteStagedConfirmation(eventId);
-      }
-      return {
-        success: true,
-        stagedSlotCount: 0,
-      };
-    }
-
-    await this.confirmationRepository.upsertStagedConfirmation(
+    // The draft is read, changed and written back whole, so overlapping
+    // requests would otherwise overwrite each other's slots.
+    return this.confirmationRepository.runInConfirmationLock(
       eventId,
-      nextCanonicalSlotIds,
-      baselineSlotIds,
-    );
+      async (tx) => {
+        const existing =
+          await this.confirmationRepository.findStagedConfirmation(eventId, tx);
 
-    return {
-      success: true,
-      stagedSlotCount: nextCanonicalSlotIds.length,
-    };
+        let baseSlotIds: string[];
+        let baselineSlotIds: string[];
+
+        if (existing) {
+          baseSlotIds = this.toCanonicalSlotIds(allSlotIds, existing.slotIds);
+          baselineSlotIds = this.toCanonicalSlotIds(
+            allSlotIds,
+            existing.baselineSlotIds,
+          );
+        } else {
+          const confirmedSlotIds =
+            await this.confirmationRepository.findConfirmedSlotIds(eventId, tx);
+          baselineSlotIds = this.toCanonicalSlotIds(
+            allSlotIds,
+            confirmedSlotIds,
+          );
+          baseSlotIds = [...baselineSlotIds];
+        }
+
+        const nextSlotIds = new Set(baseSlotIds);
+        uniqueAddSlotIds.forEach((slotId) => nextSlotIds.add(slotId));
+        uniqueRemoveSlotIds.forEach((slotId) => nextSlotIds.delete(slotId));
+
+        const nextCanonicalSlotIds = this.toCanonicalSlotIds(
+          allSlotIds,
+          nextSlotIds,
+        );
+
+        if (this.areSameSlotIds(nextCanonicalSlotIds, baselineSlotIds)) {
+          if (existing) {
+            await this.confirmationRepository.deleteStagedConfirmation(
+              eventId,
+              tx,
+            );
+          }
+          return {
+            success: true,
+            stagedSlotCount: 0,
+          };
+        }
+
+        await this.confirmationRepository.upsertStagedConfirmation(
+          eventId,
+          nextCanonicalSlotIds,
+          baselineSlotIds,
+          tx,
+        );
+
+        return {
+          success: true,
+          stagedSlotCount: nextCanonicalSlotIds.length,
+        };
+      },
+    );
   }
 
   /**
-   * 提交 staged confirmation 草稿為正式 confirmed time
+   * Commit the staged confirmation draft into the confirmed time
    */
   async commitStagedConfirmation(eventId: string, userId: string) {
     await this.eventAuthorizationService.verifyOwner(eventId, userId);
 
     const allSlotIds = await this.timeSlotRepository.findIdsByEventId(eventId);
-    const staged =
-      await this.confirmationRepository.findStagedConfirmation(eventId);
-
-    if (!staged) {
-      throw new BadRequestException('尚無暫存活動時間可提交');
-    }
-
-    const uniqueSlotIds = [...new Set(staged.slotIds)];
-    this.validateSlotIdsBelongToEvent(allSlotIds, uniqueSlotIds);
-
-    await this.confirmationRepository.commitStagedConfirmationInTransaction(
+    await this.confirmationRepository.runInConfirmationLock(
       eventId,
-      uniqueSlotIds,
+      async (tx) => {
+        const staged = await this.confirmationRepository.findStagedConfirmation(
+          eventId,
+          tx,
+        );
+
+        if (!staged) {
+          throw new BadRequestException('尚無暫存活動時間可提交');
+        }
+
+        const uniqueSlotIds = [...new Set(staged.slotIds)];
+        this.validateSlotIdsBelongToEvent(allSlotIds, uniqueSlotIds);
+
+        await this.confirmationRepository.commitStagedConfirmation(
+          eventId,
+          uniqueSlotIds,
+          tx,
+        );
+      },
     );
 
     const updatedEvent =
@@ -195,13 +219,14 @@ export class ConfirmationService {
   }
 
   /**
-   * 取消確認的活動時間（僅限活動擁有者）
+   * Cancel the confirmed event time (owner only)
    */
   async cancelConfirmedTime(eventId: string, userId: string) {
     await this.eventAuthorizationService.verifyOwner(eventId, userId);
 
-    // 刪除所有確認的時段
-    await this.confirmationRepository.deleteAllConfirmedSlots(eventId);
+    await this.confirmationRepository.runInConfirmationLock(eventId, (tx) =>
+      this.confirmationRepository.deleteAllConfirmedSlots(eventId, tx),
+    );
 
     const updatedEvent =
       await this.confirmationRepository.findEventBasicInfo(eventId);
@@ -222,11 +247,13 @@ export class ConfirmationService {
   }
 
   /**
-   * 捨棄 staged confirmation 草稿
+   * Discard the staged confirmation draft
    */
   async discardStagedConfirmation(eventId: string, userId: string) {
     await this.eventAuthorizationService.verifyOwner(eventId, userId);
-    await this.confirmationRepository.deleteStagedConfirmation(eventId);
+    await this.confirmationRepository.runInConfirmationLock(eventId, (tx) =>
+      this.confirmationRepository.deleteStagedConfirmation(eventId, tx),
+    );
     return { success: true };
   }
 
