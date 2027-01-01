@@ -285,7 +285,7 @@ model EventStagedVote {
   eventId   String
   userId    String
   slotIds         String[] @default([])
-  baselineSlotIds String[] @default([]) // Baseline available slots when the draft was created; used to tell whether staged is back to its initial state
+  baselineSlotIds String[] @default([]) // What the draft counts as unchanged from: the saved vote, or the last mode's default before a first vote
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

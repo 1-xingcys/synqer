@@ -89,6 +89,25 @@ describe('VoteService (integration)', () => {
     });
   });
 
+  describe('switching modes during a first vote', () => {
+    it('saves a vote that marks every slot unavailable', async () => {
+      const { eventId, userId, slotIds } = await seedVotingEvent(prisma, {
+        slotCount: 2,
+      });
+
+      await service.updateStagedVotes(eventId, userId, add(slotIds[0]));
+      await service.updateStagedVotes(eventId, userId, {
+        removeSlotIds: [slotIds[0]],
+        voteMode: VoteMode.UNAVAILABLE,
+      });
+      await service.commitStagedVotes(eventId, userId);
+
+      const state = await readVoterState(prisma, eventId, userId);
+      expect(state.hasVoted).toBe(true);
+      expect(state.committed).toEqual([]);
+    });
+  });
+
   describe('commitStagedVotes racing updateStagedVotes', () => {
     it('keeps a PATCH that lands while the commit is in flight', async () => {
       const { eventId, userId, slotIds } = await seedVotingEvent(prisma, {

@@ -65,47 +65,34 @@ export class VoteService {
           tx,
         );
 
-        let baseAvailableSlotIds: string[];
-        let baselineSlotIds: string[];
-
-        if (existingStagedVote) {
-          baseAvailableSlotIds = this.toCanonicalSlotIds(
-            allSlotIds,
-            existingStagedVote.slotIds,
+        const participantVoteStatus =
+          await this.voteRepository.findParticipantVoteStatus(
+            eventId,
+            userId,
+            tx,
           );
 
-          baselineSlotIds = this.toCanonicalSlotIds(
-            allSlotIds,
-            existingStagedVote.baselineSlotIds,
-          );
+        let savedSlotIds: string[];
+        if (!participantVoteStatus?.hasVoted) {
+          // Nothing is saved yet, so the mode decides what "unchanged" means.
+          // It can differ from the mode the draft was started in.
+          savedSlotIds = voteMode === VoteMode.UNAVAILABLE ? allSlotIds : [];
+        } else if (existingStagedVote) {
+          savedSlotIds = existingStagedVote.baselineSlotIds;
         } else {
-          const participantVoteStatus =
-            await this.voteRepository.findParticipantVoteStatus(
-              eventId,
-              userId,
-              tx,
-            );
-          const hasVoted = Boolean(participantVoteStatus?.hasVoted);
-
-          if (hasVoted) {
-            baseAvailableSlotIds =
-              await this.voteRepository.findUserCommittedSlotIds(
-                eventId,
-                userId,
-                tx,
-              );
-          } else if (voteMode === VoteMode.UNAVAILABLE) {
-            baseAvailableSlotIds = allSlotIds;
-          } else {
-            baseAvailableSlotIds = [];
-          }
-
-          baselineSlotIds = this.toCanonicalSlotIds(
-            allSlotIds,
-            baseAvailableSlotIds,
+          savedSlotIds = await this.voteRepository.findUserCommittedSlotIds(
+            eventId,
+            userId,
+            tx,
           );
-          baseAvailableSlotIds = [...baselineSlotIds];
         }
+
+        const baselineSlotIds = this.toCanonicalSlotIds(
+          allSlotIds,
+          savedSlotIds,
+        );
+        const baseAvailableSlotIds =
+          existingStagedVote?.slotIds ?? baselineSlotIds;
 
         const nextAvailableSlotIds = new Set(baseAvailableSlotIds);
         uniqueAddSlotIds.forEach((slotId) => nextAvailableSlotIds.add(slotId));

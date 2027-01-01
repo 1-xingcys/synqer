@@ -200,6 +200,9 @@ describe('VoteService', () => {
         'slot-2',
         'slot-3',
       ]);
+      mockVoteRepository.findParticipantVoteStatus.mockResolvedValue({
+        hasVoted: true,
+      });
       mockVoteRepository.findUserStagedVote.mockResolvedValue({
         slotIds: ['slot-1'],
         baselineSlotIds: ['slot-1'],
@@ -275,6 +278,9 @@ describe('VoteService', () => {
         'slot-2',
         'slot-3',
       ]);
+      mockVoteRepository.findParticipantVoteStatus.mockResolvedValue({
+        hasVoted: true,
+      });
       mockVoteRepository.findUserStagedVote.mockResolvedValue({
         slotIds: ['slot-1', 'slot-2'],
         baselineSlotIds: ['slot-1'],
@@ -294,6 +300,71 @@ describe('VoteService', () => {
       );
       expect(voteRepository.upsertStagedVote).not.toHaveBeenCalled();
       expect(result).toEqual({ success: true, stagedSlotCount: 0 });
+    });
+
+    describe('when a first-time voter switches modes', () => {
+      const allSlotIds = ['slot-1', 'slot-2'];
+      const update = (
+        draft: { slotIds: string[]; baselineSlotIds: string[] },
+        dto: Parameters<VoteService['updateStagedVotes']>[2],
+      ) => {
+        mockVoteRepository.findEventVotingInfo.mockResolvedValue({
+          votingDeadline: null,
+          isDeleted: false,
+        });
+        mockTimeSlotRepository.findIdsByEventId.mockResolvedValue(allSlotIds);
+        mockVoteRepository.findUserStagedVote.mockResolvedValue({
+          ...draft,
+          updatedAt: new Date(),
+        });
+        return service.updateStagedVotes('event-123', 'user-123', dto);
+      };
+      const expectDraft = (slotIds: string[], baselineSlotIds: string[]) => {
+        expect(voteRepository.deleteStagedVote).not.toHaveBeenCalled();
+        expect(voteRepository.upsertStagedVote).toHaveBeenCalledWith(
+          'event-123',
+          'user-123',
+          slotIds,
+          baselineSlotIds,
+          mockTransactionClient,
+        );
+      };
+
+      it('keeps a draft that marks every slot unavailable', async () => {
+        await update(
+          { slotIds: ['slot-1'], baselineSlotIds: [] },
+          { removeSlotIds: ['slot-1'], voteMode: VoteMode.UNAVAILABLE },
+        );
+        expectDraft([], allSlotIds);
+      });
+
+      it('keeps a draft that marks every slot available', async () => {
+        await update(
+          { slotIds: ['slot-2'], baselineSlotIds: allSlotIds },
+          { addSlotIds: ['slot-1'], voteMode: VoteMode.AVAILABLE },
+        );
+        expectDraft(allSlotIds, []);
+      });
+
+      it('drops the draft once nothing is marked in the new mode', async () => {
+        await update(
+          { slotIds: ['slot-1'], baselineSlotIds: [] },
+          { addSlotIds: ['slot-2'], voteMode: VoteMode.UNAVAILABLE },
+        );
+        expect(voteRepository.deleteStagedVote).toHaveBeenCalled();
+        expect(voteRepository.upsertStagedVote).not.toHaveBeenCalled();
+      });
+
+      it('keeps comparing with the saved vote after voting once', async () => {
+        mockVoteRepository.findParticipantVoteStatus.mockResolvedValue({
+          hasVoted: true,
+        });
+        await update(
+          { slotIds: allSlotIds, baselineSlotIds: ['slot-1'] },
+          { removeSlotIds: ['slot-2'], voteMode: VoteMode.UNAVAILABLE },
+        );
+        expect(voteRepository.deleteStagedVote).toHaveBeenCalled();
+      });
     });
 
     it('should throw ForbiddenException when user is not expected participant', async () => {

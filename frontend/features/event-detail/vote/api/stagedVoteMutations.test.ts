@@ -240,6 +240,52 @@ describe("createPatchStagedVotesMutationOptions", () => {
     await flush();
   });
 
+  describe("when a first-time voter switches modes", () => {
+    const patchDrafts = async (...patches: PatchStagedVotesVariables[]) => {
+      patchStagedVotesApiMock.mockResolvedValue({
+        success: true,
+        stagedSlotCount: 0,
+      });
+      patches.forEach((patch) => fire(queryClient, patch));
+      await flush();
+      return queryClient.getQueryData<EventDetailResponse>(
+        eventDetailKeys.detail(eventId),
+      )?.stagedVote;
+    };
+    const inUnavailableMode = (
+      patch: Partial<PatchStagedVotesVariables>,
+    ): PatchStagedVotesVariables => ({
+      addSlotIds: [],
+      removeSlotIds: [],
+      ...patch,
+      voteMode: VoteMode.UNAVAILABLE,
+    });
+
+    it("keeps a draft that marks every slot unavailable", async () => {
+      const draft = await patchDrafts(
+        addSlot("slot-1"),
+        inUnavailableMode({ removeSlotIds: ["slot-1"] }),
+      );
+      expect(draft).toMatchObject({ slotIds: [] });
+    });
+
+    it("keeps a draft that marks every slot available", async () => {
+      const draft = await patchDrafts(
+        inUnavailableMode({ removeSlotIds: ["slot-1"] }),
+        addSlot("slot-1"),
+      );
+      expect(draft).toMatchObject({ slotIds: ["slot-1", "slot-2", "slot-3"] });
+    });
+
+    it("drops the draft once nothing is marked in the new mode", async () => {
+      const draft = await patchDrafts(
+        addSlot("slot-1"),
+        inUnavailableMode({ addSlotIds: ["slot-2", "slot-3"] }),
+      );
+      expect(draft).toBeNull();
+    });
+  });
+
   it("stacks a queued patch on the draft of the one in flight", async () => {
     const first = deferred<PatchResponse>();
     const second = deferred<PatchResponse>();
