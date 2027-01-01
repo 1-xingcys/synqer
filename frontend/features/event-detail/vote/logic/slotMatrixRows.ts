@@ -3,6 +3,7 @@ import type { MergedTimeRow, TimeSlot } from "@/components/time-grid/types";
 import { axisSpanOfSlot, isAxisGap } from "@/lib/event/axisSpan";
 import type { GoogleCalendarCell } from "./googleCalendarCells";
 import type { SlotCellData } from "./slotCellData";
+import { getVoteChange, type VoteChange } from "./voteChange";
 
 /**
  * Everything `TimeSlotCell` renders from, and nothing else.
@@ -22,7 +23,8 @@ export interface SlotMatrixCell {
   mergedSlotIdsAttr: string;
   isSelected: boolean;
   isPartiallySelected: boolean;
-  selectionTone: "none" | "committed" | "staged";
+  /** Unsubmitted change, including the one a drag in progress would make. */
+  change: VoteChange;
   /** True only while a drag is in progress and this cell is inside the rectangle. */
   inRectangle: boolean;
   rectEdgeTop: boolean;
@@ -51,7 +53,6 @@ export interface BuildSlotMatrixRowsInput {
   slotsByDate: Record<string, TimeSlot[]>;
   displaySelection: Set<string>;
   committedDisplaySelection: Set<string>;
-  hasStagedVoteDraft: boolean;
   /** Null unless a drag is in progress; carries the rectangle while one is. */
   dragRect: SlotMatrixDragRect | null;
   getCellData: (rowIndex: number, dateKey: string) => SlotCellData;
@@ -76,7 +77,6 @@ export function buildSlotMatrixRows({
   slotsByDate,
   displaySelection,
   committedDisplaySelection,
-  hasStagedVoteDraft,
   dragRect,
   getCellData,
   getGoogleCalendarCell,
@@ -104,13 +104,8 @@ export function buildSlotMatrixRows({
       const { slotIds, mergedSlotIdsAttr } = getCellData(rowIndex, dateKey);
 
       let selectedCount = 0;
-      let differsFromCommitted = false;
       for (const slotId of slotIds) {
-        const isSlotSelected = displaySelection.has(slotId);
-        if (isSlotSelected) selectedCount++;
-        if (isSlotSelected !== committedDisplaySelection.has(slotId)) {
-          differsFromCommitted = true;
-        }
+        if (displaySelection.has(slotId)) selectedCount++;
       }
 
       const isSelected =
@@ -118,11 +113,11 @@ export function buildSlotMatrixRows({
       const isPartiallySelected =
         selectedCount > 0 && selectedCount < row.slotIndices.length;
 
-      const selectionTone: SlotMatrixCell["selectionTone"] = isSelected
-        ? hasStagedVoteDraft && differsFromCommitted
-          ? "staged"
-          : "committed"
-        : "none";
+      const change = getVoteChange(
+        slotIds,
+        displaySelection,
+        committedDisplaySelection,
+      );
 
       let inRectangle = false;
       let rectEdgeTop = false;
@@ -156,7 +151,7 @@ export function buildSlotMatrixRows({
         mergedSlotIdsAttr,
         isSelected,
         isPartiallySelected,
-        selectionTone,
+        change,
         inRectangle,
         rectEdgeTop,
         rectEdgeBottom,

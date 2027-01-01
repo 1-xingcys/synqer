@@ -23,7 +23,7 @@ const MEMO_COMPARED_FIELDS = [
   "mergedSlotIdsAttr",
   "isSelected",
   "isPartiallySelected",
-  "selectionTone",
+  "change",
   "inRectangle",
   "rectEdgeTop",
   "rectEdgeBottom",
@@ -102,7 +102,6 @@ function buildRows({
   dragRect = null,
   displaySelection = new Set<string>(),
   committedDisplaySelection = new Set<string>(),
-  hasStagedVoteDraft = false,
   getCellData,
 }: Partial<BuildSlotMatrixRowsInput> &
   Pick<BuildSlotMatrixRowsInput, "getCellData">): SlotMatrixRow[] {
@@ -110,7 +109,6 @@ function buildRows({
     ...fixture,
     displaySelection,
     committedDisplaySelection,
-    hasStagedVoteDraft,
     dragRect,
     getCellData,
     getGoogleCalendarCell: () => EMPTY_GOOGLE_CALENDAR_CELL,
@@ -292,46 +290,31 @@ describe("buildSlotMatrixRows", () => {
 
     expect(partialCell.isSelected).toBe(false);
     expect(partialCell.isPartiallySelected).toBe(true);
-    expect(partialCell.selectionTone).toBe("none");
     expect(fullCell.isSelected).toBe(true);
     expect(fullCell.isPartiallySelected).toBe(false);
   });
 
-  it("tones a selected cell as staged only when it differs from the committed vote", () => {
+  it("reports how a cell differs from the committed vote", () => {
     const getCellData = makeGetCellData();
-    const rect: SlotMatrixDragRect = {
+    const cell = slotIdsInRect({
       minRow: 0,
       maxRow: 0,
       minDate: 0,
       maxDate: 0,
-    };
-    const displaySelection = slotIdsInRect(rect);
-    const key = `${dateKeyAt(0)}-0`;
+    });
+    const none = new Set<string>();
+    const changeOf = (displaySelection: Set<string>, committed: Set<string>) =>
+      cellsByKey(
+        buildRows({
+          getCellData,
+          displaySelection,
+          committedDisplaySelection: committed,
+        }),
+      ).get(`${dateKeyAt(0)}-0`)!.change;
 
-    const matchingCommit = buildRows({
-      getCellData,
-      displaySelection,
-      committedDisplaySelection: displaySelection,
-      hasStagedVoteDraft: true,
-    });
-    const newlyStaged = buildRows({
-      getCellData,
-      displaySelection,
-      committedDisplaySelection: new Set<string>(),
-      hasStagedVoteDraft: true,
-    });
-    const noDraft = buildRows({
-      getCellData,
-      displaySelection,
-      committedDisplaySelection: new Set<string>(),
-      hasStagedVoteDraft: false,
-    });
-
-    expect(cellsByKey(matchingCommit).get(key)!.selectionTone).toBe(
-      "committed",
-    );
-    expect(cellsByKey(newlyStaged).get(key)!.selectionTone).toBe("staged");
-    expect(cellsByKey(noDraft).get(key)!.selectionTone).toBe("committed");
+    expect(changeOf(cell, cell)).toBe("none");
+    expect(changeOf(cell, none)).toBe("added");
+    expect(changeOf(none, cell)).toBe("removed");
   });
 
   it("flags only the outer edges of the drag rectangle", () => {
@@ -371,7 +354,6 @@ describe("buildSlotMatrixRows", () => {
       paginatedDates,
       displaySelection: new Set(),
       committedDisplaySelection: new Set(),
-      hasStagedVoteDraft: false,
       dragRect: { minRow: 0, maxRow: 0, minDate: 1, maxDate: 4 },
       getCellData: makeGetCellData(),
       getGoogleCalendarCell: () => EMPTY_GOOGLE_CALENDAR_CELL,

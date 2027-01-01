@@ -269,6 +269,8 @@
     "legendStagedAvailable": "Staged: Available",
     "legendCommittedUnavailable": "Unavailable",
     "legendStagedUnavailable": "Staged: Unavailable",
+    "legendRemovedAvailable": "Staged: Changed to unavailable",
+    "legendRemovedUnavailable": "Staged: Changed to available",
     "googleCalendar": {
       "title": "Google Calendar Integration",
       "description": "Import events from your Google Calendar to quickly mark unavailable times",

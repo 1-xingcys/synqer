@@ -5,10 +5,9 @@ import type { TimeSlot } from "@/components/time-grid/types";
 import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 import { VoteMode } from "@/types/event";
 import { formatGoogleCalendarEventTime } from "../logic/googleCalendarEvents";
-import {
-  VOTE_CELL_STYLES,
-  type VoteCellState,
-} from "@/components/event/voteCellStyles";
+import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
+import { getVoteCellState, type VoteChange } from "../logic/voteChange";
+import { VoteChangeMark } from "./VoteChangeMark";
 
 interface TimeSlotCellProps {
   slot: TimeSlot;
@@ -16,7 +15,7 @@ interface TimeSlotCellProps {
   dateIndex: number;
   isSelected: boolean;
   isPartiallySelected?: boolean;
-  selectionTone?: "none" | "committed" | "staged";
+  change: VoteChange;
   isDragging: boolean;
   /** True only while a drag is in progress and this cell is inside the rectangle. */
   inRectangle: boolean;
@@ -59,7 +58,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
   dateIndex,
   isSelected,
   isPartiallySelected = false,
-  selectionTone = "none",
+  change,
   isDragging,
   inRectangle,
   rectEdgeTop,
@@ -111,13 +110,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
     borderClasses = borders.filter(Boolean).join(" ");
   }
 
-  const state: VoteCellState = isSelected
-    ? selectionTone === "staged"
-      ? "staged"
-      : "committed"
-    : isPartiallySelected
-      ? "partial"
-      : "none";
+  const state = getVoteCellState({ isSelected, isPartiallySelected, change });
   const style = VOTE_CELL_STYLES[voteMode][state];
 
   return (
@@ -135,7 +128,7 @@ export const TimeSlotCell = memo(function TimeSlotCell({
         cursor-pointer transition-colors duration-75
         ${borderClasses}
         ${style.fill}
-        ${!isDragging && !isSelected && !isPartiallySelected ? "hover:bg-gray-50 dark:hover:bg-zinc-800" : ""}
+        ${!isDragging && state === "none" ? "hover:bg-gray-50 dark:hover:bg-zinc-800" : ""}
       `}
       style={{ height: "var(--slot-height, 2.5rem)" }}
     >
@@ -206,6 +199,8 @@ export const TimeSlotCell = memo(function TimeSlotCell({
           )}
         </div>
       )}
+
+      <VoteChangeMark change={change} state={state} voteMode={voteMode} />
     </div>
   );
 });

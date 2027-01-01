@@ -181,6 +181,7 @@ export default function VoteTimeGrid({
             <GridLegend
               voteMode={voteMode}
               hasStagedVoteDraft={hasStagedVoteDraft}
+              hasCommittedVote={currentUserHasVoted}
               showGoogleCalendar={
                 showGoogleCalendar && googleCalendarEvents.length > 0
               }
