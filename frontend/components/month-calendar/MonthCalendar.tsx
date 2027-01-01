@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   type TouchEvent,
 } from "react";
 import { formatWeekdayLabel } from "@/lib/event/event-time";
@@ -57,6 +58,8 @@ interface MonthCalendarProps {
    * first section's own heading.
    */
   renderToolbar?: (heading: string | undefined) => ReactNode;
+  /** The weeks without the headers, for animating them. */
+  weeksRef?: Ref<HTMLDivElement>;
   /** Makes the weekday headers clickable. */
   weekdayAction?: {
     label: (weekdayName: string) => string;
@@ -91,6 +94,7 @@ export function MonthCalendar({
   quickTaps = true,
   enterFrom,
   renderToolbar,
+  weeksRef,
   weekdayAction,
   renderDay,
 }: MonthCalendarProps) {
@@ -281,6 +285,7 @@ export function MonthCalendar({
       </div>
 
       <div
+        ref={weeksRef}
         role="presentation"
         className="overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
         style={{ height: `${heightRem}rem` }}

@@ -1,7 +1,10 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import { VoteMode } from "@/types/event";
 import type { VoteLayoutProps } from "../types";
 import { useVoteMutations } from "../api/useVoteMutations";
+import { useModeNotice } from "./useModeNotice";
 import { useVoteSelection } from "./useVoteSelection";
 
 /**
@@ -46,8 +49,42 @@ export function useMyVote({
     onSelectionCommit: updateStagedVotes,
   });
 
+  const {
+    voteMode,
+    setVoteMode: selectMode,
+    markAllAvailable: selectAllAvailable,
+  } = selection;
+  const { modeNotice, showModeNotice, clearModeNotice } = useModeNotice();
+
+  // All available was chosen and its draft is on the way.
+  const [isMarkingAllAvailable, setIsMarkingAllAvailable] = useState(false);
+  if (isMarkingAllAvailable && hasStagedVoteDraft) {
+    setIsMarkingAllAvailable(false);
+  }
+
+  const setVoteMode = useCallback(
+    (mode: VoteMode) => {
+      if (mode === voteMode) return;
+      selectMode(mode);
+      setIsMarkingAllAvailable(false);
+      showModeNotice({ type: "switched", mode });
+    },
+    [voteMode, selectMode, showModeNotice],
+  );
+
+  const markAllAvailable = useCallback(() => {
+    selectAllAvailable();
+    setIsMarkingAllAvailable(true);
+    showModeNotice({ type: "allAvailable", mode: VoteMode.AVAILABLE });
+  }, [selectAllAvailable, showModeNotice]);
+
   return {
     ...selection,
+    setVoteMode,
+    markAllAvailable,
+    isMarkingAllAvailable,
+    modeNotice,
+    clearModeNotice,
     hasStagedVoteDraft,
     commitFeedback,
     commitStagedVotes,

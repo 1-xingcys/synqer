@@ -7,12 +7,13 @@ import { useTimeGridDrag } from "./useTimeGridDrag";
 import { useMergedTimeRows } from "@/components/time-grid/hooks/useMergedTimeRows";
 import { useResponsiveGrid } from "@/components/time-grid/hooks/useResponsiveGrid";
 import { usePaginatedDates } from "@/components/time-grid/hooks/usePaginatedDates";
-import type { CommitFeedback } from "../types";
+import type { CommitFeedback, ModeNotice } from "../types";
 import { useGoogleCalendarCells } from "./useGoogleCalendarCells";
 import { useSlotCellData } from "./useSlotCellData";
 import { useSlotMatrixRows } from "./useSlotMatrixRows";
 import { useTimeGridColumns } from "@/components/time-grid/hooks/useTimeGridColumns";
 import { useMyVote } from "./useMyVote";
+import { useUnseenPages } from "./useUnseenPages";
 import { VoteMode, type TimeGranularity } from "@/types/event";
 import type { GridAxisColumn } from "@/components/time-grid/types";
 
@@ -22,10 +23,14 @@ interface UseVoteTimeGridResult {
     setVoteMode: (mode: VoteMode) => void;
     clearSelection: () => void;
     selectAll: () => void;
+    markAllAvailable: () => void;
+    isMarkingAllAvailable: boolean;
     hasStagedVoteDraft: boolean;
     commitStagedVotes: () => void;
     isCommitting: boolean;
     commitFeedback: CommitFeedback;
+    modeNotice: ModeNotice | null;
+    clearModeNotice: () => void;
     isDayFullySelected: (dateKey: string) => boolean;
     selectEntireDay: (dateKey: string) => void;
   };
@@ -36,6 +41,8 @@ interface UseVoteTimeGridResult {
     currentPage: number;
     datesPerPage: number;
     handlePageChange: (newPage: number) => void;
+    /** How to remind of later pages, if at all. */
+    unseenPagesReminder: ReturnType<typeof useUnseenPages>;
   };
   matrix: {
     granularity: TimeGranularity;
@@ -103,11 +110,15 @@ export function useVoteTimeGrid({
     isGroupSelected,
     clearSelection,
     selectAll,
+    markAllAvailable,
+    isMarkingAllAvailable,
     applyConflicts,
     hasStagedVoteDraft,
     commitFeedback,
     commitStagedVotes,
     isCommitting,
+    modeNotice,
+    clearModeNotice,
   } = useMyVote(session);
 
   const { slotsByDate, dates, columns, timeSlots } = useTimeGridColumns({
@@ -192,12 +203,16 @@ export function useVoteTimeGrid({
     applyConflicts(conflictingSlotIds);
   }, [applyConflicts, conflictingSlotIds]);
 
-  const handlePageChange = useCallback(
-    (newPage: number) => {
-      setCurrentPage(newPage);
-    },
-    [setCurrentPage],
-  );
+  const hasSelection = (date: string) =>
+    slotIdsOfDate(date).some((slotId) => modeDisplaySelection.has(slotId));
+  const unseenPagesReminder = useUnseenPages({
+    dates,
+    datesPerPage,
+    currentPage,
+    paginatedDates,
+    hasVoted: session.currentUserHasVoted,
+    hasSelection,
+  });
 
   return {
     selection: {
@@ -205,10 +220,14 @@ export function useVoteTimeGrid({
       setVoteMode,
       clearSelection,
       selectAll,
+      markAllAvailable,
+      isMarkingAllAvailable,
       hasStagedVoteDraft,
       commitStagedVotes,
       isCommitting,
       commitFeedback,
+      modeNotice,
+      clearModeNotice,
       isDayFullySelected: (dateKey) => isGroupSelected(slotIdsOfDate(dateKey)),
       selectEntireDay: (dateKey) => toggleGroup(slotIdsOfDate(dateKey)),
     },
@@ -218,7 +237,8 @@ export function useVoteTimeGrid({
       paginatedDates,
       currentPage,
       datesPerPage,
-      handlePageChange,
+      handlePageChange: setCurrentPage,
+      unseenPagesReminder,
     },
     matrix: {
       granularity,

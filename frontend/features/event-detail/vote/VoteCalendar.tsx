@@ -15,8 +15,9 @@ import {
 import type { VoteCalendarProps } from "./types";
 import { GridLegend } from "./ui/GridLegend";
 import { GridToolsMenu } from "./ui/GridToolsMenu";
-import { VoteCommitBar } from "./ui/VoteCommitBar";
+import { VoteStatusBar } from "./ui/VoteStatusBar";
 import { VoteInstruction } from "./ui/VoteInstruction";
+import { useRevealOnChange } from "./state/useRevealOnChange";
 import { useMyVote } from "./state/useMyVote";
 import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
 import { getVoteCellState, type VoteChange } from "./logic/voteChange";
@@ -38,12 +39,17 @@ export function VoteCalendar({
     flipSlots,
     toggleGroup,
     selectAll,
+    markAllAvailable,
+    isMarkingAllAvailable,
     clearSelection,
     hasStagedVoteDraft,
     commitFeedback,
     commitStagedVotes,
     isCommitting,
+    modeNotice,
+    clearModeNotice,
   } = useMyVote(session);
+  const weeksRef = useRevealOnChange(voteMode);
 
   const calendar = useMemo(
     () => buildDayCalendar(slots, locale),
@@ -70,11 +76,14 @@ export function VoteCalendar({
         slotUnit="DAY"
         voteMode={voteMode}
         votingDeadline={votingDeadline}
+        modeNotice={modeNotice}
+        onModeNoticeEnd={clearModeNotice}
       />
       <div
         className={`relative ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 shadow rounded-lg border border-gray-200 dark:border-zinc-800 px-2 pb-2 sm:px-6 sm:pb-6`}
       >
         <MonthCalendar
+          weeksRef={weeksRef}
           sections={calendar.sections}
           weekHeightRem={3.5}
           weekdays={SUNDAY_FIRST_WEEKDAYS}
@@ -82,12 +91,16 @@ export function VoteCalendar({
           label={calendar.label}
           renderToolbar={(month) => (
             <>
-              <VoteCommitBar
+              <VoteStatusBar
                 hasStagedVoteDraft={hasStagedVoteDraft}
                 hasCommittedVote={currentUserHasVoted}
                 isCommitting={isCommitting}
                 commitFeedback={commitFeedback}
                 onCommit={commitStagedVotes}
+                voteMode={voteMode}
+                slotUnit="DAY"
+                onMarkAllAvailable={markAllAvailable}
+                isMarkingAllAvailable={isMarkingAllAvailable}
               />
               <div className="flex items-center justify-between gap-2 py-2">
                 <span className="px-1 text-sm font-medium">{month}</span>
