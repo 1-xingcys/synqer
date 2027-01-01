@@ -90,7 +90,6 @@ export const SlotMatrix = memo(function SlotMatrix({
                 rectEdgeLeft={cell.rectEdgeLeft}
                 rectEdgeRight={cell.rectEdgeRight}
                 voteMode={voteMode}
-                voters={cell.voters}
                 googleCalendarEvents={cell.googleCalendarEvents}
                 eventSpanById={cell.eventSpanById}
                 showGoogleCalendar={showGoogleCalendar}

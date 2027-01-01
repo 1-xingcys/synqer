@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { groupVotesBySlot } from "@/lib/event/votesBySlot";
+import { useState, useCallback } from "react";
 import type { VoteTimeGridProps } from "../types";
 import { useGoogleCalendarConflicts } from "./useGoogleCalendarConflicts";
 import { useTimeGridDrag } from "./useTimeGridDrag";
@@ -89,7 +88,7 @@ export function useVoteTimeGrid({
   defaultGranularity,
   ...session
 }: Omit<VoteTimeGridProps, "votingDeadline">): UseVoteTimeGridResult {
-  const { slots, votes, eventId } = session;
+  const { slots, eventId } = session;
   const [granularity, setGranularity] =
     useState<TimeGranularity>(defaultGranularity);
   const { datesPerPage, slotHeight } = useResponsiveGrid();
@@ -172,13 +171,10 @@ export function useVoteTimeGrid({
     googleCalendarEventsBySlot,
   });
 
-  const votesBySlot = useMemo(() => groupVotesBySlot(votes), [votes]);
-
   const { getCellData } = useSlotCellData({
     mergedTimeRows,
     paginatedDates,
     slotsByDate,
-    votesBySlot,
   });
 
   const slotMatrixRows = useSlotMatrixRows({

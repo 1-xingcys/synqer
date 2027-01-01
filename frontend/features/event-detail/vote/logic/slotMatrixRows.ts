@@ -29,7 +29,6 @@ export interface SlotMatrixCell {
   rectEdgeBottom: boolean;
   rectEdgeLeft: boolean;
   rectEdgeRight: boolean;
-  voters: string[];
   googleCalendarEvents: GoogleCalendarEvent[];
   eventSpanById: Map<string, number>;
 }
@@ -68,8 +67,8 @@ export interface BuildSlotMatrixRowsInput {
  * The point of this function being pure and cell-local: a drag step changes
  * `dragRect` and `displaySelection`, and only the cells whose own fields differ
  * come out different. Cells outside the rectangle keep every field — including
- * the `voters` and calendar references, which come from lookups keyed on
- * data alone — so `memo` on TimeSlotCell skips them.
+ * the calendar references, which come from lookups keyed on data alone — so
+ * `memo` on TimeSlotCell skips them.
  */
 export function buildSlotMatrixRows({
   mergedTimeRows,
@@ -102,10 +101,7 @@ export function buildSlotMatrixRows({
       const firstSlot = slotsByDate[dateKey]?.[row.slotIndices[0]];
       if (!firstSlot) continue;
 
-      const { slotIds, mergedSlotIdsAttr, voters } = getCellData(
-        rowIndex,
-        dateKey,
-      );
+      const { slotIds, mergedSlotIdsAttr } = getCellData(rowIndex, dateKey);
 
       let selectedCount = 0;
       let differsFromCommitted = false;
@@ -166,7 +162,6 @@ export function buildSlotMatrixRows({
         rectEdgeBottom,
         rectEdgeLeft,
         rectEdgeRight,
-        voters,
         googleCalendarEvents: googleCalendarCell.events,
         eventSpanById: googleCalendarCell.eventSpanById,
       });

@@ -25,7 +25,6 @@ interface TimeSlotCellProps {
   rectEdgeLeft: boolean;
   rectEdgeRight: boolean;
   voteMode: VoteMode;
-  voters: string[];
   googleCalendarEvents: GoogleCalendarEvent[];
   eventSpanById: Map<string, number>;
   showGoogleCalendar: boolean;
@@ -68,7 +67,6 @@ export const TimeSlotCell = memo(function TimeSlotCell({
   rectEdgeLeft,
   rectEdgeRight,
   voteMode,
-  voters,
   googleCalendarEvents,
   eventSpanById,
   showGoogleCalendar,
@@ -206,15 +204,6 @@ export const TimeSlotCell = memo(function TimeSlotCell({
               +{googleCalendarEvents.length - 2}
             </div>
           )}
-        </div>
-      )}
-
-      {/* Vote count indicator */}
-      {voters.length > 0 && (
-        <div
-          className={`absolute bottom-1 right-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${style.badge}`}
-        >
-          {voters.length}
         </div>
       )}
     </div>

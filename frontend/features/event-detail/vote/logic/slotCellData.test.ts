@@ -1,6 +1,5 @@
 import { buildSlotCellData } from "./slotCellData";
 import type { MergedTimeRow, TimeSlot } from "@/components/time-grid/types";
-import type { Vote } from "@/lib/event/votes";
 
 const DATE_A = "2026-08-01";
 const DATE_B = "2026-08-02";
@@ -26,16 +25,11 @@ const slotsByDate: Record<string, TimeSlot[]> = {
   [DATE_B]: [0, 1, 2, 3].map((index) => slot(DATE_B, index)),
 };
 
-function vote(slotId: string, userId: string, name: string): Vote {
-  return { slotId, userId, userDisplayName: name };
-}
-
-function build(votesBySlot: Record<string, Vote[]> = {}) {
+function build() {
   return buildSlotCellData({
     mergedTimeRows,
     paginatedDates: [DATE_A, DATE_B],
     slotsByDate,
-    votesBySlot,
   });
 }
 
@@ -51,49 +45,11 @@ describe("buildSlotCellData", () => {
     expect(build().size).toBe(mergedTimeRows.length * 2);
   });
 
-  it("unions voters across the slots of a merged cell", () => {
-    const cell = build({
-      [`${DATE_A}#0`]: [vote(`${DATE_A}#0`, "u1", "Mei")],
-      [`${DATE_A}#1`]: [vote(`${DATE_A}#1`, "u2", "Kai")],
-    }).get(`${DATE_A}|0`)!;
-
-    expect(cell.voters).toEqual(["Mei", "Kai"]);
-  });
-
-  it("counts a voter once even when they voted for both halves", () => {
-    const cell = build({
-      [`${DATE_A}#0`]: [vote(`${DATE_A}#0`, "u1", "Mei")],
-      [`${DATE_A}#1`]: [vote(`${DATE_A}#1`, "u1", "Mei")],
-    }).get(`${DATE_A}|0`)!;
-
-    expect(cell.voters).toEqual(["Mei"]);
-  });
-
-  it("keeps a cell's voters out of its neighbours", () => {
-    const projection = build({
-      [`${DATE_A}#0`]: [vote(`${DATE_A}#0`, "u1", "Mei")],
-    });
-
-    expect(projection.get(`${DATE_A}|0`)!.voters).toEqual(["Mei"]);
-    expect(projection.get(`${DATE_A}|1`)!.voters).toEqual([]);
-    expect(projection.get(`${DATE_B}|0`)!.voters).toEqual([]);
-  });
-
-  it("shares one empty array across every voterless cell", () => {
-    const projection = build();
-
-    // Not cosmetic: a fresh [] per cell would break TimeSlotCell's memo.
-    expect(projection.get(`${DATE_A}|0`)!.voters).toBe(
-      projection.get(`${DATE_B}|1`)!.voters,
-    );
-  });
-
   it("tolerates a date whose slots are missing", () => {
     const projection = buildSlotCellData({
       mergedTimeRows,
       paginatedDates: [DATE_A, "2026-08-09"],
       slotsByDate,
-      votesBySlot: {},
     });
 
     const missing = projection.get("2026-08-09|0")!;

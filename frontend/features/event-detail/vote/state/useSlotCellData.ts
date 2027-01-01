@@ -14,14 +14,13 @@ interface UseSlotCellDataResult {
 }
 
 /**
- * Precomputes each merged cell's slot ids and voter list once per data change,
+ * Precomputes each merged cell's slot ids once per data change,
  * mirroring how useGoogleCalendarCells does it for calendar events.
  */
 export function useSlotCellData({
   mergedTimeRows,
   paginatedDates,
   slotsByDate,
-  votesBySlot,
 }: BuildSlotCellDataInput): UseSlotCellDataResult {
   const dataByCell = useMemo(
     () =>
@@ -29,9 +28,8 @@ export function useSlotCellData({
         mergedTimeRows,
         paginatedDates,
         slotsByDate,
-        votesBySlot,
       }),
-    [mergedTimeRows, paginatedDates, slotsByDate, votesBySlot],
+    [mergedTimeRows, paginatedDates, slotsByDate],
   );
 
   const getCellData = useCallback(
