@@ -127,19 +127,28 @@ export function createPatchStagedVotesMutationOptions({
           if (!old) return old;
 
           const allSlotIds = old.slots.map((slot) => slot.id);
+          const hasVoted = hasUserVoted(
+            old.expectedParticipants,
+            currentUserId,
+          );
+          const savedSlotIds = getSavedAvailableSlotIds({
+            hasVoted,
+            committedSlotIds: getCurrentUserCommittedSlots(old, currentUserId),
+            voteMode,
+            allSlotIds,
+          });
+          // Before a first vote the mode decides what "unchanged" means, and it
+          // can differ from the mode the draft was started in.
+          const draft =
+            old.stagedVote && !hasVoted
+              ? { ...old.stagedVote, baselineSlotIds: [...savedSlotIds] }
+              : old.stagedVote;
+
           return {
             ...old,
             stagedVote: updateSlotDraft({
-              draft: old.stagedVote,
-              savedSlotIds: getSavedAvailableSlotIds({
-                hasVoted: hasUserVoted(old.expectedParticipants, currentUserId),
-                committedSlotIds: getCurrentUserCommittedSlots(
-                  old,
-                  currentUserId,
-                ),
-                voteMode,
-                allSlotIds,
-              }),
+              draft,
+              savedSlotIds,
               addSlotIds,
               removeSlotIds,
               allSlotIds,
