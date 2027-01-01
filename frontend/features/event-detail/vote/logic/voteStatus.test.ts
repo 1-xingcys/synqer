@@ -10,6 +10,7 @@ const status = (input: Partial<Parameters<typeof getVoteStatus>[0]> = {}) =>
     hasCommittedVote: false,
     voteMode: VoteMode.AVAILABLE,
     isMarkingAllAvailable: false,
+    hasSaveFailed: false,
     ...input,
   });
 
@@ -27,6 +28,18 @@ describe("getVoteStatus", () => {
     expect(status({ isMarkingAllAvailable })).toBe("allAvailablePrompt");
     expect(status({ isMarkingAllAvailable, hasStagedVoteDraft: true })).toBe(
       "staged",
+    );
+  });
+
+  it("reports an unsaved change beside whatever can still be done", () => {
+    const hasSaveFailed = true;
+    expect(status({ hasSaveFailed })).toBe("saveFailed");
+    expect(status({ hasSaveFailed, hasCommittedVote: true })).toBe(
+      "saveFailed",
+    );
+    expect(status({ hasSaveFailed, hasStagedVoteDraft: true })).toBe("staged");
+    expect(status({ hasSaveFailed, voteMode: VoteMode.UNAVAILABLE })).toBe(
+      "allAvailablePrompt",
     );
   });
 

@@ -46,6 +46,7 @@ export function VoteCalendar({
     clearSelection,
     hasStagedVoteDraft,
     commitFeedback,
+    hasSaveFailed,
     commitStagedVotes,
     isCommitting,
     modeNotice,
@@ -132,6 +133,7 @@ export function VoteCalendar({
                 hasCommittedVote={currentUserHasVoted}
                 isCommitting={isCommitting}
                 commitFeedback={commitFeedback}
+                hasSaveFailed={hasSaveFailed}
                 onCommit={commitStagedVotes}
                 voteMode={voteMode}
                 slotUnit="DAY"
