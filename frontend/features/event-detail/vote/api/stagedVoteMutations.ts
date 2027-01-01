@@ -94,10 +94,12 @@ export function createPatchStagedVotesMutationOptions({
   eventId,
   currentUserId,
   queryClient,
+  onSaveFailed,
 }: {
   eventId: string;
   currentUserId: string;
   queryClient: QueryClient;
+  onSaveFailed: () => void;
 }): UseMutationOptions<
   PatchStagedVotesResponse,
   Error,
@@ -168,6 +170,7 @@ export function createPatchStagedVotesMutationOptions({
       }
       // The rollback also drops any patch queued behind this one.
       requestEventDetailResync(queryClient, eventId);
+      onSaveFailed();
     },
     // On success the optimistic draft already matches the server.
     onSettled: () => resyncEventDetailWhenSettled(queryClient, eventId),

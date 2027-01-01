@@ -284,6 +284,7 @@
     "confirmingVote": "Confirming...",
     "voteCommitSuccess": "Votes submitted",
     "voteCommitFailed": "Submission failed. Please try again.",
+    "voteSaveFailed": "Your last change wasn't saved. Please try again.",
     "voteShareSuccess": "Shared to LINE chat",
     "voteShareFailed": "Votes submitted, but sharing failed",
     "legendAvailable": "Available",

@@ -19,6 +19,7 @@ interface VoteStatusBarProps {
   hasCommittedVote: boolean;
   isCommitting: boolean;
   commitFeedback: CommitFeedback;
+  hasSaveFailed: boolean;
   onCommit: () => void;
   onMarkAllAvailable: () => void;
   isMarkingAllAvailable: boolean;
@@ -33,6 +34,7 @@ export function VoteStatusBar({
   hasCommittedVote,
   isCommitting,
   commitFeedback,
+  hasSaveFailed,
   onCommit,
   onMarkAllAvailable,
   isMarkingAllAvailable,
@@ -46,6 +48,7 @@ export function VoteStatusBar({
     hasCommittedVote,
     voteMode,
     isMarkingAllAvailable,
+    hasSaveFailed,
   });
 
   // Kept while the bar closes, so it does not empty first.
@@ -64,6 +67,10 @@ export function VoteStatusBar({
   };
 
   const hasFailed = commitFeedback === "error";
+  const saveFailure = {
+    tone: "error" as const,
+    message: t("voteSaveFailed"),
+  };
   const contents: Record<
     Exclude<VoteStatus, "none">,
     { tone: StatusBarTone; message: string; action?: ReactNode }
@@ -72,6 +79,7 @@ export function VoteStatusBar({
     staged: {
       tone: hasFailed ? "error" : "info",
       message: t(hasFailed ? "voteCommitFailed" : "stagedVotePending"),
+      ...(hasSaveFailed && saveFailure),
       action: (
         <ConfirmVoteButton
           isCommitting={isCommitting}
@@ -84,8 +92,10 @@ export function VoteStatusBar({
     allAvailablePrompt: {
       tone: "neutral",
       message: t("allAvailablePrompt.question", { unit: slotUnit }),
+      ...(hasSaveFailed && saveFailure),
       action: <MarkAllAvailableButton onClick={handleMarkAllAvailable} />,
     },
+    saveFailed: saveFailure,
   };
   const content = shownStatus === "none" ? null : contents[shownStatus];
 

@@ -48,6 +48,7 @@ export default function VoteTimeGrid({
     commitStagedVotes,
     isCommitting,
     commitFeedback,
+    hasSaveFailed,
     modeNotice,
     clearModeNotice,
     isDayFullySelected,
@@ -134,6 +135,7 @@ export default function VoteTimeGrid({
               hasCommittedVote={currentUserHasVoted}
               isCommitting={isCommitting}
               commitFeedback={commitFeedback}
+              hasSaveFailed={hasSaveFailed}
               onCommit={commitStagedVotes}
               voteMode={voteMode}
               slotUnit="TIME"

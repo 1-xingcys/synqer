@@ -284,6 +284,7 @@
     "confirmingVote": "確認中...",
     "voteCommitSuccess": "投票已提交",
     "voteCommitFailed": "提交失敗，請再試一次",
+    "voteSaveFailed": "剛才的變更沒有儲存，請再試一次",
     "voteShareSuccess": "已分享至 LINE 聊天室",
     "voteShareFailed": "已提交投票，但分享失敗",
     "legendAvailable": "可以",

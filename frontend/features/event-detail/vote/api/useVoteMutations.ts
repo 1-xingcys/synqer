@@ -37,6 +37,8 @@ interface UseVoteMutationsReturn {
   stagedSlots: Set<string>;
   hasStagedVoteDraft: boolean;
   commitFeedback: CommitFeedback;
+  /** A change to the draft was not saved and has been undone. */
+  hasSaveFailed: boolean;
   updateStagedVotes: (
     addSlotIds: string[],
     removeSlotIds: string[],
@@ -83,6 +85,7 @@ export function useVoteMutations({
   const [commitFeedback, setCommitFeedback] = useState<CommitFeedback>("idle");
   const [commitShareFeedback, setCommitShareFeedback] =
     useState<CommitShareFeedback>("idle");
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
 
   const committedSlots = useMemo(() => {
     return new Set(
@@ -114,6 +117,7 @@ export function useVoteMutations({
       eventId,
       currentUserId,
       queryClient,
+      onSaveFailed: () => setHasSaveFailed(true),
     }),
   );
 
@@ -228,6 +232,7 @@ export function useVoteMutations({
   const updateStagedVotes = useCallback(
     (addSlotIds: string[], removeSlotIds: string[], voteMode: VoteMode) => {
       if (addSlotIds.length === 0 && removeSlotIds.length === 0) return;
+      setHasSaveFailed(false);
       patchStagedVotes({ addSlotIds, removeSlotIds, voteMode });
     },
     [patchStagedVotes],
@@ -235,6 +240,7 @@ export function useVoteMutations({
 
   const commitStagedVotes = useCallback(() => {
     if (commitMutation.isPending) return;
+    setHasSaveFailed(false);
     commitMutation.mutate();
   }, [commitMutation]);
 
@@ -243,6 +249,7 @@ export function useVoteMutations({
     stagedSlots,
     hasStagedVoteDraft,
     commitFeedback,
+    hasSaveFailed,
     updateStagedVotes,
     commitStagedVotes,
     isCommitting: commitMutation.isPending,

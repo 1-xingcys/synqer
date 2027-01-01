@@ -38,6 +38,7 @@ interface UseVoteTimeGridResult {
     commitStagedVotes: () => void;
     isCommitting: boolean;
     commitFeedback: CommitFeedback;
+    hasSaveFailed: boolean;
     modeNotice: ModeNotice | null;
     clearModeNotice: () => void;
     isDayFullySelected: (dateKey: string) => boolean;
@@ -125,6 +126,7 @@ export function useVoteTimeGrid({
     applyConflicts,
     hasStagedVoteDraft,
     commitFeedback,
+    hasSaveFailed,
     commitStagedVotes,
     isCommitting,
     modeNotice,
@@ -248,6 +250,7 @@ export function useVoteTimeGrid({
       commitStagedVotes,
       isCommitting,
       commitFeedback,
+      hasSaveFailed,
       modeNotice,
       clearModeNotice,
       isDayFullySelected,

@@ -49,13 +49,18 @@ function seedEventDetail(queryClient: QueryClient) {
   } as unknown as EventDetailResponse);
 }
 
-function fire(queryClient: QueryClient, variables: PatchStagedVotesVariables) {
+function fire(
+  queryClient: QueryClient,
+  variables: PatchStagedVotesVariables,
+  onSaveFailed: () => void = () => undefined,
+) {
   const observer = new MutationObserver(
     queryClient,
     createPatchStagedVotesMutationOptions({
       eventId,
       currentUserId,
       queryClient,
+      onSaveFailed,
     }),
   );
   // The mutation's own onError handles the failure path; this only keeps an
@@ -154,6 +159,26 @@ describe("createPatchStagedVotesMutationOptions", () => {
     await flush();
 
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("undoes a change that was not saved and reports it once", async () => {
+    const onSaveFailed = jest.fn();
+    patchStagedVotesApiMock
+      .mockResolvedValueOnce({ success: true, stagedSlotCount: 1 })
+      .mockRejectedValueOnce(new Error("network"));
+
+    fire(queryClient, addSlot("slot-1"), onSaveFailed);
+    await flush();
+    expect(onSaveFailed).not.toHaveBeenCalled();
+
+    fire(queryClient, addSlot("slot-2"), onSaveFailed);
+    await flush();
+
+    expect(onSaveFailed).toHaveBeenCalledTimes(1);
+    const data = queryClient.getQueryData<EventDetailResponse>(
+      eventDetailKeys.detail(eventId),
+    );
+    expect(data?.stagedVote?.slotIds).toEqual(["slot-1"]);
   });
 
   it("refetches when the patch cancelled a fetch in flight", async () => {

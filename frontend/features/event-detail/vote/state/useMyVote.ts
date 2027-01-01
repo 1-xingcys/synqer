@@ -27,6 +27,7 @@ export function useMyVote({
     stagedSlots,
     hasStagedVoteDraft,
     commitFeedback,
+    hasSaveFailed,
     updateStagedVotes,
     commitStagedVotes,
     isCommitting,
@@ -87,6 +88,7 @@ export function useMyVote({
     clearModeNotice,
     hasStagedVoteDraft,
     commitFeedback,
+    hasSaveFailed,
     commitStagedVotes,
     isCommitting,
   };
