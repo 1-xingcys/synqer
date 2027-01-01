@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import type { VoteTimeGridProps } from "../types";
+import type { DemoGridState } from "../logic/demoFrames";
 import { useGoogleCalendarConflicts } from "./useGoogleCalendarConflicts";
 import { useTimeGridDrag } from "./useTimeGridDrag";
 import { useMergedTimeRows } from "@/components/time-grid/hooks/useMergedTimeRows";
@@ -16,6 +17,14 @@ import { useMyVote } from "./useMyVote";
 import { useUnseenPages } from "./useUnseenPages";
 import { VoteMode, type TimeGranularity } from "@/types/event";
 import type { GridAxisColumn } from "@/components/time-grid/types";
+
+const NOTHING_COMMITTED: ReadonlySet<string> = new Set();
+
+interface UseVoteTimeGridProps
+  extends Omit<VoteTimeGridProps, "votingDeadline"> {
+  /** Shown in place of the vote, without changing it. */
+  demoGrid: DemoGridState | null;
+}
 
 interface UseVoteTimeGridResult {
   selection: {
@@ -93,8 +102,9 @@ export function useVoteTimeGrid({
   timeZone,
   capabilities,
   defaultGranularity,
+  demoGrid,
   ...session
-}: Omit<VoteTimeGridProps, "votingDeadline">): UseVoteTimeGridResult {
+}: UseVoteTimeGridProps): UseVoteTimeGridResult {
   const { slots, eventId } = session;
   const [granularity, setGranularity] =
     useState<TimeGranularity>(defaultGranularity);
@@ -188,13 +198,25 @@ export function useVoteTimeGrid({
     slotsByDate,
   });
 
+  const shownGrid = demoGrid
+    ? {
+        displaySelection: demoGrid.slotIds,
+        committedDisplaySelection: NOTHING_COMMITTED,
+        dragRect: demoGrid.dragRect,
+      }
+    : { displaySelection, committedDisplaySelection, dragRect };
+  const isDayFullySelected = (dateKey: string) => {
+    const slotIds = slotIdsOfDate(dateKey);
+    return demoGrid
+      ? slotIds.every((id) => demoGrid.slotIds.has(id))
+      : isGroupSelected(slotIds);
+  };
+
   const slotMatrixRows = useSlotMatrixRows({
     mergedTimeRows,
     paginatedDates,
     slotsByDate,
-    displaySelection,
-    committedDisplaySelection,
-    dragRect,
+    ...shownGrid,
     getCellData,
     getGoogleCalendarCell,
   });
@@ -228,7 +250,7 @@ export function useVoteTimeGrid({
       commitFeedback,
       modeNotice,
       clearModeNotice,
-      isDayFullySelected: (dateKey) => isGroupSelected(slotIdsOfDate(dateKey)),
+      isDayFullySelected,
       selectEntireDay: (dateKey) => toggleGroup(slotIdsOfDate(dateKey)),
     },
     pagination: {

@@ -35,6 +35,8 @@ export interface VoteLayoutProps {
   defaultVoteMode: VoteMode;
   /** Host preference: whether committing a vote posts a notice into the chat. */
   shareVoteToChat: boolean;
+  /** Whether the voter has been shown how the page works. */
+  hasSeenVoteGuide: boolean;
 }
 
 export interface VoteCalendarProps extends VoteLayoutProps {

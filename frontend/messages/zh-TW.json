@@ -260,6 +260,22 @@
       "question": "所有{unit, select, DAY {日期} other {時間}}都可以？",
       "action": "我都可以"
     },
+    "voteGuide": {
+      "open": "使用教學",
+      "label": "投票頁使用教學",
+      "skip": "略過",
+      "next": "下一步",
+      "done": "知道了",
+      "select": {
+        "title": "點一下或拖曳來選{unit, select, DAY {日期} other {時間}}",
+        "body": "{unit, select, DAY {點上方的星期，可以一次選取所有同星期的日期。} other {點上方的日期，可以選整天。}}",
+        "scrollHint": "想捲動頁面，請滑左側的時間。"
+      },
+      "tools": {
+        "title": "{otherMode, select, available {可以} other {不行}}的{unit, select, DAY {日期} other {時間}}比較少？",
+        "body": "在這裡改成投{otherMode, select, available {「可以」} other {「不行」}}的{unit, select, DAY {日期。全選} other {時間。調整格子大小、全選}}和清除也在這個選單。"
+      }
+    },
     "modeNotice": {
       "switched": "已切換為{mode, select, available {「可以」} other {「不行」}}模式",
       "allAvailable": "已切換為「可以」模式並全選"

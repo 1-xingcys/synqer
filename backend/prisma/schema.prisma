@@ -52,6 +52,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  voteGuideSeenAt DateTime? // Null until the voting guide has been shown; voters from before the guide count as seen
+
   identities               AuthIdentity[]
   votes                    EventVote[]
   stagedVotes              EventStagedVote[]

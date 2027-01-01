@@ -51,8 +51,8 @@ export interface BuildSlotMatrixRowsInput {
   mergedTimeRows: MergedTimeRow[];
   paginatedDates: string[];
   slotsByDate: Record<string, TimeSlot[]>;
-  displaySelection: Set<string>;
-  committedDisplaySelection: Set<string>;
+  displaySelection: ReadonlySet<string>;
+  committedDisplaySelection: ReadonlySet<string>;
   /** Null unless a drag is in progress; carries the rectangle while one is. */
   dragRect: SlotMatrixDragRect | null;
   getCellData: (rowIndex: number, dateKey: string) => SlotCellData;

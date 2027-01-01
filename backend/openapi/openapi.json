@@ -227,6 +227,21 @@
         ]
       }
     },
+    "/users/me/vote-guide/seen": {
+      "post": {
+        "operationId": "UsersController_markVoteGuideSeen",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Records that the voting guide was shown, so it does not open again.",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/events/mine": {
       "get": {
         "operationId": "EventCoreController_findMyInvolvedEvents",
@@ -1217,6 +1232,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "hasSeenVoteGuide": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1224,7 +1242,8 @@
           "displayName",
           "primaryEmail",
           "avatarUrl",
-          "providers"
+          "providers",
+          "hasSeenVoteGuide"
         ]
       },
       "LogoutResponseDto": {

@@ -152,6 +152,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/vote-guide/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records that the voting guide was shown, so it does not open again. */
+        post: operations["UsersController_markVoteGuideSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/mine": {
         parameters: {
             query?: never;
@@ -725,6 +742,7 @@ export interface components {
             primaryEmail: string | null;
             avatarUrl: string | null;
             providers: string[];
+            hasSeenVoteGuide: boolean;
         };
         LogoutResponseDto: {
             message: string;
@@ -1268,6 +1286,23 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UsersController_markVoteGuideSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
