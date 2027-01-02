@@ -9,6 +9,9 @@ export const RESULTS_PARAMS = {
 
 export const SELECTED_ALL = "all";
 
+/** How many can come is the first thing to know, whichever way people vote. */
+export const DEFAULT_RESULTS_MODE: ResultsAvailabilityMode = "available";
+
 /** Unknown ids are dropped, so an old link still opens. */
 export function parseSelectedParticipants(
   value: string | null,
@@ -28,11 +31,10 @@ export function serializeSelectedParticipants(
   return Array.from(selected).sort().join(",");
 }
 
-export function parseMode(
-  value: string | null,
-  fallback: ResultsAvailabilityMode,
-): ResultsAvailabilityMode {
-  return value === "available" || value === "unavailable" ? value : fallback;
+export function parseMode(value: string | null): ResultsAvailabilityMode {
+  return value === "available" || value === "unavailable"
+    ? value
+    : DEFAULT_RESULTS_MODE;
 }
 
 export function parseGranularity(

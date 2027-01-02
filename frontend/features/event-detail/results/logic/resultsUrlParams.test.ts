@@ -32,8 +32,9 @@ describe("selected participants", () => {
 
 describe("mode and granularity", () => {
   it("falls back when the param is missing or unknown", () => {
-    expect(parseMode("unavailable", "available")).toBe("unavailable");
-    expect(parseMode("maybe", "unavailable")).toBe("unavailable");
+    expect(parseMode("unavailable")).toBe("unavailable");
+    expect(parseMode("maybe")).toBe("available");
+    expect(parseMode(null)).toBe("available");
     expect(parseGranularity("60", 30)).toBe(60);
     expect(parseGranularity("45", 30)).toBe(30);
     expect(parseGranularity(null, 15)).toBe(15);

@@ -89,7 +89,7 @@ function OpenVoteGuide({
           >
             {/* The shadow is the dimming, so the area itself stays lit. */}
             <div
-              className="absolute rounded-lg shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] transition-[top,left,width,height] duration-500 ease-out motion-reduce:transition-none"
+              className="absolute rounded-lg shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] transition-[top,left,width,height] duration-300 ease-out motion-reduce:transition-none"
               style={area}
             />
             {/* Without the transition, so the card heads straight there. */}
@@ -130,7 +130,7 @@ function OpenVoteGuide({
           <div aria-live="polite" className="overflow-hidden">
             <div
               key={cardStep}
-              className="space-y-1 animate-in fade-in slide-in-from-right-3 duration-500 motion-reduce:animate-none"
+              className="space-y-1 animate-in fade-in slide-in-from-right-3 duration-300 motion-reduce:animate-none"
             >
               <p className="font-semibold text-zinc-900 dark:text-zinc-100">
                 {t(`${cardStep}.title`, { unit: slotUnit, otherMode })}

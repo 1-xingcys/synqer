@@ -7,7 +7,7 @@ import { useHostedEventDetail } from "@/hooks/useHostedEventDetail";
 import { SkeletonRegion } from "@/components/ui/skeleton-region";
 import { ResultsTabSkeleton } from "../ui/ResultsTabSkeleton";
 import { EventStatus } from "@/types/event";
-import { normalizeGranularity, toVoteMode } from "@/lib/event/eventPreference";
+import { normalizeGranularity } from "@/lib/event/eventPreference";
 import { groupVotesBySlot } from "@/lib/event/votesBySlot";
 import ResultsView from "../ResultsView";
 import { useAttendance } from "../state/useAttendance";
@@ -147,7 +147,6 @@ export default function HostResultsView() {
         participants={participantsWithAvatars}
         eventId={eventId}
         defaultGranularity={normalizeGranularity(event.defaultGranularityMin)}
-        defaultMode={toVoteMode(event.defaultVoteMode)}
         tip={t("hosted.eventTimeSelector.emptyHint", {
           unit: event.schedule.slotUnit,
         })}

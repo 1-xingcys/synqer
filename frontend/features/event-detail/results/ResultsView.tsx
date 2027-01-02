@@ -25,7 +25,6 @@ export default function ResultsView({
   participants,
   eventId,
   defaultGranularity,
-  defaultMode,
   tip,
   canAddToEventTime = false,
   isVotingPhase = false,
@@ -48,7 +47,6 @@ export default function ResultsView({
   } = useResultsFilters({
     eventId,
     participants,
-    defaultMode,
     defaultGranularity: isAllDay ? null : defaultGranularity,
   });
   const { copied: linkCopied, copy } = useCopyToClipboard();

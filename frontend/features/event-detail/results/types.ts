@@ -41,9 +41,8 @@ export interface ResultsViewProps {
   participants: Participant[];
   // Event ID for share link
   eventId: string;
-  // Host-set view defaults, used to seed the URL params on first visit
+  // Host-set view default, used to seed the URL params on first visit
   defaultGranularity: TimeGranularity;
-  defaultMode: ResultsAvailabilityMode;
   // Caller-provided hint shown above the grid. Kept as a prop so this shared
   // component stays decoupled from feature-specific (hosted/joined) copy.
   tip?: ReactNode;
