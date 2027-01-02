@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import type { TimeSlot } from "@/components/time-grid/types";
 import type { Participant, Vote } from "@/lib/event/votes";
+import type { EventSlotUnit } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
-import { votesCoveringAll } from "../logic/votesCoveringAll";
+import { buildAttendance } from "../logic/attendance";
+import { countAvailable } from "../logic/countAvailable";
+import { splitIntoRuns } from "../logic/slotRuns";
 
 interface UseSlotAvailabilityProps {
+  slots: TimeSlot[];
+  slotUnit: EventSlotUnit;
   votesBySlot: Record<string, Vote[]>;
   participants: Participant[];
   selectedParticipants: Set<string>;
@@ -13,6 +19,8 @@ interface UseSlotAvailabilityProps {
 
 /** Who can and cannot make a set of slots, among the selected participants. */
 export function useSlotAvailability({
+  slots,
+  slotUnit,
   votesBySlot,
   participants,
   selectedParticipants,
@@ -21,43 +29,41 @@ export function useSlotAvailability({
     () => participants.filter((p) => selectedParticipants.has(p.userId)),
     [participants, selectedParticipants],
   );
-  const notVotedParticipants = useMemo(
-    () => selected.filter((p) => !p.hasVoted),
+  const votedCount = useMemo(
+    () => selected.filter((p) => p.hasVoted).length,
     [selected],
   );
-  const votedCount = selected.length - notVotedParticipants.length;
 
-  const getAvailableVotes = useCallback(
-    (slotIds: string[]) =>
-      votesCoveringAll(slotIds, votesBySlot, selectedParticipants),
-    [votesBySlot, selectedParticipants],
+  const slotById = useMemo(
+    () => new Map(slots.map((slot) => [slot.id, slot])),
+    [slots],
   );
-
-  const getUnavailableParticipants = useCallback(
-    (slotIds: string[]) => {
-      const available = new Set(
-        getAvailableVotes(slotIds).map((vote) => vote.userId),
-      );
-      return selected.filter((p) => p.hasVoted && !available.has(p.userId));
-    },
-    [getAvailableVotes, selected],
+  const getAttendance = useCallback(
+    (slotIds: string[]) =>
+      buildAttendance({
+        runs: splitIntoRuns(
+          slotIds.flatMap((id) => slotById.get(id) ?? []),
+          slotUnit,
+        ),
+        votesBySlot,
+        participants: selected,
+      }),
+    [slotById, slotUnit, votesBySlot, selected],
   );
 
   const getCount = useCallback(
     (slotIds: string[], mode: ResultsAvailabilityMode) => {
-      const available = getAvailableVotes(slotIds).length;
+      const available = countAvailable(
+        slotIds,
+        votesBySlot,
+        selectedParticipants,
+      );
       return mode === "available"
         ? available
         : Math.max(0, votedCount - available);
     },
-    [getAvailableVotes, votedCount],
+    [votesBySlot, selectedParticipants, votedCount],
   );
 
-  return {
-    getAvailableVotes,
-    getUnavailableParticipants,
-    getCount,
-    notVotedParticipants,
-    votedCount,
-  };
+  return { getAttendance, getCount, votedCount };
 }

@@ -111,22 +111,3 @@ export function formatAxisKeyLabel(span: AxisSpan, locale: string): string {
   const { month, day } = calendarDayParts(span.startDay);
   return `${month}/${day}`;
 }
-
-export function formatAxisSpansLabel(
-  spans: AxisSpan[],
-  locale: string,
-): string {
-  return spans
-    .map((span) => {
-      const start = formatAxisKeyLabel(span, locale);
-      if (span.axisType === "WEEKDAY" || span.startDay === span.endDay) {
-        return start;
-      }
-      const end = formatAxisKeyLabel(
-        { ...span, startDay: span.endDay },
-        locale,
-      );
-      return `${start} ~ ${end}`;
-    })
-    .join(isChinese(locale) ? "、" : ", ");
-}

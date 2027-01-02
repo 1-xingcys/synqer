@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useTranslations } from "next-intl";
 import type { ResultsSelection, ResultsViewProps } from "./types";
 import { ParticipantFilter } from "./ui/ParticipantFilter";
 import { HeatMapLegend } from "./ui/HeatMapLegend";
@@ -34,7 +33,6 @@ export default function ResultsView({
   stagedSlotIds,
   stagedBaselineSlotIds,
 }: ResultsViewProps) {
-  const t = useTranslations("joined");
   // The one place results differ by unit: all-day events have no slot size and
   // use the calendar. Copy takes the unit as a message argument instead.
   const isAllDay = slotUnit === "DAY";
@@ -59,13 +57,13 @@ export default function ResultsView({
     votes,
     selectedParticipants,
   });
-  const {
-    getAvailableVotes,
-    getUnavailableParticipants,
-    getCount,
-    notVotedParticipants,
-    votedCount,
-  } = useSlotAvailability({ votesBySlot, participants, selectedParticipants });
+  const { getAttendance, getCount, votedCount } = useSlotAvailability({
+    slots,
+    slotUnit,
+    votesBySlot,
+    participants,
+    selectedParticipants,
+  });
   const maxCount = mode === "available" ? maxVotes : votedCount;
 
   const getConfirmationState = useCallback(
@@ -145,12 +143,8 @@ export default function ResultsView({
             isOpen
             onClose={() => setSelection(null)}
             selection={selection}
-            voters={getAvailableVotes(selection.slotIds)}
-            nonVoters={getUnavailableParticipants(selection.slotIds)}
-            notVoted={notVotedParticipants}
-            totalFiltered={selectedParticipants.size}
-            mode={mode}
-            rangeHint={t("results.rangeHint", { unit: slotUnit })}
+            slotUnit={slotUnit}
+            attendance={getAttendance(selection.slotIds)}
             canAddToEventTime={canAddToEventTime}
             isVotingPhase={isVotingPhase}
             onAddToEventTime={onAddToEventTime}

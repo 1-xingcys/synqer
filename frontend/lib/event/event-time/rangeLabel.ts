@@ -73,8 +73,8 @@ function formatClockLabel(date: Date, locale: string) {
   }).format(date);
 }
 
-// A minute-based range such as 1020-1140 as "17:00 - 19:00".
-function formatMinuteRange(startMinute: number, endMinute: number) {
+/** A minute-based range such as 1020-1140 as "17:00 - 19:00". */
+export function formatMinuteRange(startMinute: number, endMinute: number) {
   return `${formatMinutesToTime(startMinute)} - ${formatMinutesToTime(endMinute)}`;
 }
 

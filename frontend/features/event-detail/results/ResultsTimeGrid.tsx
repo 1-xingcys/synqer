@@ -12,7 +12,7 @@ import {
 } from "@/components/time-grid/ui";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { Z_INDEX } from "@/lib/ui/zIndex";
-import { formatAxisSpansLabel } from "@/lib/event/event-presentation";
+import { formatMinuteRange } from "@/lib/event/event-time";
 import { isAxisGap } from "@/lib/event/axisSpan";
 import {
   useResponsiveGrid,
@@ -26,6 +26,7 @@ import {
   SelectionRange,
   useResultsRangeSelection,
 } from "./state/useResultsRangeSelection";
+import { selectionDateLabels } from "./logic/selectionDateLabels";
 import { CONFIRMATION_STYLES } from "./ui/confirmationStyles";
 
 interface ResultsTimeGridProps extends ResultsLayoutProps {
@@ -158,20 +159,17 @@ export function ResultsTimeGrid({
   const handleRangeSelect = useCallback(
     (range: SelectionRange) =>
       onSelect({
-        slotIds: range.cells.flatMap((cell) =>
-          slotIdsOfCell(cell.slotIndices, cell.dateKey),
-        ),
-        dateLabel: formatAxisSpansLabel(range.axes, locale),
-        timeLabel: `${formatMinutesToTime(range.startTime)} - ${formatMinutesToTime(range.endTime)}`,
-        isRange: new Set(range.cells.map((cell) => cell.dateKey)).size > 1,
+        slotIds: slotIdsOfCell(range.slotIndices, range.column.key),
+        dateLabels: selectionDateLabels([range.column.axis], locale),
+        timeLabel: formatMinuteRange(range.startMinute, range.endMinute),
       }),
     [onSelect, slotIdsOfCell, locale],
   );
 
   const {
     isDragging,
-    rectBounds,
-    isInDragRectangle,
+    dragBounds,
+    isInDrag,
     handleCellClick,
     handleTouchStart,
     handleTouchMove,
@@ -249,8 +247,7 @@ export function ResultsTimeGrid({
                       countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
                     const colors = getHeatmapClasses(cellCount, maxCount, mode);
                     const hasVotes = cellCount > 0;
-                    const inSelection =
-                      isDragging && isInDragRectangle(rowIndex, dateIndex);
+                    const inSelection = isInDrag(rowIndex, dateIndex);
 
                     // Check if this cell is part of selected event times
                     const confirmationState = getCellConfirmationState(
@@ -271,22 +268,14 @@ export function ResultsTimeGrid({
 
                     // Determine border classes for selection rectangle (drag selection)
                     let selectionBorderClasses = "";
-                    if (isDragging && rectBounds && inSelection) {
-                      const isTop = rowIndex === rectBounds.minRow;
-                      const isBottom = rowIndex === rectBounds.maxRow;
-                      const isLeft =
-                        dateIndex === rectBounds.minDate ||
-                        gapBefore[dateIndex];
-                      const isRight =
-                        dateIndex === rectBounds.maxDate ||
-                        gapBefore[dateIndex + 1];
+                    if (dragBounds && inSelection) {
+                      const isTop = rowIndex === dragBounds.minRow;
+                      const isBottom = rowIndex === dragBounds.maxRow;
 
-                      const borders = [];
+                      const borders = ["border-x-2 border-x-blue-500"];
                       if (isTop) borders.push("border-t-2 border-t-blue-500");
                       if (isBottom)
                         borders.push("border-b-2 border-b-blue-500");
-                      if (isLeft) borders.push("border-l-2 border-l-blue-500");
-                      if (isRight) borders.push("border-r-2 border-r-blue-500");
                       selectionBorderClasses = borders.join(" ");
                     }
 
@@ -314,9 +303,7 @@ export function ResultsTimeGrid({
                           data-cell
                           data-row={rowIndex}
                           data-date={dateIndex}
-                          onClick={() =>
-                            handleCellClick(column, rowIndex, row.slotIndices)
-                          }
+                          onClick={() => handleCellClick(rowIndex, dateIndex)}
                           onMouseDown={(e) =>
                             handleMouseDown(rowIndex, dateIndex, e)
                           }

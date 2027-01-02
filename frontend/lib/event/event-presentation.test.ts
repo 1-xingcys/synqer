@@ -2,12 +2,10 @@ import { describe, expect, it } from "@jest/globals";
 import { EventWithCapabilities, EventSchedule } from "@/types/event";
 import {
   formatAxisKeyLabel,
-  formatAxisSpansLabel,
   formatEventCandidateDayDetail,
   formatEventCandidateDaySummary,
   formatEventDateRangeLabel,
 } from "@/lib/event/event-presentation";
-import { mergeAxisSpans } from "@/lib/event/axisSpan";
 import { calendarDay } from "@/lib/time";
 
 type EventFixture = EventWithCapabilities & {
@@ -207,15 +205,5 @@ describe("sparse candidate dates", () => {
     expect(formatEventCandidateDayDetail({ type, schedule }, "en")).toBe(
       "2025/12/13 ~ 2025/12/11",
     );
-  });
-
-  it("labels the runs of a grid selection", () => {
-    const spans = mergeAxisSpans(
-      ["2027-08-01", "2027-08-02", "2027-08-07"].map((value) => {
-        const day = calendarDay(value);
-        return { axisType: "DATE" as const, startDay: day, endDay: day };
-      }),
-    );
-    expect(formatAxisSpansLabel(spans, "zh-TW")).toBe("8/1 ~ 8/2、8/7");
   });
 });
