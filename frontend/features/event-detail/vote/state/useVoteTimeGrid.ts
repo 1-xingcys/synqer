@@ -50,7 +50,7 @@ interface UseVoteTimeGridResult {
     paginatedDates: string[];
     currentPage: number;
     datesPerPage: number;
-    handlePageChange: (newPage: number) => void;
+    setCurrentPage: (page: number) => void;
     /** How to remind of later pages, if at all. */
     unseenPagesReminder: ReturnType<typeof useUnseenPages>;
   };
@@ -262,7 +262,7 @@ export function useVoteTimeGrid({
       paginatedDates,
       currentPage,
       datesPerPage,
-      handlePageChange: setCurrentPage,
+      setCurrentPage,
       unseenPagesReminder,
     },
     matrix: {

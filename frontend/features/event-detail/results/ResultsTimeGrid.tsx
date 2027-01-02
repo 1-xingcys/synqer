@@ -16,6 +16,7 @@ import { formatMinuteRange } from "@/lib/event/event-time";
 import { isAxisGap } from "@/lib/event/axisSpan";
 import {
   useResponsiveGrid,
+  usePageSlide,
   usePaginatedDates,
   useMergedTimeRows,
   useTimeGridColumns,
@@ -59,6 +60,11 @@ export function ResultsTimeGrid({
   const { paginatedDates, currentPage, setCurrentPage } = usePaginatedDates({
     dates,
     datesPerPage,
+  });
+
+  const { datesSlideRef, cellsSlideRef, slideToPage } = usePageSlide({
+    currentPage,
+    setCurrentPage,
   });
 
   // buildAxisColumns maps over `dates`, so the two stay 1:1 and index-aligned.
@@ -202,13 +208,14 @@ export function ResultsTimeGrid({
               columns={columns}
               currentPage={currentPage}
               datesPerPage={datesPerPage}
-              onPageChange={setCurrentPage}
+              onPageChange={slideToPage}
             />
           </div>
           {toolsMenu}
         </div>
 
         <DateHeader
+          slideAreaRef={datesSlideRef}
           columns={paginatedColumns}
           selectable={false}
           firstTimeLabel={firstTimeLabel}
@@ -236,83 +243,89 @@ export function ResultsTimeGrid({
 
             {/* Slots grid */}
             <div
+              ref={cellsSlideRef}
               data-grid="slots"
-              className="flex-1 touch-none border border-gray-200 dark:border-zinc-700 overflow-hidden"
+              className="relative flex-1 touch-none border border-gray-200 dark:border-zinc-700 overflow-hidden"
             >
-              {mergedTimeRows.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex">
-                  {paginatedColumns.map((column, dateIndex) => {
-                    const dateKey = column.key;
-                    const cellCount =
-                      countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
-                    const colors = getHeatmapClasses(cellCount, maxCount, mode);
-                    const hasVotes = cellCount > 0;
-                    const inSelection = isInDrag(rowIndex, dateIndex);
+              <div>
+                {mergedTimeRows.map((row, rowIndex) => (
+                  <div key={rowIndex} className="flex">
+                    {paginatedColumns.map((column, dateIndex) => {
+                      const dateKey = column.key;
+                      const cellCount =
+                        countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
+                      const colors = getHeatmapClasses(
+                        cellCount,
+                        maxCount,
+                        mode,
+                      );
+                      const hasVotes = cellCount > 0;
+                      const inSelection = isInDrag(rowIndex, dateIndex);
 
-                    // Check if this cell is part of selected event times
-                    const confirmationState = getCellConfirmationState(
-                      row.slotIndices,
-                      dateKey,
-                    );
-                    const selectionStyle =
-                      confirmationState === "none"
-                        ? null
-                        : CONFIRMATION_STYLES[confirmationState];
-                    const selectedBoundaries = getSelectedCellBoundaries(
-                      rowIndex,
-                      dateIndex,
-                      row.slotIndices,
-                      dateKey,
-                      confirmationState,
-                    );
+                      // Check if this cell is part of selected event times
+                      const confirmationState = getCellConfirmationState(
+                        row.slotIndices,
+                        dateKey,
+                      );
+                      const selectionStyle =
+                        confirmationState === "none"
+                          ? null
+                          : CONFIRMATION_STYLES[confirmationState];
+                      const selectedBoundaries = getSelectedCellBoundaries(
+                        rowIndex,
+                        dateIndex,
+                        row.slotIndices,
+                        dateKey,
+                        confirmationState,
+                      );
 
-                    // Determine border classes for selection rectangle (drag selection)
-                    let selectionBorderClasses = "";
-                    if (dragBounds && inSelection) {
-                      const isTop = rowIndex === dragBounds.minRow;
-                      const isBottom = rowIndex === dragBounds.maxRow;
+                      // Determine border classes for selection rectangle (drag selection)
+                      let selectionBorderClasses = "";
+                      if (dragBounds && inSelection) {
+                        const isTop = rowIndex === dragBounds.minRow;
+                        const isBottom = rowIndex === dragBounds.maxRow;
 
-                      const borders = ["border-x-2 border-x-blue-500"];
-                      if (isTop) borders.push("border-t-2 border-t-blue-500");
-                      if (isBottom)
-                        borders.push("border-b-2 border-b-blue-500");
-                      selectionBorderClasses = borders.join(" ");
-                    }
+                        const borders = ["border-x-2 border-x-blue-500"];
+                        if (isTop) borders.push("border-t-2 border-t-blue-500");
+                        if (isBottom)
+                          borders.push("border-b-2 border-b-blue-500");
+                        selectionBorderClasses = borders.join(" ");
+                      }
 
-                    // Determine border classes for selected event times (persistent highlight)
-                    let selectedEventTimeBorderClasses = "";
-                    if (selectionStyle && !inSelection) {
-                      const borders = [];
-                      if (selectedBoundaries.isTop)
-                        borders.push(`border-t-2 ${selectionStyle.border}`);
-                      if (selectedBoundaries.isBottom)
-                        borders.push(`border-b-2 ${selectionStyle.border}`);
-                      if (selectedBoundaries.isLeft)
-                        borders.push(`border-l-2 ${selectionStyle.border}`);
-                      if (selectedBoundaries.isRight)
-                        borders.push(`border-r-2 ${selectionStyle.border}`);
-                      if (selectionStyle.borderStyle)
-                        borders.push(selectionStyle.borderStyle);
-                      selectedEventTimeBorderClasses = borders.join(" ");
-                    }
+                      // Determine border classes for selected event times (persistent highlight)
+                      let selectedEventTimeBorderClasses = "";
+                      if (selectionStyle && !inSelection) {
+                        const borders = [];
+                        if (selectedBoundaries.isTop)
+                          borders.push(`border-t-2 ${selectionStyle.border}`);
+                        if (selectedBoundaries.isBottom)
+                          borders.push(`border-b-2 ${selectionStyle.border}`);
+                        if (selectedBoundaries.isLeft)
+                          borders.push(`border-l-2 ${selectionStyle.border}`);
+                        if (selectedBoundaries.isRight)
+                          borders.push(`border-r-2 ${selectionStyle.border}`);
+                        if (selectionStyle.borderStyle)
+                          borders.push(selectionStyle.borderStyle);
+                        selectedEventTimeBorderClasses = borders.join(" ");
+                      }
 
-                    return (
-                      <Fragment key={`${dateKey}-${rowIndex}`}>
-                        {gapBefore[dateIndex] && <AxisGap />}
-                        <div
-                          data-cell
-                          data-row={rowIndex}
-                          data-date={dateIndex}
-                          onClick={() => handleCellClick(rowIndex, dateIndex)}
-                          onMouseDown={(e) =>
-                            handleMouseDown(rowIndex, dateIndex, e)
-                          }
-                          onTouchStart={(e) =>
-                            handleTouchStart(rowIndex, dateIndex, e)
-                          }
-                          onTouchMove={handleTouchMove}
-                          onTouchEnd={handleTouchEnd}
-                          className={`
+                      return (
+                        <Fragment key={`${dateKey}-${rowIndex}`}>
+                          {gapBefore[dateIndex] && <AxisGap />}
+                          <div
+                            data-cell
+                            data-row={rowIndex}
+                            data-date={dateIndex}
+                            onClick={() => handleCellClick(rowIndex, dateIndex)}
+                            onMouseDown={(e) =>
+                              handleMouseDown(rowIndex, dateIndex, e)
+                            }
+                            onTouchStart={(e) =>
+                              handleTouchStart(rowIndex, dateIndex, e)
+                            }
+                            onTouchMove={handleTouchMove}
+                            onTouchEnd={handleTouchEnd}
+                            className={`
                           flex-1 min-w-0 h-10 sm:h-11 relative
                           cursor-pointer transition-all duration-75
                           ${!inSelection && !selectionStyle ? "border-r border-b border-gray-100 dark:border-zinc-800" : ""}
@@ -321,37 +334,38 @@ export function ResultsTimeGrid({
                           ${selectionStyle && !inSelection ? selectedEventTimeBorderClasses : ""}
                           ${!isDragging ? "hover:ring-2 hover:ring-blue-400 dark:hover:ring-blue-500 hover:z-10" : ""}
                         `}
-                        >
-                          {/* Selected event time indicator */}
-                          {selectionStyle && !inSelection && (
-                            <div
-                              className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
-                            />
-                          )}
+                          >
+                            {/* Selected event time indicator */}
+                            {selectionStyle && !inSelection && (
+                              <div
+                                className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
+                              />
+                            )}
 
-                          {/* Vote count */}
-                          {hasVotes && !inSelection && (
-                            <div
-                              className={`
+                            {/* Vote count */}
+                            {hasVotes && !inSelection && (
+                              <div
+                                className={`
                               absolute inset-0 flex items-center justify-center pointer-events-none
                               text-xs sm:text-sm font-semibold
                               ${selectionStyle ? selectionStyle.text : colors.text}
                             `}
-                            >
-                              {cellCount}
-                            </div>
-                          )}
-                          {inSelection && (
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
-                              {cellCount}
-                            </div>
-                          )}
-                        </div>
-                      </Fragment>
-                    );
-                  })}
-                </div>
-              ))}
+                              >
+                                {cellCount}
+                              </div>
+                            )}
+                            {inSelection && (
+                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
+                                {cellCount}
+                              </div>
+                            )}
+                          </div>
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
