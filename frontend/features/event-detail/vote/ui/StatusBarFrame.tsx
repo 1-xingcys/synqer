@@ -17,6 +17,8 @@ interface StatusBarFrameProps {
   isOpen: boolean;
   tone: StatusBarTone;
   message: string;
+  /** A second line, which makes the message above it stand out. */
+  detail?: string;
   action?: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export function StatusBarFrame({
   isOpen,
   tone,
   message,
+  detail,
   action,
 }: StatusBarFrameProps) {
   return (
@@ -50,7 +53,18 @@ export function StatusBarFrame({
               key={message}
               className="animate-in fade-in slide-in-from-left-3 duration-500 motion-reduce:animate-none"
             >
-              {message}
+              {detail ? (
+                <>
+                  <strong className="block font-semibold leading-tight">
+                    {message}
+                  </strong>
+                  <span className="block leading-tight sm:text-xs">
+                    {detail}
+                  </span>
+                </>
+              ) : (
+                message
+              )}
             </p>
             {action}
           </div>

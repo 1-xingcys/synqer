@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
-import { hasUnseenPagesAhead } from "./unseenPages";
+import { findUnseenPage } from "./unseenPages";
 
-const isAhead = (currentPage: number, seen: string, selected = "") =>
-  hasUnseenPagesAhead({
+const find = (currentPage: number, seen: string, selected = "") =>
+  findUnseenPage({
     dates: ["a", "b", "c", "d", "e"],
     datesPerPage: 2,
     currentPage,
@@ -10,21 +10,26 @@ const isAhead = (currentPage: number, seen: string, selected = "") =>
     hasSelection: (date) => selected.includes(date),
   });
 
-describe("hasUnseenPagesAhead", () => {
-  it("is true until every later page was on screen", () => {
-    expect(isAhead(0, "ab")).toBe(true);
-    expect(isAhead(1, "abcd")).toBe(true);
-    expect(isAhead(2, "abcde")).toBe(false);
-    expect(isAhead(0, "abcde")).toBe(false);
+describe("findUnseenPage", () => {
+  it("leads through the pages until each was on screen", () => {
+    expect(find(0, "ab")).toBe(1);
+    expect(find(1, "abcd")).toBe(2);
+    expect(find(2, "abcde")).toBeNull();
+    expect(find(0, "abcde")).toBeNull();
   });
 
-  it("ignores pages skipped on the way to a later one", () => {
-    expect(isAhead(2, "abe")).toBe(false);
-    expect(isAhead(0, "abe")).toBe(true);
+  it("goes back to a page skipped on the way to a later one", () => {
+    expect(find(2, "abe")).toBe(1);
+    expect(find(2, "cde")).toBe(0);
+  });
+
+  it("looks ahead before it goes back", () => {
+    expect(find(1, "cd")).toBe(2);
   });
 
   it("counts a page answered without being opened as done", () => {
-    expect(isAhead(0, "ab", "abcde")).toBe(false);
-    expect(isAhead(0, "ab", "cd")).toBe(true);
+    expect(find(0, "ab", "cde")).toBeNull();
+    expect(find(0, "ab", "cd")).toBe(2);
+    expect(find(0, "ab", "d")).toBe(1);
   });
 });

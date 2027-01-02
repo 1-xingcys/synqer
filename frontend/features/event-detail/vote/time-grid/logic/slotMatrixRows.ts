@@ -49,7 +49,7 @@ export interface SlotMatrixDragRect {
 
 export interface BuildSlotMatrixRowsInput {
   mergedTimeRows: MergedTimeRow[];
-  paginatedDates: string[];
+  dates: string[];
   slotsByDate: Record<string, TimeSlot[]>;
   displaySelection: ReadonlySet<string>;
   committedDisplaySelection: ReadonlySet<string>;
@@ -73,7 +73,7 @@ export interface BuildSlotMatrixRowsInput {
  */
 export function buildSlotMatrixRows({
   mergedTimeRows,
-  paginatedDates,
+  dates,
   slotsByDate,
   displaySelection,
   committedDisplaySelection,
@@ -83,7 +83,7 @@ export function buildSlotMatrixRows({
 }: BuildSlotMatrixRowsInput): SlotMatrixRow[] {
   const rows: SlotMatrixRow[] = [];
 
-  const axes = paginatedDates.map((dateKey) => {
+  const axes = dates.map((dateKey) => {
     const slot = slotsByDate[dateKey]?.[0];
     return slot ? axisSpanOfSlot(slot) : null;
   });
@@ -96,8 +96,8 @@ export function buildSlotMatrixRows({
     const row = mergedTimeRows[rowIndex];
     const cells: SlotMatrixCell[] = [];
 
-    for (let dateIndex = 0; dateIndex < paginatedDates.length; dateIndex++) {
-      const dateKey = paginatedDates[dateIndex];
+    for (let dateIndex = 0; dateIndex < dates.length; dateIndex++) {
+      const dateKey = dates[dateIndex];
       const firstSlot = slotsByDate[dateKey]?.[row.slotIndices[0]];
       if (!firstSlot) continue;
 

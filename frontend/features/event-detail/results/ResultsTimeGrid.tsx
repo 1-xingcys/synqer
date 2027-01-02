@@ -56,7 +56,7 @@ export function ResultsTimeGrid({
   // Merged rows for granularity (using shared hook)
   const { mergedTimeRows } = useMergedTimeRows({ timeSlots, granularity });
 
-  // Use paginated dates hook (handles page clamping automatically)
+  // Split the dates into pages (using shared hook)
   const { paginatedDates, currentPage, setCurrentPage } = usePaginatedDates({
     dates,
     datesPerPage,

@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useRef, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "@/lib/ui/utils";
 import type { GridAxisColumn } from "../types";
 import { formatAxisPageRange } from "../axisLabels";
 
@@ -11,25 +10,16 @@ interface DatePaginationProps {
   currentPage: number;
   datesPerPage: number;
   onPageChange: (page: number) => void;
-  /** Draws attention to the next page. */
-  nextHighlight?: "steady" | "pulsing";
 }
 
-const pageButtonClass = (highlight?: DatePaginationProps["nextHighlight"]) =>
-  cn(
-    "flex items-center gap-1 px-2 sm:px-3 py-1.5 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-    highlight
-      ? "bg-sky-600 text-white hover:bg-sky-700"
-      : "text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700",
-    highlight === "pulsing" && "animate-attention",
-  );
+const PAGE_BUTTON_CLASS =
+  "flex items-center gap-1 px-2 sm:px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
 export function DatePagination({
   columns: axisColumns,
   currentPage,
   datesPerPage,
   onPageChange,
-  nextHighlight,
 }: DatePaginationProps) {
   const locale = useLocale();
   const t = useTranslations("timeGrid");
@@ -75,7 +65,7 @@ export function DatePagination({
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 0}
         aria-label={t("previousPage")}
-        className={pageButtonClass()}
+        className={PAGE_BUTTON_CLASS}
       >
         <svg
           className="w-4 h-4"
@@ -188,7 +178,7 @@ export function DatePagination({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages - 1}
         aria-label={t("nextPage")}
-        className={pageButtonClass(nextHighlight)}
+        className={PAGE_BUTTON_CLASS}
       >
         <span className="hidden sm:inline">{t("nextPage")}</span>
         <svg

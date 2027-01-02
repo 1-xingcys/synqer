@@ -8,15 +8,12 @@ interface ConfirmVoteButtonProps {
   isCommitting: boolean;
   hasFailed: boolean;
   onClick: () => void;
-  /** Tones the button down. Confirming stays possible. */
-  hasUnseenPages: boolean;
 }
 
 export function ConfirmVoteButton({
   isCommitting,
   hasFailed,
   onClick,
-  hasUnseenPages,
 }: ConfirmVoteButtonProps) {
   const t = useTranslations("joined");
 
@@ -35,9 +32,7 @@ export function ConfirmVoteButton({
         "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         hasFailed
           ? "bg-rose-600 text-white hover:bg-rose-700"
-          : hasUnseenPages
-            ? "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-            : "bg-sky-600 text-white hover:bg-sky-700",
+          : "bg-sky-600 text-white hover:bg-sky-700",
       )}
     >
       {isCommitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
