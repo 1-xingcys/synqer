@@ -1003,6 +1003,17 @@
       "shareToLineFailed": "傳送失敗，請再試一次",
       "copyShareText": "複製投票文字",
       "shareShareText": "分享投票文字",
+      "officialAccount": {
+        "sent": "邀請已傳送",
+        "title": "下次從哪裡開始？",
+        "detail": "加入官方帳號，隨時回來看投票結果，也能直接建立下一個活動。",
+        "add": "加入官方帳號",
+        "failed": "現在無法開啟，請再試一次",
+        "skip": "不用了，回到聊天室",
+        "addedTitle": "已加入 Synqer 官方帳號",
+        "addedDetail": "打開 LINE 的 Synqer，就能看結果或建立活動。",
+        "done": "完成，回到聊天室"
+      },
       "sharePreview": {
         "flexAria": "LINE 訊息預覽"
       },

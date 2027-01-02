@@ -41,14 +41,12 @@ export function useCreateEventShare(opts: {
   lineGroupId?: string | null;
   linkedGroupName?: string | null;
   locale: string;
+  onSharedToLine: () => void;
 }) {
   const { shareUrl } = useEventShareLink(opts.eventId);
   const { copied: shareTextCopied, copy: copyShareText } = useCopyToClipboard();
-  const {
-    isInClient: isInLiffClient,
-    isInitialized: isLiffInitialized,
-    closeWindow,
-  } = useLiffContext();
+  const { isInClient: isInLiffClient, isInitialized: isLiffInitialized } =
+    useLiffContext();
   const [lineShareStatus, setLineShareStatus] = useState<LineShareStatus>(
     LineShareStatus.Idle,
   );
@@ -120,9 +118,7 @@ export function useCreateEventShare(opts: {
 
     if (succeeded === ShareResult.Success) {
       setLineShareStatus(LineShareStatus.Success);
-      // Success is still rendered before this: closeWindow is a no-op outside
-      // the LINE app, and the host should see what happened either way.
-      await closeWindow();
+      opts.onSharedToLine();
       return;
     }
 
