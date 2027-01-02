@@ -1,8 +1,8 @@
 import { cn } from "@/lib/ui/utils";
-import type { DemoFrame } from "../logic/demoFrames";
+import type { HandFrame } from "../logic/handFrames";
 
 /** A hand acting out the gestures. The fingertip is at the frame's point. */
-export function GestureDemo({ frame }: { frame: DemoFrame }) {
+export function GestureDemo({ frame }: { frame: HandFrame }) {
   const { isVisible, isPressed } = frame;
 
   return (

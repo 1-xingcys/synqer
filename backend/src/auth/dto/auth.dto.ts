@@ -13,6 +13,7 @@ export class AuthUserResponseDto {
   avatarUrl!: string | null;
   providers!: string[];
   hasSeenVoteGuide!: boolean;
+  hasSeenResultsGuide!: boolean;
 }
 
 export class LogoutResponseDto {

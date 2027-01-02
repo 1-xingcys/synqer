@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Copy, Share, Share2, X } from "lucide-react";
 import type { TimeGranularity } from "@/types/event";
@@ -9,6 +9,7 @@ import { ResultsAvailabilityMode } from "../types";
 import { ToolsMenuPanel } from "@/features/event-detail/ToolsMenuPanel";
 
 interface ResultsGridToolsMenuProps {
+  triggerRef?: Ref<HTMLButtonElement>;
   mode: ResultsAvailabilityMode;
   onModeChange: (mode: ResultsAvailabilityMode) => void;
   /** Omit when the layout has no slot size to choose. */
@@ -19,6 +20,7 @@ interface ResultsGridToolsMenuProps {
   getShareableLink: () => string;
   onCopyShareLink: () => void;
   linkCopied: boolean;
+  onOpenGuide: () => void;
 }
 
 const GRANULARITY_ITEMS: { value: TimeGranularity; labelKey: string }[] = [
@@ -28,12 +30,14 @@ const GRANULARITY_ITEMS: { value: TimeGranularity; labelKey: string }[] = [
 ];
 
 export function ResultsGridToolsMenu({
+  triggerRef,
   mode,
   onModeChange,
   granularity,
   getShareableLink,
   onCopyShareLink,
   linkCopied,
+  onOpenGuide,
 }: ResultsGridToolsMenuProps) {
   const tJoined = useTranslations("joined");
   const [isOpen, setIsOpen] = useState(false);
@@ -83,6 +87,7 @@ export function ResultsGridToolsMenu({
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         onClick={() => setIsOpen((v) => !v)}
         className={`h-8 px-2.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
           isOpen
@@ -188,6 +193,17 @@ export function ResultsGridToolsMenu({
         >
           <Share2 className="w-4 h-4" />
           <span>{tJoined("results.shareCurrentView")}</span>
+        </button>
+
+        <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+        <button
+          onClick={() => {
+            onOpenGuide();
+            setIsOpen(false);
+          }}
+          className="w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left"
+        >
+          {tJoined("resultsGuide.open")}
         </button>
       </ToolsMenuPanel>
 

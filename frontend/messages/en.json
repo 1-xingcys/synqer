@@ -276,12 +276,26 @@
       "question": "Free for all {unit, select, DAY {dates} other {times}}?",
       "action": "I'm always free"
     },
+    "guide": {
+      "skip": "Skip",
+      "next": "Next",
+      "done": "Got it"
+    },
+    "resultsGuide": {
+      "open": "How to read the results",
+      "label": "How to use the results page",
+      "cells": {
+        "title": "Numbers show how many people {mode, select, available {can} other {can't}} make it",
+        "body": "{unit, select, DAY {Tap or drag} other {Tap, or drag down,}} to see who."
+      },
+      "filter": {
+        "title": "Only want to see some people?",
+        "body": "Choose them here, and the numbers will follow."
+      }
+    },
     "voteGuide": {
       "open": "How to vote",
       "label": "How to use the voting page",
-      "skip": "Skip",
-      "next": "Next",
-      "done": "Got it",
       "select": {
         "title": "Tap or drag to select {unit, select, DAY {dates} other {times}}",
         "body": "{unit, select, DAY {Tap a weekday above to select every date on that day.} other {Tap a date above to select the whole day.}}",

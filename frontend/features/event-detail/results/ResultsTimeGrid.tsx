@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo } from "react";
 import { useLocale } from "next-intl";
 import type { ConfirmationState, ResultsLayoutProps } from "./types";
 import { getHeatmapClasses } from "./ui/HeatMapLegend";
@@ -24,19 +24,18 @@ import {
   useTimeGridColumns,
   useStickyActive,
 } from "@/components/time-grid/hooks";
-import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
 import type { TimeGranularity } from "@/types/event";
 import {
   SelectionRange,
   useResultsRangeSelection,
 } from "./state/useResultsRangeSelection";
 import { selectionDateLabels } from "./logic/selectionDateLabels";
+import { timeCellKey } from "./logic/timeCellKey";
 import { CONFIRMATION_STYLES } from "./ui/confirmationStyles";
 import { ResultsPeekCell } from "./ui/ResultsPeekCell";
 
 interface ResultsTimeGridProps extends ResultsLayoutProps {
   granularity: TimeGranularity;
-  toolsMenu: ReactNode;
 }
 
 export function ResultsTimeGrid({
@@ -48,9 +47,11 @@ export function ResultsTimeGrid({
   onSelect,
   granularity,
   toolsMenu,
+  datesRef,
+  cellsRef,
+  demoCells,
 }: ResultsTimeGridProps) {
   const locale = useLocale();
-  const gridRef = useRevealOnChange(`${mode}-${granularity}`);
   const { sentinelRef, isStickyActive } = useStickyActive();
   const { datesPerPage, slotHeight } = useResponsiveGrid();
 
@@ -181,7 +182,6 @@ export function ResultsTimeGrid({
 
   const {
     isDragging,
-    dragBounds,
     isInDrag,
     handleCellClick,
     handleTouchStart,
@@ -191,11 +191,15 @@ export function ResultsTimeGrid({
     handleMouseMove,
     handleMouseUp,
   } = useResultsRangeSelection({
-    gridRef,
+    gridRef: cellsRef,
     mergedTimeRows,
     paginatedColumns,
     onRangeSelect: handleRangeSelect,
   });
+  const isSelecting = (rowIndex: number, dateIndex: number) =>
+    demoCells
+      ? demoCells.has(timeCellKey(rowIndex, dateIndex))
+      : isInDrag(rowIndex, dateIndex);
   const firstTimeLabel =
     mergedTimeRows.length > 0
       ? formatMinutesToTime(mergedTimeRows[0].startMinute)
@@ -221,20 +225,22 @@ export function ResultsTimeGrid({
           {toolsMenu}
         </div>
 
-        <DateHeader
-          slideAreaRef={datesSlideRef}
-          columns={paginatedColumns}
-          peekColumn={peekColumn}
-          onPeekClick={showNextPage}
-          selectable={false}
-          firstTimeLabel={firstTimeLabel}
-          isStickyActive={isStickyActive}
-        />
+        <div ref={datesRef}>
+          <DateHeader
+            slideAreaRef={datesSlideRef}
+            columns={paginatedColumns}
+            peekColumn={peekColumn}
+            onPeekClick={showNextPage}
+            selectable={false}
+            firstTimeLabel={firstTimeLabel}
+            isStickyActive={isStickyActive}
+          />
+        </div>
       </div>
 
       {/* Grid */}
       <div
-        ref={gridRef}
+        ref={cellsRef}
         className="select-none touch-pan-y"
         style={{ "--slot-height": slotHeight } as React.CSSProperties}
         onMouseMove={handleMouseMove}
@@ -292,7 +298,7 @@ export function ResultsTimeGrid({
                           mode,
                         );
                         const hasVotes = cellCount > 0;
-                        const inSelection = isInDrag(rowIndex, dateIndex);
+                        const inSelection = isSelecting(rowIndex, dateIndex);
 
                         // Check if this cell is part of selected event times
                         const confirmationState = getCellConfirmationState(
@@ -313,9 +319,12 @@ export function ResultsTimeGrid({
 
                         // Determine border classes for selection rectangle (drag selection)
                         let selectionBorderClasses = "";
-                        if (dragBounds && inSelection) {
-                          const isTop = rowIndex === dragBounds.minRow;
-                          const isBottom = rowIndex === dragBounds.maxRow;
+                        if (inSelection) {
+                          const isTop = !isSelecting(rowIndex - 1, dateIndex);
+                          const isBottom = !isSelecting(
+                            rowIndex + 1,
+                            dateIndex,
+                          );
 
                           const borders = ["border-x-2 border-x-blue-500"];
                           if (isTop)
@@ -349,6 +358,7 @@ export function ResultsTimeGrid({
                               data-cell
                               data-row={rowIndex}
                               data-date={dateIndex}
+                              data-count={cellCount}
                               onClick={() =>
                                 handleCellClick(rowIndex, dateIndex)
                               }

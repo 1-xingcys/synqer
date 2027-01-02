@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   parseGranularity,
-  parseMode,
   parseSelectedParticipants,
   serializeSelectedParticipants,
   withDefaultParams,
@@ -30,11 +29,8 @@ describe("selected participants", () => {
   });
 });
 
-describe("mode and granularity", () => {
+describe("granularity", () => {
   it("falls back when the param is missing or unknown", () => {
-    expect(parseMode("unavailable")).toBe("unavailable");
-    expect(parseMode("maybe")).toBe("available");
-    expect(parseMode(null)).toBe("available");
     expect(parseGranularity("60", 30)).toBe(60);
     expect(parseGranularity("45", 30)).toBe(30);
     expect(parseGranularity(null, 15)).toBe(15);
@@ -43,12 +39,12 @@ describe("mode and granularity", () => {
 
 describe("withDefaultParams", () => {
   it("fills in what is missing and keeps the rest", () => {
-    const current = new URLSearchParams("mode=unavailable&from=line");
+    const current = new URLSearchParams("granularity=60&from=line");
     const next = withDefaultParams(current, {
       selected: "all",
-      mode: "available",
+      granularity: "30",
     });
-    expect(next?.toString()).toBe("mode=unavailable&from=line&selected=all");
+    expect(next?.toString()).toBe("granularity=60&from=line&selected=all");
     expect(current.has("selected")).toBe(false);
   });
 

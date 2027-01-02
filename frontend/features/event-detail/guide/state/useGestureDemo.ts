@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import type { DemoFrame } from "../logic/demoFrames";
+import type { HandFrame } from "../logic/handFrames";
 
 /**
  * Plays the frames on repeat, or once when there is something to do after them.
  * Reduced motion holds one picture instead.
  */
-export function useGestureDemo(
-  frames: DemoFrame[],
+export function useGestureDemo<Frame extends HandFrame>(
+  frames: Frame[],
   onEnd?: () => void,
-): DemoFrame | null {
+): Frame | null {
   const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [playing, setPlaying] = useState({ frames, index: 0 });
   const index = playing.frames === frames ? playing.index : 0;

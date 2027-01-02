@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ResultsSelection, ResultsViewProps } from "./types";
 import { AddToEventTimeButton } from "./ui/AddToEventTimeButton";
 import { ParticipantFilter } from "./ui/ParticipantFilter";
@@ -14,6 +14,9 @@ import { confirmationState } from "./logic/confirmationState";
 import { useResultsFilters } from "./state/useResultsFilters";
 import { useFilteredVotes } from "./state/useFilteredVotes";
 import { useSlotAvailability } from "./state/useSlotAvailability";
+import { ResultsGuide } from "./guide/ui/ResultsGuide";
+import { useResultsGuide } from "./guide/state/useResultsGuide";
+import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 import { Text } from "@/components/ui/text";
@@ -77,6 +80,12 @@ export default function ResultsView({
 
   const [selection, setSelection] = useState<ResultsSelection | null>(null);
 
+  const datesRef = useRef<HTMLDivElement>(null);
+  const cellsRef = useRevealOnChange(`${mode}-${granularity}`);
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const toolsRef = useRef<HTMLButtonElement>(null);
+  const guide = useResultsGuide({ hasVotes: votedCount > 0 });
+
   const layoutProps = {
     slots,
     mode,
@@ -84,8 +93,13 @@ export default function ResultsView({
     getCount,
     getConfirmationState,
     onSelect: setSelection,
+    datesRef,
+    cellsRef,
+    demoCells: guide.demoCells,
     toolsMenu: (
       <ResultsGridToolsMenu
+        triggerRef={toolsRef}
+        onOpenGuide={guide.openGuide}
         mode={mode}
         onModeChange={setMode}
         granularity={
@@ -107,6 +121,16 @@ export default function ResultsView({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <ResultsGuide
+        step={guide.step}
+        slotUnit={slotUnit}
+        mode={mode}
+        targets={{ datesRef, cellsRef, filterRef }}
+        toolsRef={toolsRef}
+        onNext={guide.showNextStep}
+        onClose={guide.closeGuide}
+        onDemoCellsChange={guide.setDemoCells}
+      />
       {/* Tip */}
       {tip && (
         <Text variant="hint" align="center">
@@ -120,6 +144,7 @@ export default function ResultsView({
         <div className="flex items-center justify-between gap-3 flex-wrap mt-1">
           <HeatMapLegend maxVotes={maxCount} mode={mode} />
           <ParticipantFilter
+            triggerRef={filterRef}
             participants={participants}
             selectedParticipants={selectedParticipants}
             onSelectionChange={setSelectedParticipants}

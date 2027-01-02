@@ -1,4 +1,13 @@
-import { centerOf, type Box } from "./guideArea";
+import {
+  DRAG_COLUMNS,
+  rowsInView,
+  splitIntoRuns,
+  type VerticalRange,
+} from "@/features/event-detail/guide/logic/cellRuns";
+import {
+  centerOf,
+  type Box,
+} from "@/features/event-detail/guide/logic/guideArea";
 
 export interface DemoCell {
   box: Box;
@@ -7,27 +16,13 @@ export interface DemoCell {
   position?: { row: number; date: number };
 }
 
-const DRAG_COLUMNS = 3;
-const ADJACENT_PX = 8;
-const ROUNDING_PX = 1;
-
 /** The cells to drag across: the widest run of neighbours that is in view. */
 export function pickDemoCells(
   cells: DemoCell[],
-  view: { top: number; bottom: number },
+  view: VerticalRange,
   maxRows: number,
 ): DemoCell[][] {
-  const rows = new Map<number, DemoCell[]>();
-  for (const cell of cells) {
-    const { top, bottom } = cell.box;
-    if (top < view.top - ROUNDING_PX || bottom > view.bottom + ROUNDING_PX)
-      continue;
-    const key = Math.round(top);
-    rows.set(key, [...(rows.get(key) ?? []), cell]);
-  }
-  const runs = [...rows.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([, row]) => firstLongestRun(row));
+  const runs = rowsInView(cells, view).map(firstLongestRun);
   if (runs.length === 0) return [];
 
   const columns = Math.max(...runs.map((run) => run.length));
@@ -44,16 +39,9 @@ export function pickDemoCells(
 }
 
 function firstLongestRun(row: DemoCell[]): DemoCell[] {
-  const sorted = [...row].sort((a, b) => a.box.left - b.box.left);
-  let longest: DemoCell[] = [];
-  let run: DemoCell[] = [];
-  for (const cell of sorted) {
-    const previous = run[run.length - 1];
-    const isNext = previous && cell.box.left - previous.box.right < ADJACENT_PX;
-    run = isNext ? [...run, cell] : [cell];
-    if (run.length > longest.length) longest = run;
-  }
-  return longest.slice(0, DRAG_COLUMNS);
+  return splitIntoRuns(row)
+    .reduce((longest, run) => (run.length > longest.length ? run : longest))
+    .slice(0, DRAG_COLUMNS);
 }
 
 /** The date or weekday above a cell, with every slot in its column. */

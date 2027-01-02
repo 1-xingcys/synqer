@@ -1,15 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Participant } from "@/lib/event/votes";
 import { eventDetailPath } from "@/lib/routing/eventRoutes";
 import type { TimeGranularity } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
 import {
-  DEFAULT_RESULTS_MODE,
   parseGranularity,
-  parseMode,
   parseSelectedParticipants,
   RESULTS_PARAMS,
   SELECTED_ALL,
@@ -24,7 +22,10 @@ interface UseResultsFiltersProps {
   defaultGranularity: TimeGranularity | null;
 }
 
-/** What the visitor filters the results by. Lives in the URL, so it can be shared. */
+/**
+ * What the visitor filters the results by. Lives in the URL, so it can be
+ * shared, except for the mode: everyone starts on who can come.
+ */
 export function useResultsFilters({
   eventId,
   participants,
@@ -43,7 +44,7 @@ export function useResultsFilters({
       ),
     [searchParams, participants],
   );
-  const mode = parseMode(searchParams.get(RESULTS_PARAMS.mode));
+  const [mode, setMode] = useState<ResultsAvailabilityMode>("available");
   const granularity =
     defaultGranularity === null
       ? null
@@ -61,7 +62,6 @@ export function useResultsFilters({
   useEffect(() => {
     const params = withDefaultParams(searchParams, {
       ...(participantCount > 0 && { [RESULTS_PARAMS.selected]: SELECTED_ALL }),
-      [RESULTS_PARAMS.mode]: DEFAULT_RESULTS_MODE,
       ...(defaultGranularity !== null && {
         [RESULTS_PARAMS.granularity]: String(defaultGranularity),
       }),
@@ -86,10 +86,6 @@ export function useResultsFilters({
       ),
     [setParam, participantCount],
   );
-  const setMode = useCallback(
-    (next: ResultsAvailabilityMode) => setParam(RESULTS_PARAMS.mode, next),
-    [setParam],
-  );
   const setGranularity = useCallback(
     (next: TimeGranularity) =>
       setParam(RESULTS_PARAMS.granularity, String(next)),
@@ -106,12 +102,11 @@ export function useResultsFilters({
       RESULTS_PARAMS.selected,
       serializeSelectedParticipants(selectedParticipants, participantCount),
     );
-    url.searchParams.set(RESULTS_PARAMS.mode, mode);
     if (granularity !== null) {
       url.searchParams.set(RESULTS_PARAMS.granularity, String(granularity));
     }
     return url.toString();
-  }, [eventId, selectedParticipants, participantCount, mode, granularity]);
+  }, [eventId, selectedParticipants, participantCount, granularity]);
 
   return {
     selectedParticipants,

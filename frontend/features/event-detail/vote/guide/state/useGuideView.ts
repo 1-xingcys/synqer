@@ -2,21 +2,25 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import {
+  boxOf,
+  datesAndCellsBox,
+  toGuideArea,
+  type GuideArea,
+} from "@/features/event-detail/guide/logic/guideArea";
+import {
+  followArea,
+  revealBox,
+} from "@/features/event-detail/guide/state/guideAreaOnScreen";
+import { useRestoreScroll } from "@/features/event-detail/guide/state/useRestoreScroll";
+import {
   buildLeaveToolsFrames,
   buildOpenToolsFrames,
   buildSelectFrames,
   type DemoFrame,
 } from "../logic/demoFrames";
-import {
-  datesAndCellsBox,
-  isSameArea,
-  toGuideArea,
-  type GuideArea,
-  type VoteGuideStep,
-} from "../logic/guideArea";
 import { needsScrollHint, readDemoSpots } from "./readDemoSpots";
 import { clearDemoScroll } from "./useDemoScroll";
-import { useRestoreScroll } from "./useRestoreScroll";
+import type { VoteGuideStep } from "./useVoteGuide";
 
 /** The elements the guide points at. */
 export interface VoteGuideTargets {
@@ -36,20 +40,6 @@ interface GuideView {
   hasScrollHint: boolean;
 }
 
-/** Room for the card under the lit area. */
-const CARD_ROOM = 240;
-
-const boxOf = (element: Element) => element.getBoundingClientRect();
-/** Instant, since the open guide locks the page and would stop a smooth one. */
-const jumpTo = (top: number) => window.scrollTo({ top, behavior: "instant" });
-
-/** Brings the lit area and its card into view. */
-function revealSelectStep(dates: HTMLElement, cells: HTMLElement) {
-  const lit = datesAndCellsBox(boxOf(dates), boxOf(cells));
-  const hidden = lit.bottom + CARD_ROOM - window.innerHeight;
-  if (hidden > 0) jumpTo(window.scrollY + Math.min(hidden, lit.top));
-}
-
 /** What to light up and act out, followed while the layout settles. */
 export function useGuideView(
   step: VoteGuideStep,
@@ -62,7 +52,9 @@ export function useGuideView(
     const dates = datesRef.current;
     const cells = cellsRef.current;
     if (!dates || !cells) return;
-    if (step === "select") revealSelectStep(dates, cells);
+    if (step === "select") {
+      revealBox(datesAndCellsBox(boxOf(dates), boxOf(cells)));
+    }
     const hasScrollHint = step === "select" && needsScrollHint(cells);
 
     const measureArea = () => {
@@ -89,28 +81,19 @@ export function useGuideView(
       );
     };
 
-    let frame = 0;
-    let shown: GuideArea | null = null;
-    const follow = () => {
-      const area = measureArea();
-      if (area && !isSameArea(shown, area)) {
-        shown = area;
-        const frames = buildFrames(area);
-        setView((previous) => ({
-          area,
-          // The card fades out where it is while the menu opens.
-          cardArea: step === "openTools" && previous ? previous.cardArea : area,
-          frames,
-          hasScrollHint:
-            step === "openTools" && previous
-              ? previous.hasScrollHint
-              : hasScrollHint,
-        }));
-      }
-      frame = requestAnimationFrame(follow);
-    };
-    frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
+    return followArea(measureArea, (area) => {
+      const frames = buildFrames(area);
+      setView((previous) => ({
+        area,
+        // The card fades out where it is while the menu opens.
+        cardArea: step === "openTools" && previous ? previous.cardArea : area,
+        frames,
+        hasScrollHint:
+          step === "openTools" && previous
+            ? previous.hasScrollHint
+            : hasScrollHint,
+      }));
+    });
   }, [step, datesRef, cellsRef, toolsRef, modesRef]);
 
   return view;

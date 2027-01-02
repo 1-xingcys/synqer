@@ -242,6 +242,21 @@
         ]
       }
     },
+    "/users/me/results-guide/seen": {
+      "post": {
+        "operationId": "UsersController_markResultsGuideSeen",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Records that the results guide was shown, so it does not open again.",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/events/mine": {
       "get": {
         "operationId": "EventCoreController_findMyInvolvedEvents",
@@ -1235,6 +1250,9 @@
           },
           "hasSeenVoteGuide": {
             "type": "boolean"
+          },
+          "hasSeenResultsGuide": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1243,7 +1261,8 @@
           "primaryEmail",
           "avatarUrl",
           "providers",
-          "hasSeenVoteGuide"
+          "hasSeenVoteGuide",
+          "hasSeenResultsGuide"
         ]
       },
       "LogoutResponseDto": {

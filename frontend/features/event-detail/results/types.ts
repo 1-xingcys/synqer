@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { TimeSlot } from "@/components/time-grid/types";
 import type { Vote, Participant } from "@/lib/event/votes";
 import type { EventSlotUnit, TimeGranularity } from "@/types/event";
@@ -32,6 +32,12 @@ export interface ResultsLayoutProps {
   getCount: (slotIds: string[], mode: ResultsAvailabilityMode) => number;
   getConfirmationState: (slotIds: string[]) => ConfirmationState;
   onSelect: (selection: ResultsSelection) => void;
+  toolsMenu: ReactNode;
+  /** The dates or weekdays above the cells. */
+  datesRef: RefObject<HTMLDivElement | null>;
+  cellsRef: RefObject<HTMLDivElement | null>;
+  /** Cells the guide shows as selected, or null for the real selection. */
+  demoCells: ReadonlySet<string> | null;
 }
 
 export interface ResultsViewProps {

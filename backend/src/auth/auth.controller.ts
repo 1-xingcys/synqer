@@ -201,6 +201,7 @@ export class AuthController {
       avatarUrl: user.avatarUrl,
       providers: user.identities.map((identity) => identity.provider),
       hasSeenVoteGuide: user.voteGuideSeenAt !== null,
+      hasSeenResultsGuide: user.resultsGuideSeenAt !== null,
     };
   }
 

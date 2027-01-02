@@ -169,6 +169,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/results-guide/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records that the results guide was shown, so it does not open again. */
+        post: operations["UsersController_markResultsGuideSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/mine": {
         parameters: {
             query?: never;
@@ -743,6 +760,7 @@ export interface components {
             avatarUrl: string | null;
             providers: string[];
             hasSeenVoteGuide: boolean;
+            hasSeenResultsGuide: boolean;
         };
         LogoutResponseDto: {
             message: string;
@@ -1294,6 +1312,23 @@ export interface operations {
         };
     };
     UsersController_markVoteGuideSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UsersController_markResultsGuideSeen: {
         parameters: {
             query?: never;
             header?: never;

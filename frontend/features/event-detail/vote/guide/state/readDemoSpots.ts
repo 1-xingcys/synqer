@@ -1,15 +1,16 @@
+import {
+  boxOf,
+  type GuideArea,
+} from "@/features/event-detail/guide/logic/guideArea";
 import { pickDemoCells, pickDemoDate, type DemoCell } from "../logic/demoCells";
 import {
   swipeDistance,
   type DemoSwipe,
   type SelectDemoSpots,
 } from "../logic/demoFrames";
-import type { GuideArea } from "../logic/guideArea";
 
 /** Any less would not look like scrolling. */
 const MIN_SCROLL = 48;
-
-const boxOf = (element: Element) => element.getBoundingClientRect();
 
 /** Whether the page scrolls, but not by swiping the cells. */
 export function needsScrollHint(cells: HTMLElement): boolean {
@@ -49,9 +50,9 @@ function findSwipe(
   all: DemoCell[],
 ): DemoSwipe | undefined {
   // The cells slide behind the header and must still fill the lit area.
-  const header = dates.closest(".sticky") ?? dates;
+  const header = boxOf(dates.closest(".sticky") ?? dates);
   const room = Math.min(
-    boxOf(header).height,
+    header.bottom - header.top,
     boxOf(cells).bottom - view.bottom,
   );
   if (room < MIN_SCROLL) return undefined;

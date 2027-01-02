@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MonthCalendar } from "@/components/month-calendar";
-import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
 import type { AxisSpan } from "@/lib/event/axisSpan";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
@@ -17,10 +16,6 @@ import { selectionDateLabels } from "./logic/selectionDateLabels";
 import { CONFIRMATION_STYLES } from "./ui/confirmationStyles";
 import type { ResultsLayoutProps } from "./types";
 
-interface ResultsCalendarProps extends ResultsLayoutProps {
-  toolsMenu: ReactNode;
-}
-
 /** Results of an all-day event: one heatmap cell per candidate day. */
 export function ResultsCalendar({
   slots,
@@ -30,7 +25,10 @@ export function ResultsCalendar({
   getConfirmationState,
   onSelect,
   toolsMenu,
-}: ResultsCalendarProps) {
+  datesRef,
+  cellsRef,
+  demoCells,
+}: ResultsLayoutProps) {
   const locale = useLocale();
   const t = useTranslations("joined");
   const calendar = useMemo(
@@ -38,7 +36,6 @@ export function ResultsCalendar({
     [slots, locale],
   );
   const { slotIdByDay } = calendar;
-  const weeksRef = useRevealOnChange(mode);
 
   const selectDays = (days: CalendarDay[]) => {
     const spans: AxisSpan[] = days.map((day) => ({
@@ -54,7 +51,8 @@ export function ResultsCalendar({
 
   return (
     <MonthCalendar
-      weeksRef={weeksRef}
+      weekdaysRef={datesRef}
+      weeksRef={cellsRef}
       sections={calendar.sections}
       weekHeightRem={3.5}
       weekdays={SUNDAY_FIRST_WEEKDAYS}
@@ -78,7 +76,7 @@ export function ResultsCalendar({
       }}
       onPick={selectDays}
       quickTaps={false}
-      renderDay={(day, { inDrag, selectable }) => {
+      renderDay={(day, { inDrag: isInDrag, selectable }) => {
         const slotId = slotIdByDay.get(day);
         if (!selectable || !slotId) {
           return (
@@ -88,6 +86,7 @@ export function ResultsCalendar({
           );
         }
 
+        const inDrag = demoCells ? demoCells.has(day) : isInDrag;
         const count = getCount([slotId], mode);
         const heat = getHeatmapClasses(count, maxCount, mode);
         const state = getConfirmationState([slotId]);
@@ -98,6 +97,8 @@ export function ResultsCalendar({
           : (highlight?.text ?? heat.text);
         return (
           <span
+            data-result-day={day}
+            data-count={count}
             className={cn(
               "relative flex size-full items-center justify-center overflow-hidden rounded-md hover:ring-2 hover:ring-blue-400 dark:hover:ring-blue-500",
               inDrag ? "bg-blue-200 dark:bg-blue-800/50" : heat.bg,

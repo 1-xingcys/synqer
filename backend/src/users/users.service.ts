@@ -80,6 +80,14 @@ export class UsersService {
     });
   }
 
+  /** Keeps the first time when called again. */
+  async markResultsGuideSeen(userId: string): Promise<void> {
+    await this.prisma.user.updateMany({
+      where: { id: userId, resultsGuideSeenAt: null },
+      data: { resultsGuideSeenAt: new Date() },
+    });
+  }
+
   /**
    * 搜尋已註冊的使用者
    */
