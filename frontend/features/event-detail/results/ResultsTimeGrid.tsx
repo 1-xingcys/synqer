@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo, type ReactNode } from "react";
 import { useLocale } from "next-intl";
 import type { ConfirmationState, ResultsLayoutProps } from "./types";
 import { getHeatmapClasses } from "./ui/HeatMapLegend";
@@ -8,6 +8,8 @@ import {
   AxisGap,
   DateHeader,
   DatePagination,
+  PageWithPeek,
+  PeekFade,
   TimeColumn,
 } from "@/components/time-grid/ui";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
@@ -22,6 +24,7 @@ import {
   useTimeGridColumns,
   useStickyActive,
 } from "@/components/time-grid/hooks";
+import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
 import type { TimeGranularity } from "@/types/event";
 import {
   SelectionRange,
@@ -29,6 +32,7 @@ import {
 } from "./state/useResultsRangeSelection";
 import { selectionDateLabels } from "./logic/selectionDateLabels";
 import { CONFIRMATION_STYLES } from "./ui/confirmationStyles";
+import { ResultsPeekCell } from "./ui/ResultsPeekCell";
 
 interface ResultsTimeGridProps extends ResultsLayoutProps {
   granularity: TimeGranularity;
@@ -46,7 +50,7 @@ export function ResultsTimeGrid({
   toolsMenu,
 }: ResultsTimeGridProps) {
   const locale = useLocale();
-  const gridRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRevealOnChange(`${mode}-${granularity}`);
   const { sentinelRef, isStickyActive } = useStickyActive();
   const { datesPerPage, slotHeight } = useResponsiveGrid();
 
@@ -109,6 +113,9 @@ export function ResultsTimeGrid({
       getConfirmationState(slotIdsOfCell(slotIndices, dateKey)),
     [getConfirmationState, slotIdsOfCell],
   );
+
+  const peekColumn = columns[(currentPage + 1) * datesPerPage];
+  const showNextPage = () => slideToPage(currentPage + 1);
 
   // Get selected cell boundaries for border rendering
   const getSelectedCellBoundaries = useCallback(
@@ -217,6 +224,8 @@ export function ResultsTimeGrid({
         <DateHeader
           slideAreaRef={datesSlideRef}
           columns={paginatedColumns}
+          peekColumn={peekColumn}
+          onPeekClick={showNextPage}
           selectable={false}
           firstTimeLabel={firstTimeLabel}
           isStickyActive={isStickyActive}
@@ -245,87 +254,113 @@ export function ResultsTimeGrid({
             <div
               ref={cellsSlideRef}
               data-grid="slots"
-              className="relative flex-1 touch-none border border-gray-200 dark:border-zinc-700 overflow-hidden"
+              className="relative flex-1 border border-gray-200 dark:border-zinc-700 overflow-hidden"
             >
-              <div>
-                {mergedTimeRows.map((row, rowIndex) => (
-                  <div key={rowIndex} className="flex">
-                    {paginatedColumns.map((column, dateIndex) => {
-                      const dateKey = column.key;
-                      const cellCount =
-                        countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
-                      const colors = getHeatmapClasses(
-                        cellCount,
-                        maxCount,
-                        mode,
-                      );
-                      const hasVotes = cellCount > 0;
-                      const inSelection = isInDrag(rowIndex, dateIndex);
+              <PageWithPeek
+                columnCount={paginatedColumns.length}
+                peek={
+                  peekColumn &&
+                  mergedTimeRows.map((row, rowIndex) => {
+                    const slotIds = slotIdsOfCell(
+                      row.slotIndices,
+                      peekColumn.key,
+                    );
+                    return (
+                      <ResultsPeekCell
+                        key={rowIndex}
+                        count={getCount(slotIds, mode)}
+                        maxCount={maxCount}
+                        mode={mode}
+                        confirmationState={getConfirmationState(slotIds)}
+                      />
+                    );
+                  })
+                }
+                onPeekClick={showNextPage}
+              >
+                {/* Only the cells take over swipes, so the peek still scrolls the page. */}
+                <div className="touch-none">
+                  {mergedTimeRows.map((row, rowIndex) => (
+                    <div key={rowIndex} className="flex">
+                      {paginatedColumns.map((column, dateIndex) => {
+                        const dateKey = column.key;
+                        const cellCount =
+                          countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
+                        const colors = getHeatmapClasses(
+                          cellCount,
+                          maxCount,
+                          mode,
+                        );
+                        const hasVotes = cellCount > 0;
+                        const inSelection = isInDrag(rowIndex, dateIndex);
 
-                      // Check if this cell is part of selected event times
-                      const confirmationState = getCellConfirmationState(
-                        row.slotIndices,
-                        dateKey,
-                      );
-                      const selectionStyle =
-                        confirmationState === "none"
-                          ? null
-                          : CONFIRMATION_STYLES[confirmationState];
-                      const selectedBoundaries = getSelectedCellBoundaries(
-                        rowIndex,
-                        dateIndex,
-                        row.slotIndices,
-                        dateKey,
-                        confirmationState,
-                      );
+                        // Check if this cell is part of selected event times
+                        const confirmationState = getCellConfirmationState(
+                          row.slotIndices,
+                          dateKey,
+                        );
+                        const selectionStyle =
+                          confirmationState === "none"
+                            ? null
+                            : CONFIRMATION_STYLES[confirmationState];
+                        const selectedBoundaries = getSelectedCellBoundaries(
+                          rowIndex,
+                          dateIndex,
+                          row.slotIndices,
+                          dateKey,
+                          confirmationState,
+                        );
 
-                      // Determine border classes for selection rectangle (drag selection)
-                      let selectionBorderClasses = "";
-                      if (dragBounds && inSelection) {
-                        const isTop = rowIndex === dragBounds.minRow;
-                        const isBottom = rowIndex === dragBounds.maxRow;
+                        // Determine border classes for selection rectangle (drag selection)
+                        let selectionBorderClasses = "";
+                        if (dragBounds && inSelection) {
+                          const isTop = rowIndex === dragBounds.minRow;
+                          const isBottom = rowIndex === dragBounds.maxRow;
 
-                        const borders = ["border-x-2 border-x-blue-500"];
-                        if (isTop) borders.push("border-t-2 border-t-blue-500");
-                        if (isBottom)
-                          borders.push("border-b-2 border-b-blue-500");
-                        selectionBorderClasses = borders.join(" ");
-                      }
+                          const borders = ["border-x-2 border-x-blue-500"];
+                          if (isTop)
+                            borders.push("border-t-2 border-t-blue-500");
+                          if (isBottom)
+                            borders.push("border-b-2 border-b-blue-500");
+                          selectionBorderClasses = borders.join(" ");
+                        }
 
-                      // Determine border classes for selected event times (persistent highlight)
-                      let selectedEventTimeBorderClasses = "";
-                      if (selectionStyle && !inSelection) {
-                        const borders = [];
-                        if (selectedBoundaries.isTop)
-                          borders.push(`border-t-2 ${selectionStyle.border}`);
-                        if (selectedBoundaries.isBottom)
-                          borders.push(`border-b-2 ${selectionStyle.border}`);
-                        if (selectedBoundaries.isLeft)
-                          borders.push(`border-l-2 ${selectionStyle.border}`);
-                        if (selectedBoundaries.isRight)
-                          borders.push(`border-r-2 ${selectionStyle.border}`);
-                        if (selectionStyle.borderStyle)
-                          borders.push(selectionStyle.borderStyle);
-                        selectedEventTimeBorderClasses = borders.join(" ");
-                      }
+                        // Determine border classes for selected event times (persistent highlight)
+                        let selectedEventTimeBorderClasses = "";
+                        if (selectionStyle && !inSelection) {
+                          const borders = [];
+                          if (selectedBoundaries.isTop)
+                            borders.push(`border-t-2 ${selectionStyle.border}`);
+                          if (selectedBoundaries.isBottom)
+                            borders.push(`border-b-2 ${selectionStyle.border}`);
+                          if (selectedBoundaries.isLeft)
+                            borders.push(`border-l-2 ${selectionStyle.border}`);
+                          if (selectedBoundaries.isRight)
+                            borders.push(`border-r-2 ${selectionStyle.border}`);
+                          if (selectionStyle.borderStyle)
+                            borders.push(selectionStyle.borderStyle);
+                          selectedEventTimeBorderClasses = borders.join(" ");
+                        }
 
-                      return (
-                        <Fragment key={`${dateKey}-${rowIndex}`}>
-                          {gapBefore[dateIndex] && <AxisGap />}
-                          <div
-                            data-cell
-                            data-row={rowIndex}
-                            data-date={dateIndex}
-                            onClick={() => handleCellClick(rowIndex, dateIndex)}
-                            onMouseDown={(e) =>
-                              handleMouseDown(rowIndex, dateIndex, e)
-                            }
-                            onTouchStart={(e) =>
-                              handleTouchStart(rowIndex, dateIndex, e)
-                            }
-                            onTouchMove={handleTouchMove}
-                            onTouchEnd={handleTouchEnd}
-                            className={`
+                        return (
+                          <Fragment key={`${dateKey}-${rowIndex}`}>
+                            {gapBefore[dateIndex] && <AxisGap />}
+                            <div
+                              data-cell
+                              data-row={rowIndex}
+                              data-date={dateIndex}
+                              onClick={() =>
+                                handleCellClick(rowIndex, dateIndex)
+                              }
+                              onMouseDown={(e) =>
+                                handleMouseDown(rowIndex, dateIndex, e)
+                              }
+                              onTouchStart={(e) =>
+                                handleTouchStart(rowIndex, dateIndex, e)
+                              }
+                              onTouchMove={handleTouchMove}
+                              onTouchEnd={handleTouchEnd}
+                              className={`
                           flex-1 min-w-0 h-10 sm:h-11 relative
                           cursor-pointer transition-all duration-75
                           ${!inSelection && !selectionStyle ? "border-r border-b border-gray-100 dark:border-zinc-800" : ""}
@@ -334,38 +369,40 @@ export function ResultsTimeGrid({
                           ${selectionStyle && !inSelection ? selectedEventTimeBorderClasses : ""}
                           ${!isDragging ? "hover:ring-2 hover:ring-blue-400 dark:hover:ring-blue-500 hover:z-10" : ""}
                         `}
-                          >
-                            {/* Selected event time indicator */}
-                            {selectionStyle && !inSelection && (
-                              <div
-                                className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
-                              />
-                            )}
+                            >
+                              {/* Selected event time indicator */}
+                              {selectionStyle && !inSelection && (
+                                <div
+                                  className={`absolute inset-0 pointer-events-none ${selectionStyle.fill}`}
+                                />
+                              )}
 
-                            {/* Vote count */}
-                            {hasVotes && !inSelection && (
-                              <div
-                                className={`
+                              {/* Vote count */}
+                              {hasVotes && !inSelection && (
+                                <div
+                                  className={`
                               absolute inset-0 flex items-center justify-center pointer-events-none
                               text-xs sm:text-sm font-semibold
                               ${selectionStyle ? selectionStyle.text : colors.text}
                             `}
-                              >
-                                {cellCount}
-                              </div>
-                            )}
-                            {inSelection && (
-                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
-                                {cellCount}
-                              </div>
-                            )}
-                          </div>
-                        </Fragment>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
+                                >
+                                  {cellCount}
+                                </div>
+                              )}
+                              {inSelection && (
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">
+                                  {cellCount}
+                                </div>
+                              )}
+                            </div>
+                          </Fragment>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </PageWithPeek>
+              <PeekFade isShown={peekColumn !== undefined} />
             </div>
           </div>
         </div>

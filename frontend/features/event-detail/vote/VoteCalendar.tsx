@@ -18,7 +18,8 @@ import { GridToolsMenu } from "./ui/GridToolsMenu";
 import { VoteStatusBar } from "./ui/VoteStatusBar";
 import { VoteGuide } from "./guide/ui/VoteGuide";
 import { VoteInstruction } from "./ui/VoteInstruction";
-import { useRevealOnChange } from "./state/useRevealOnChange";
+import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
+import { VOTE_REVEAL_MS } from "./ui/ModeNoticeBand";
 import { useMyVote } from "./state/useMyVote";
 import { useVoteGuide } from "./guide/state/useVoteGuide";
 import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
@@ -52,7 +53,7 @@ export function VoteCalendar({
     modeNotice,
     clearModeNotice,
   } = useMyVote(session);
-  const weeksRef = useRevealOnChange(voteMode);
+  const weeksRef = useRevealOnChange(voteMode, VOTE_REVEAL_MS);
   const weekdaysRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLButtonElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);

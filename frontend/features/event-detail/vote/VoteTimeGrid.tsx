@@ -4,7 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { usePageSlide, useStickyActive } from "@/components/time-grid/hooks";
-import { useRevealOnChange } from "./state/useRevealOnChange";
+import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
+import { VOTE_REVEAL_MS } from "./ui/ModeNoticeBand";
 import { useVoteGuide } from "./guide/state/useVoteGuide";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
@@ -103,7 +104,10 @@ export default function VoteTimeGrid({
     () => slideToPage(currentPage + 1),
     [slideToPage, currentPage],
   );
-  const gridRef = useRevealOnChange(`${voteMode}-${granularity}`);
+  const gridRef = useRevealOnChange(
+    `${voteMode}-${granularity}`,
+    VOTE_REVEAL_MS,
+  );
   const datesRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLButtonElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);

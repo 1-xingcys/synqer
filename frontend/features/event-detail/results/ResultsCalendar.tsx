@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MonthCalendar } from "@/components/month-calendar";
+import { useRevealOnChange } from "@/features/event-detail/useRevealOnChange";
 import type { AxisSpan } from "@/lib/event/axisSpan";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
@@ -37,6 +38,7 @@ export function ResultsCalendar({
     [slots, locale],
   );
   const { slotIdByDay } = calendar;
+  const weeksRef = useRevealOnChange(mode);
 
   const selectDays = (days: CalendarDay[]) => {
     const spans: AxisSpan[] = days.map((day) => ({
@@ -52,6 +54,7 @@ export function ResultsCalendar({
 
   return (
     <MonthCalendar
+      weeksRef={weeksRef}
       sections={calendar.sections}
       weekHeightRem={3.5}
       weekdays={SUNDAY_FIRST_WEEKDAYS}
