@@ -1,5 +1,6 @@
 import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
 import { type HostedEventResultSummary } from "@/lib/event/hostedEventResultSummary";
+import { formatPartialParticipants } from "@/lib/event/formatPartialParticipants";
 import { getLiff, getLiffId } from "@/lib/line/liff";
 import { eventDetailPath } from "@/lib/routing/eventRoutes";
 import type { EventSlotUnit } from "@/types/event";
@@ -15,6 +16,7 @@ type HostedEventResultFlexMessageInfo = {
 export type HostedEventResultFlexCopy = {
   titlePrefix: string;
   untitledEvent: string;
+  partlyUnavailableLabel: string;
   unavailableLabel: string;
   notVotedLabel: string;
   hiddenResultsLabel: (count: number, slotUnit: EventSlotUnit) => string;
@@ -36,6 +38,7 @@ export function getHostedEventResultFlexCopy(
     return {
       titlePrefix: "已確認結果",
       untitledEvent: "未命名活動",
+      partlyUnavailableLabel: "部分不行",
       unavailableLabel: "不能出席",
       notVotedLabel: "未投票",
       hiddenResultsLabel: (count, slotUnit) =>
@@ -47,6 +50,7 @@ export function getHostedEventResultFlexCopy(
   return {
     titlePrefix: "Confirmed result",
     untitledEvent: "Untitled Event",
+    partlyUnavailableLabel: "Partly unavailable",
     unavailableLabel: "Unavailable",
     notVotedLabel: "Not voted",
     hiddenResultsLabel: (count, slotUnit) =>
@@ -227,6 +231,17 @@ function buildRangeSection(params: {
           },
         ],
       },
+      ...(params.range.partialParticipants.length > 0
+        ? [
+            buildNamesRow(params.copy.partlyUnavailableLabel, "#6B7280", [
+              formatPartialParticipants(
+                params.range.partialParticipants,
+                params.range.slotUnit,
+                params.locale,
+              ),
+            ]),
+          ]
+        : []),
       ...(unavailableNames.length > 0
         ? [
             buildNamesRow(

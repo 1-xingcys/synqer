@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
 import { type HostedEventResultSummary } from "@/lib/event/hostedEventResultSummary";
+import { formatPartialParticipants } from "@/lib/event/formatPartialParticipants";
 import {
   getAttendanceBarColors,
   getAttendanceTextColor,
   getHostedEventResultFlexCopy,
+  type HostedEventResultFlexCopy,
 } from "@/lib/line/line-flex-message/hostedEventResultFlexMessage";
 
 /**
@@ -73,7 +75,7 @@ export function EventResultFlexPreview({
               range={range}
               totalExpected={summary.totalExpected}
               locale={locale}
-              unavailableLabel={copy.unavailableLabel}
+              copy={copy}
             />
           ))}
 
@@ -107,12 +109,12 @@ function RangeSection({
   range,
   totalExpected,
   locale,
-  unavailableLabel,
+  copy,
 }: {
   range: HostedEventResultSummary["ranges"][number];
   totalExpected: number;
   locale: string;
-  unavailableLabel: string;
+  copy: HostedEventResultFlexCopy;
 }) {
   const slotLabel = formatLocalizedRangeLabel(
     {
@@ -162,16 +164,35 @@ function RangeSection({
         />
       </div>
 
-      {unavailableNames.length > 0 && (
-        <div className={`mt-1.5 flex gap-2 sm:mt-2 ${TEXT_XS}`}>
-          <span className="shrink-0 font-bold" style={{ color: "#6B7280" }}>
-            {unavailableLabel}
-          </span>
-          <span className="min-w-0 break-words" style={{ color: "#4B5563" }}>
-            {unavailableNames.join("、")}
-          </span>
-        </div>
+      {range.partialParticipants.length > 0 && (
+        <NamesRow
+          label={copy.partlyUnavailableLabel}
+          names={formatPartialParticipants(
+            range.partialParticipants,
+            range.slotUnit,
+            locale,
+          )}
+        />
       )}
+      {unavailableNames.length > 0 && (
+        <NamesRow
+          label={copy.unavailableLabel}
+          names={unavailableNames.join("、")}
+        />
+      )}
+    </div>
+  );
+}
+
+function NamesRow({ label, names }: { label: string; names: string }) {
+  return (
+    <div className={`mt-1.5 flex gap-2 sm:mt-2 ${TEXT_XS}`}>
+      <span className="shrink-0 font-bold" style={{ color: "#6B7280" }}>
+        {label}
+      </span>
+      <span className="min-w-0 break-words" style={{ color: "#4B5563" }}>
+        {names}
+      </span>
     </div>
   );
 }
