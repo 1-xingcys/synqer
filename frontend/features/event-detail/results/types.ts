@@ -17,11 +17,10 @@ export type HighlightedConfirmationState = Exclude<ConfirmationState, "none">;
 /** What the visitor picked, ready for the detail modal. */
 export interface ResultsSelection {
   slotIds: string[];
-  dateLabel: string;
+  /** One per run of days. */
+  dateLabels: string[];
   /** Absent for all-day events. */
   timeLabel?: string;
-  /** Covers more than one column or day. */
-  isRange: boolean;
 }
 
 /** What the time grid and the all-day calendar both render from. */

@@ -3,8 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MonthCalendar } from "@/components/month-calendar";
-import { mergeAxisSpans } from "@/lib/event/axisSpan";
-import { formatAxisSpansLabel } from "@/lib/event/event-presentation";
+import type { AxisSpan } from "@/lib/event/axisSpan";
 import { SUNDAY_FIRST_WEEKDAYS } from "@/lib/event/event-time";
 import { calendarDayParts, type CalendarDay } from "@/lib/time";
 import { cn } from "@/lib/ui/utils";
@@ -13,6 +12,7 @@ import {
   slotIdsOfDays,
 } from "@/features/event-detail/dayCalendar";
 import { getHeatmapClasses } from "./ui/HeatMapLegend";
+import { selectionDateLabels } from "./logic/selectionDateLabels";
 import { CONFIRMATION_STYLES } from "./ui/confirmationStyles";
 import type { ResultsLayoutProps } from "./types";
 
@@ -39,13 +39,14 @@ export function ResultsCalendar({
   const { slotIdByDay } = calendar;
 
   const selectDays = (days: CalendarDay[]) => {
-    const spans = mergeAxisSpans(
-      days.map((day) => ({ axisType: "DATE", startDay: day, endDay: day })),
-    );
+    const spans: AxisSpan[] = days.map((day) => ({
+      axisType: "DATE",
+      startDay: day,
+      endDay: day,
+    }));
     onSelect({
       slotIds: slotIdsOfDays(calendar, days),
-      dateLabel: formatAxisSpansLabel(spans, locale),
-      isRange: days.length > 1,
+      dateLabels: selectionDateLabels(spans, locale),
     });
   };
 
