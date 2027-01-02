@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { ResultsSelection, ResultsViewProps } from "./types";
+import { AddToEventTimeButton } from "./ui/AddToEventTimeButton";
 import { ParticipantFilter } from "./ui/ParticipantFilter";
 import { HeatMapLegend } from "./ui/HeatMapLegend";
 import { ResultsTimeGrid } from "./ResultsTimeGrid";
@@ -145,9 +146,19 @@ export default function ResultsView({
             selection={selection}
             slotUnit={slotUnit}
             attendance={getAttendance(selection.slotIds)}
-            canAddToEventTime={canAddToEventTime}
-            isVotingPhase={isVotingPhase}
-            onAddToEventTime={onAddToEventTime}
+            footer={
+              canAddToEventTime &&
+              onAddToEventTime && (
+                <AddToEventTimeButton
+                  isVotingPhase={isVotingPhase}
+                  onAdd={async () => {
+                    if (await onAddToEventTime(selection.slotIds)) {
+                      setSelection(null);
+                    }
+                  }}
+                />
+              )
+            }
           />
         )}
       </div>

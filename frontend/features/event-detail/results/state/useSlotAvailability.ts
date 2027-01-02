@@ -5,9 +5,8 @@ import type { TimeSlot } from "@/components/time-grid/types";
 import type { Participant, Vote } from "@/lib/event/votes";
 import type { EventSlotUnit } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
-import { buildAttendance } from "../logic/attendance";
 import { countAvailable } from "../logic/countAvailable";
-import { splitIntoRuns } from "../logic/slotRuns";
+import { useAttendance } from "./useAttendance";
 
 interface UseSlotAvailabilityProps {
   slots: TimeSlot[];
@@ -34,22 +33,12 @@ export function useSlotAvailability({
     [selected],
   );
 
-  const slotById = useMemo(
-    () => new Map(slots.map((slot) => [slot.id, slot])),
-    [slots],
-  );
-  const getAttendance = useCallback(
-    (slotIds: string[]) =>
-      buildAttendance({
-        runs: splitIntoRuns(
-          slotIds.flatMap((id) => slotById.get(id) ?? []),
-          slotUnit,
-        ),
-        votesBySlot,
-        participants: selected,
-      }),
-    [slotById, slotUnit, votesBySlot, selected],
-  );
+  const { getAttendance } = useAttendance({
+    slots,
+    slotUnit,
+    votesBySlot,
+    participants: selected,
+  });
 
   const getCount = useCallback(
     (slotIds: string[], mode: ResultsAvailabilityMode) => {

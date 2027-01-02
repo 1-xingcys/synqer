@@ -1,6 +1,6 @@
 import type { Participant } from "@/lib/event/votes";
 import { cn } from "@/lib/ui/utils";
-import { AttendeeAvatar } from "./AttendeeAvatar";
+import { AttendeeAvatar } from "../AttendeeAvatar";
 
 const TONES = {
   available: {

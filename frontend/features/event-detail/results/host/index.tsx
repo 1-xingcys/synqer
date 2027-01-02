@@ -2,13 +2,15 @@
 
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useHostedEventDetail } from "@/hooks/useHostedEventDetail";
 import { SkeletonRegion } from "@/components/ui/skeleton-region";
 import { ResultsTabSkeleton } from "../ui/ResultsTabSkeleton";
 import { EventStatus } from "@/types/event";
 import { normalizeGranularity, toVoteMode } from "@/lib/event/eventPreference";
+import { groupVotesBySlot } from "@/lib/event/votesBySlot";
 import ResultsView from "../ResultsView";
+import { useAttendance } from "../state/useAttendance";
 import { EventTimeSelector } from "./ui/EventTimeSelector";
 import { EventResultShareButton } from "./share";
 import { useEventTimeConfirmation } from "./api/useEventTimeConfirmation";
@@ -52,6 +54,18 @@ export default function HostResultsView() {
     slots: data?.slots ?? [],
     confirmedSlotIds: data?.event.confirmedSlotIds,
     stagedConfirmation: data?.stagedConfirmation,
+  });
+
+  // Everyone counts here: the participant filter belongs to the heatmap below.
+  const votesBySlot = useMemo(
+    () => groupVotesBySlot(votesWithAvatars),
+    [votesWithAvatars],
+  );
+  const { getAttendance } = useAttendance({
+    slots: data?.slots ?? [],
+    slotUnit: data?.event.schedule.slotUnit ?? "TIME",
+    votesBySlot,
+    participants: participantsWithAvatars,
   });
 
   // Handle removing a confirmed time range
@@ -101,6 +115,7 @@ export default function HostResultsView() {
       {/* Event Time Selector - shows confirmed/staged times (self-hides when empty) */}
       <EventTimeSelector
         selectedRanges={displayRanges}
+        getAttendance={getAttendance}
         onRemove={handleRemoveConfirmedTime}
         hasConfirmedTime={hasCommittedConfirmation}
         hasStagedChanges={hasStagedChanges}

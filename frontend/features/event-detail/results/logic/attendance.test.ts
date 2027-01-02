@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type { TimeSlot } from "@/components/time-grid/types";
-import { buildAttendance } from "./attendance";
+import { buildAttendance, listNotFullyAvailable } from "./attendance";
 
 const person = (userId: string, hasVoted = true) => ({
   userId,
@@ -108,5 +108,28 @@ describe("buildAttendance", () => {
       [1],
       [0],
     ]);
+  });
+});
+
+describe("listNotFullyAvailable", () => {
+  it("lists partly available people first and leaves out the rest", () => {
+    const people = listNotFullyAvailable(
+      attendanceOf({ ann: "11", bob: "00", cat: "10" }, [2]),
+    );
+    expect(
+      people.map(({ participant, availableRatio }) => [
+        participant.userId,
+        availableRatio,
+      ]),
+    ).toEqual([
+      ["cat", 0.5],
+      ["bob", 0],
+      ["late", "notVoted"],
+    ]);
+  });
+
+  it("is empty when everyone can make it", () => {
+    const attendance = attendanceOf({ ann: "11" }, [2]);
+    expect(listNotFullyAvailable({ ...attendance, notVoted: [] })).toEqual([]);
   });
 });

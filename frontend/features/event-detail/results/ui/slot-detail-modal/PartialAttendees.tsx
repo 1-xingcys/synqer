@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { EventSlotUnit } from "@/types/event";
 import type { Attendance } from "../../logic/attendance";
 import { availableRangeLabels } from "../../logic/availableRangeLabels";
-import { AttendeeAvatar } from "./AttendeeAvatar";
+import { AttendeeAvatar } from "../AttendeeAvatar";
 import { TimelineRow, TimelineRuns } from "./TimelineRow";
 
 interface PartialAttendeesProps {

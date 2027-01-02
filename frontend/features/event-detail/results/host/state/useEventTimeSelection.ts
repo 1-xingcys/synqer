@@ -97,8 +97,8 @@ export function buildSelectedRanges(
     id: `${options.idPrefix}-${slot.id}`,
     axis: span,
     slotUnit: options.slotUnit,
-    startTime: slot.startMinute,
-    endTime: slot.endMinute,
+    startMinute: slot.startMinute,
+    endMinute: slot.endMinute,
     slotIds: [slot.id],
     isConfirmed: options.isConfirmed,
     isStaged: options.isStaged,
@@ -115,18 +115,14 @@ export function buildSelectedRanges(
     }
 
     const extended = extendSlotRange(
-      {
-        axis: currentRange.axis,
-        startMinute: currentRange.startTime,
-        endMinute: currentRange.endTime,
-      },
+      currentRange,
       { axis: span, startMinute: slot.startMinute, endMinute: slot.endMinute },
       options.slotUnit,
     );
 
     if (extended) {
       currentRange.axis = extended.axis;
-      currentRange.endTime = extended.endMinute;
+      currentRange.endMinute = extended.endMinute;
       currentRange.slotIds.push(slot.id);
       return;
     }

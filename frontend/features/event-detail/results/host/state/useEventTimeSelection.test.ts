@@ -37,7 +37,7 @@ describe("buildSelectedRanges", () => {
       startDay: "2026-07-30",
       endDay: "2026-07-30",
     });
-    expect(ranges[0].endTime).toBe(660);
+    expect(ranges[0].endMinute).toBe(660);
   });
 
   it("keeps two weekdays as separate spans", () => {
