@@ -89,6 +89,15 @@ describe("buildSelectFrames", () => {
     expect(all[all.length - 1].grid.slotIds.size).toBe(0);
   });
 
+  it("plays a round quickly, but lets the hand fade before it jumps", () => {
+    const total = all.reduce((sum, { durationMs }) => sum + durationMs, 0);
+    expect(total).toBeLessThan(6000);
+    all.slice(1, -1).forEach((frame, index) => {
+      const isFading = !frame.isVisible && all[index].isVisible;
+      if (isFading) expect(frame.durationMs).toBeGreaterThanOrEqual(300);
+    });
+  });
+
   it("has nothing to play without cells", () => {
     expect(buildSelectFrames({ cells: [] })).toEqual([]);
   });

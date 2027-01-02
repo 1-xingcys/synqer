@@ -43,7 +43,7 @@ export interface DemoFrame {
   durationMs: number;
 }
 
-const DRAG_STEP_MS = 350;
+const DRAG_STEP_MS = 220;
 const SWIPE_START = 0.8;
 
 const IDLE_GRID: DemoGridState = {
@@ -76,15 +76,15 @@ export function buildOpenToolsFrames(button: Box): DemoFrame[] {
   };
   const start = { x: target.x - 40, y: target.y + 90 };
   return [
-    { ...base, ...start, isVisible: false, moveMs: 0, durationMs: 300 },
-    { ...base, ...target, isVisible: true, moveMs: 500, durationMs: 700 },
+    { ...base, ...start, isVisible: false, moveMs: 0, durationMs: 150 },
+    { ...base, ...target, isVisible: true, moveMs: 400, durationMs: 500 },
     {
       ...base,
       ...target,
       isVisible: true,
       isPressed: true,
       moveMs: 0,
-      durationMs: 300,
+      durationMs: 200,
     },
   ];
 }
@@ -130,7 +130,7 @@ function dragFrames(cells: DemoCell[][]): DemoFrame[] {
       grid: IDLE_GRID,
       durationMs: 50,
     },
-    { ...first.at, ...rest, grid: IDLE_GRID, durationMs: 600 },
+    { ...first.at, ...rest, grid: IDLE_GRID, durationMs: 350 },
     { ...first.at, grid: first.grid, durationMs: DRAG_STEP_MS },
     // A cell joins once the hand is over its edge, halfway there.
     ...steps.slice(1).flatMap(({ at, grid }, index) => [
@@ -145,14 +145,14 @@ function dragFrames(cells: DemoCell[][]): DemoFrame[] {
       ...last.at,
       ...rest,
       grid: { ...last.grid, isDragging: false, dragRect: null },
-      durationMs: 1000,
+      durationMs: 600,
     },
     {
       ...last.at,
       ...rest,
       isVisible: false,
       grid: IDLE_GRID,
-      durationMs: 400,
+      durationMs: 300,
     },
   ];
 }
@@ -198,7 +198,7 @@ function tapDateFrames({ box, slotIds }: DemoCell): DemoFrame[] {
       isVisible: true,
       isPressed: false,
       grid: IDLE_GRID,
-      durationMs: 700,
+      durationMs: 400,
     },
     {
       ...at,
@@ -212,14 +212,14 @@ function tapDateFrames({ box, slotIds }: DemoCell): DemoFrame[] {
       isVisible: true,
       isPressed: false,
       grid,
-      durationMs: 1400,
+      durationMs: 700,
     },
     {
       ...at,
       isVisible: false,
       isPressed: false,
       grid: IDLE_GRID,
-      durationMs: 400,
+      durationMs: 300,
     },
   ];
 }
@@ -249,7 +249,7 @@ function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {
       isVisible: true,
       isPressed: false,
       moveMs: 0,
-      durationMs: 600,
+      durationMs: 350,
     },
     {
       ...base,
@@ -257,7 +257,7 @@ function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {
       isVisible: true,
       isPressed: true,
       moveMs: 0,
-      durationMs: 250,
+      durationMs: 150,
     },
     // The cells move as far as the finger that drags it.
     {
@@ -267,8 +267,8 @@ function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {
       grid: scrolled,
       isVisible: true,
       isPressed: true,
-      moveMs: 800,
-      durationMs: 850,
+      moveMs: 500,
+      durationMs: 530,
     },
     {
       ...base,
@@ -278,7 +278,7 @@ function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {
       isVisible: true,
       isPressed: false,
       moveMs: 0,
-      durationMs: 900,
+      durationMs: 450,
     },
     {
       ...base,
@@ -286,8 +286,8 @@ function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {
       grid: scrolled,
       isVisible: false,
       isPressed: false,
-      moveMs: 500,
-      durationMs: 650,
+      moveMs: 350,
+      durationMs: 400,
     },
   ];
 }

@@ -7,6 +7,7 @@ import { eventDetailPath } from "@/lib/routing/eventRoutes";
 import type { TimeGranularity } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
 import {
+  DEFAULT_RESULTS_MODE,
   parseGranularity,
   parseMode,
   parseSelectedParticipants,
@@ -19,7 +20,6 @@ import {
 interface UseResultsFiltersProps {
   eventId: string;
   participants: Participant[];
-  defaultMode: ResultsAvailabilityMode;
   /** Null when the layout has no slot size to choose. */
   defaultGranularity: TimeGranularity | null;
 }
@@ -28,7 +28,6 @@ interface UseResultsFiltersProps {
 export function useResultsFilters({
   eventId,
   participants,
-  defaultMode,
   defaultGranularity,
 }: UseResultsFiltersProps) {
   const searchParams = useSearchParams();
@@ -44,7 +43,7 @@ export function useResultsFilters({
       ),
     [searchParams, participants],
   );
-  const mode = parseMode(searchParams.get(RESULTS_PARAMS.mode), defaultMode);
+  const mode = parseMode(searchParams.get(RESULTS_PARAMS.mode));
   const granularity =
     defaultGranularity === null
       ? null
@@ -62,19 +61,13 @@ export function useResultsFilters({
   useEffect(() => {
     const params = withDefaultParams(searchParams, {
       ...(participantCount > 0 && { [RESULTS_PARAMS.selected]: SELECTED_ALL }),
-      [RESULTS_PARAMS.mode]: defaultMode,
+      [RESULTS_PARAMS.mode]: DEFAULT_RESULTS_MODE,
       ...(defaultGranularity !== null && {
         [RESULTS_PARAMS.granularity]: String(defaultGranularity),
       }),
     });
     if (params) replaceParams(params);
-  }, [
-    searchParams,
-    replaceParams,
-    participantCount,
-    defaultMode,
-    defaultGranularity,
-  ]);
+  }, [searchParams, replaceParams, participantCount, defaultGranularity]);
 
   const setParam = useCallback(
     (key: string, value: string) => {

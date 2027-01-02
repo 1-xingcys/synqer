@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import ResultsView from "../ResultsView";
 import { SkeletonRegion } from "@/components/ui/skeleton-region";
 import { ResultsTabSkeleton } from "../ui/ResultsTabSkeleton";
-import { normalizeGranularity, toVoteMode } from "@/lib/event/eventPreference";
+import { normalizeGranularity } from "@/lib/event/eventPreference";
 import { useJoinedEventResults } from "./useJoinedEventResults";
 import { ErrorView } from "./ErrorView";
 
@@ -50,7 +50,6 @@ export default function GuestResultsView({ eventId }: GuestResultsViewProps) {
         defaultGranularity={normalizeGranularity(
           data.event.defaultGranularityMin,
         )}
-        defaultMode={toVoteMode(data.event.defaultVoteMode)}
         tip={tJoined("results.clickToSeeWho", {
           unit: data.event.schedule.slotUnit,
         })}
