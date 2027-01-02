@@ -4,9 +4,11 @@ import {
   eventDetailKeys,
   type EventDetailResponse,
 } from "@/hooks/useEventDetail";
+import { hostedEventKeys } from "@/hooks/useHostedEventDetail";
 import { VoteMode } from "@/types/event";
 import {
   createPatchStagedVotesMutationOptions,
+  refreshAfterCommit,
   requestEventDetailResync,
   resyncEventDetailWhenSettled,
   stagedVoteMutationKey,
@@ -330,5 +332,52 @@ describe("createPatchStagedVotesMutationOptions", () => {
     first.resolve({ success: true, stagedSlotCount: 1 });
     second.resolve({ success: true, stagedSlotCount: 2 });
     await flush();
+  });
+});
+
+describe("refreshAfterCommit", () => {
+  const hostedKey = hostedEventKeys.detail(eventId);
+  const newClient = () =>
+    new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+    });
+
+  it("has the host's results up to date before they are opened again", async () => {
+    const queryClient = newClient();
+    const fetchHosted = jest
+      .fn<() => Promise<string>>()
+      .mockResolvedValueOnce("before the vote")
+      .mockResolvedValueOnce("after the vote");
+    await queryClient.fetchQuery({
+      queryKey: hostedKey,
+      queryFn: fetchHosted,
+    });
+
+    refreshAfterCommit(queryClient, eventId);
+    await flush();
+
+    expect(queryClient.getQueryData(hostedKey)).toBe("after the vote");
+  });
+
+  it("does not load the host's results for someone who never opened them", async () => {
+    const queryClient = newClient();
+
+    refreshAfterCommit(queryClient, eventId);
+    await flush();
+
+    expect(queryClient.getQueryCache().find({ queryKey: hostedKey })).toBe(
+      undefined,
+    );
+  });
+
+  it("still refetches the event itself", () => {
+    const queryClient = newClient();
+    seedEventDetail(queryClient);
+
+    refreshAfterCommit(queryClient, eventId);
+
+    expect(
+      queryClient.getQueryState(eventDetailKeys.detail(eventId))?.isInvalidated,
+    ).toBe(true);
   });
 });

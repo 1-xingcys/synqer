@@ -2,6 +2,7 @@
 
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
+import { hostedEventKeys } from "@/hooks/useHostedEventDetail";
 import { hasUserVoted } from "@/lib/event/votes";
 import { updateSlotDraft } from "@/lib/event/slotDraft";
 import { VoteMode } from "@/types/event";
@@ -76,6 +77,21 @@ export function resyncEventDetailWhenSettled(
   eventIds.delete(eventId);
   void queryClient.invalidateQueries({
     queryKey: eventDetailKeys.detail(eventId),
+  });
+}
+
+/** Refetches what a commit changed, along with other people's votes. */
+export function refreshAfterCommit(
+  queryClient: QueryClient,
+  eventId: string,
+): void {
+  requestEventDetailResync(queryClient, eventId);
+  resyncEventDetailWhenSettled(queryClient, eventId);
+  // Cached only for a host who has opened the results. Fetched right away, so
+  // that going back to them does not show the old counts first.
+  void queryClient.invalidateQueries({
+    queryKey: hostedEventKeys.detail(eventId),
+    refetchType: "all",
   });
 }
 
