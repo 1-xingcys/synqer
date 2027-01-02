@@ -2,19 +2,19 @@
 
 import { useState, useCallback } from "react";
 import type { VoteTimeGridProps } from "../types";
-import type { DemoGridState } from "../logic/demoFrames";
-import { useGoogleCalendarConflicts } from "./useGoogleCalendarConflicts";
-import { useTimeGridDrag } from "./useTimeGridDrag";
+import type { DemoGridState } from "../guide/logic/demoFrames";
+import { useGoogleCalendarConflicts } from "../google-calendar/useGoogleCalendarConflicts";
+import { useTimeGridDrag } from "../time-grid/state/useTimeGridDrag";
 import { useMergedTimeRows } from "@/components/time-grid/hooks/useMergedTimeRows";
 import { useResponsiveGrid } from "@/components/time-grid/hooks/useResponsiveGrid";
 import { usePaginatedDates } from "@/components/time-grid/hooks/usePaginatedDates";
 import type { CommitFeedback, ModeNotice } from "../types";
-import { useGoogleCalendarCells } from "./useGoogleCalendarCells";
-import { useSlotCellData } from "./useSlotCellData";
-import { useSlotMatrixRows } from "./useSlotMatrixRows";
+import { useGoogleCalendarCells } from "../time-grid/state/useGoogleCalendarCells";
+import { useSlotCellData } from "../time-grid/state/useSlotCellData";
+import { useSlotMatrixRows } from "../time-grid/state/useSlotMatrixRows";
 import { useTimeGridColumns } from "@/components/time-grid/hooks/useTimeGridColumns";
 import { useMyVote } from "./useMyVote";
-import { useUnseenPages } from "./useUnseenPages";
+import { useUnseenPages } from "../time-grid/state/useUnseenPages";
 import { VoteMode, type TimeGranularity } from "@/types/event";
 import type { GridAxisColumn } from "@/components/time-grid/types";
 

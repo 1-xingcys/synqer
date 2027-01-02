@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { usePageSlide, useStickyActive } from "@/components/time-grid/hooks";
 import { useRevealOnChange } from "./state/useRevealOnChange";
-import { useVoteGuide } from "./state/useVoteGuide";
+import { useVoteGuide } from "./guide/state/useVoteGuide";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
 import { formatMinutesToTime } from "@/lib/time/minuteOfDay";
 import { BottomSheet } from "@/components/ui/Dialog";
@@ -16,11 +16,11 @@ import {
   DatePagination,
 } from "@/components/time-grid/ui";
 import { GridLegend } from "./ui/GridLegend";
-import { SlotMatrix } from "./ui/SlotMatrix";
-import { GoogleCalendarPanel } from "./ui/GoogleCalendarPanel";
+import { SlotMatrix } from "./time-grid/ui/SlotMatrix";
+import { GoogleCalendarPanel } from "./google-calendar/GoogleCalendarPanel";
 import { GridToolsMenu } from "./ui/GridToolsMenu";
 import { VoteStatusBar } from "./ui/VoteStatusBar";
-import { VoteGuide } from "./ui/VoteGuide";
+import { VoteGuide } from "./guide/ui/VoteGuide";
 import { VoteInstruction } from "./ui/VoteInstruction";
 
 export default function VoteTimeGrid({

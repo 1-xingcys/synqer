@@ -14,6 +14,8 @@ import nextTs from 'eslint-config-next/typescript';
 const MOVE_SHARED_CODE =
   'Move what is shared to lib/, hooks/ or components/ (see "Where a file goes" in README.md).';
 
+const VOTE = './features/event-detail/vote';
+
 const importDirectionZones = [
   {
     target: ['./lib', './types', './i18n'],
@@ -46,6 +48,17 @@ const importDirectionZones = [
       except: [`./${name}`],
       message: `Features cannot import each other. ${MOVE_SHARED_CODE}`,
     })),
+  // Inside vote/: guide -> time-grid -> google-calendar.
+  {
+    target: `${VOTE}/google-calendar`,
+    from: [`${VOTE}/guide`, `${VOTE}/time-grid`],
+    message: 'google-calendar/ cannot import from guide/ or time-grid/.',
+  },
+  {
+    target: `${VOTE}/time-grid`,
+    from: `${VOTE}/guide`,
+    message: 'time-grid/ cannot import from guide/.',
+  },
 ];
 
 export default tseslint.config(

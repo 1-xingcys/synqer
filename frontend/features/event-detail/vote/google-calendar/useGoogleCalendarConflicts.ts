@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
 import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 import type { TimeSlot } from "@/components/time-grid/types";
-import { mapGoogleCalendarEventsToSlots } from "../logic/googleCalendarEvents";
+import { mapGoogleCalendarEventsToSlots } from "./googleCalendarEvents";
 
 interface UseGoogleCalendarConflictsProps {
   eventId?: string;

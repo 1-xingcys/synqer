@@ -4,10 +4,10 @@ import { memo } from "react";
 import type { TimeSlot } from "@/components/time-grid/types";
 import type { GoogleCalendarEvent } from "@/types/googleCalendar";
 import { VoteMode } from "@/types/event";
-import { formatGoogleCalendarEventTime } from "../logic/googleCalendarEvents";
+import { formatGoogleCalendarEventTime } from "../../google-calendar/googleCalendarEvents";
 import { VOTE_CELL_STYLES } from "@/components/event/voteCellStyles";
-import { getVoteCellState, type VoteChange } from "../logic/voteChange";
-import { VoteChangeMark } from "./VoteChangeMark";
+import { getVoteCellState, type VoteChange } from "../../logic/voteChange";
+import { VoteChangeMark } from "../../ui/VoteChangeMark";
 
 interface TimeSlotCellProps {
   slot: TimeSlot;
