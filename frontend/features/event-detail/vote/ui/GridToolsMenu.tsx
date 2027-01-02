@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
-import { cn } from "@/lib/ui/utils";
+import { ToolsMenuPanel } from "@/features/event-detail/ToolsMenuPanel";
 import { VoteMode } from "@/types/event";
 import type { EventSlotUnit, TimeGranularity } from "@/types/event";
 
@@ -53,9 +53,6 @@ export function GridToolsMenu({
   const tJoined = useTranslations("joined");
   const [isOpenedByUser, setIsOpenedByUser] = useState(false);
   const isOpen = isOpenedByUser || isShownByGuide;
-  // Outlives isOpen until the closing animation ends.
-  const [isRendered, setIsRendered] = useState(isOpen);
-  if (isOpen && !isRendered) setIsRendered(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const isGoogleCalendarConnected = Boolean(googleCalendar?.status?.connected);
 
@@ -213,68 +210,54 @@ export function GridToolsMenu({
         </span>
       </button>
 
-      {isRendered && (
-        <div
-          inert={!isOpen}
-          onAnimationEnd={() => {
-            if (!isOpen) setIsRendered(false);
-          }}
-          className={cn(
-            // No duration rather than no animation, so that it still ends.
-            "absolute right-0 top-full mt-1 z-50 w-64 origin-top-right motion-reduce:duration-0 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 py-1",
-            isOpen
-              ? "animate-in fade-in zoom-in-50 duration-300 ease-out"
-              : "animate-out fade-out zoom-out-50 fill-mode-forwards duration-150 ease-in",
-          )}
-        >
-          <div ref={modesRef}>
-            <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-              {tJoined("mobileTools.mode")}
-            </div>
-            {modeButtons}
-          </div>
-
-          <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-
-          {granularity && (
-            <>
-              <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                {tJoined("mobileTools.view")}
-              </div>
-              {granularityButtons}
-
-              <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-            </>
-          )}
-
+      <ToolsMenuPanel isOpen={isOpen}>
+        <div ref={modesRef}>
           <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-            {tJoined("mobileTools.quickActions")}
+            {tJoined("mobileTools.mode")}
           </div>
-          {quickActionButtons}
-
-          {googleCalendar && (
-            <>
-              <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-
-              <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                {tJoined("mobileTools.integration")}
-              </div>
-              {integrationButtons}
-            </>
-          )}
-
-          <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-          <button
-            onClick={() => {
-              onOpenGuide();
-              setIsOpenedByUser(false);
-            }}
-            className="w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left"
-          >
-            {tJoined("voteGuide.open")}
-          </button>
+          {modeButtons}
         </div>
-      )}
+
+        <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+
+        {granularity && (
+          <>
+            <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              {tJoined("mobileTools.view")}
+            </div>
+            {granularityButtons}
+
+            <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+          </>
+        )}
+
+        <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          {tJoined("mobileTools.quickActions")}
+        </div>
+        {quickActionButtons}
+
+        {googleCalendar && (
+          <>
+            <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+
+            <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              {tJoined("mobileTools.integration")}
+            </div>
+            {integrationButtons}
+          </>
+        )}
+
+        <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+        <button
+          onClick={() => {
+            onOpenGuide();
+            setIsOpenedByUser(false);
+          }}
+          className="w-full px-3 py-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40 text-left"
+        >
+          {tJoined("voteGuide.open")}
+        </button>
+      </ToolsMenuPanel>
     </div>
   );
 }

@@ -7,6 +7,12 @@ import { cn } from "@/lib/ui/utils";
 import { VoteMode } from "@/types/event";
 import type { ModeNotice } from "../types";
 
+/**
+ * How long the grid takes to appear in a new mode or slot size. Ends with the
+ * band's sweep.
+ */
+export const VOTE_REVEAL_MS = 1100;
+
 interface ModeNoticeBandProps {
   notice: ModeNotice | null;
   onEnd: () => void;

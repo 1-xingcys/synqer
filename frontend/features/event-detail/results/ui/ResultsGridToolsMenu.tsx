@@ -6,7 +6,7 @@ import { Check, Copy, Share, Share2, X } from "lucide-react";
 import type { TimeGranularity } from "@/types/event";
 import { ShareOption, ShareSheet } from "@/components/ui/ShareSheet";
 import { ResultsAvailabilityMode } from "../types";
-import { Z_INDEX } from "@/lib/ui/zIndex";
+import { ToolsMenuPanel } from "@/features/event-detail/ToolsMenuPanel";
 
 interface ResultsGridToolsMenuProps {
   mode: ResultsAvailabilityMode;
@@ -36,7 +36,7 @@ export function ResultsGridToolsMenu({
   linkCopied,
 }: ResultsGridToolsMenuProps) {
   const tJoined = useTranslations("joined");
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -46,19 +46,19 @@ export function ResultsGridToolsMenu({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        setIsOpen(false);
       }
     };
 
-    if (open) {
+    if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
       return () =>
         document.removeEventListener("mousedown", handleClickOutside);
     }
-  }, [open]);
+  }, [isOpen]);
 
   const openShareModal = () => {
-    setOpen(false);
+    setIsOpen(false);
     setIsShareModalOpen(true);
   };
 
@@ -83,9 +83,9 @@ export function ResultsGridToolsMenu({
   return (
     <div ref={containerRef} className="relative">
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setIsOpen((v) => !v)}
         className={`h-8 px-2.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-          open
+          isOpen
             ? "bg-blue-100 border-blue-300 text-blue-600 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-400"
             : "bg-zinc-100 border-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-300"
         }`}
@@ -109,91 +109,87 @@ export function ResultsGridToolsMenu({
         </span>
       </button>
 
-      {open && (
-        <div
-          className={`absolute right-0 top-full mt-1 ${Z_INDEX.GRID_BASE} w-64 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 py-1`}
-        >
-          <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-            {tJoined("mobileTools.mode")}
-          </div>
-          <button
-            onClick={() => {
-              onModeChange("available");
-              setOpen(false);
-            }}
-            className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
-              mode === "available"
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
-            }`}
-          >
-            <span>{tJoined("results.availableParticipants")}</span>
-            {mode === "available" && <Check className="w-4 h-4" />}
-          </button>
-          <button
-            onClick={() => {
-              onModeChange("unavailable");
-              setOpen(false);
-            }}
-            className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
-              mode === "unavailable"
-                ? "bg-[#fff1f2] text-[#be123c] dark:bg-[#8813374D] dark:text-[#fda4af]"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
-            }`}
-          >
-            <span>{tJoined("results.unavailableParticipants")}</span>
-            {mode === "unavailable" && <X className="w-4 h-4" />}
-          </button>
-
-          <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-
-          {granularity && (
-            <>
-              <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                {tJoined("mobileTools.view")}
-              </div>
-              {GRANULARITY_ITEMS.map((item) => (
-                <button
-                  key={item.value}
-                  onClick={() => {
-                    granularity.onChange(item.value);
-                    setOpen(false);
-                  }}
-                  className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
-                    granularity.value === item.value
-                      ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                      : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
-                  }`}
-                >
-                  <span>{tJoined(`mobileTools.${item.labelKey}`)}</span>
-                  {granularity.value === item.value && (
-                    <Check className="w-4 h-4" />
-                  )}
-                </button>
-              ))}
-
-              <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
-            </>
-          )}
-
-          <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-            {tJoined("results.shareViaSystem")}
-          </div>
-          <button
-            onClick={() => {
-              openShareModal();
-            }}
-            className={`w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center gap-2 ${
-              isShareModalOpen
-                ? "text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
-            }`}
-          >
-            <Share2 className="w-4 h-4" />
-            <span>{tJoined("results.shareCurrentView")}</span>
-          </button>
+      <ToolsMenuPanel isOpen={isOpen}>
+        <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          {tJoined("mobileTools.mode")}
         </div>
-      )}
+        <button
+          onClick={() => {
+            onModeChange("available");
+            setIsOpen(false);
+          }}
+          className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
+            mode === "available"
+              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+              : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+          }`}
+        >
+          <span>{tJoined("results.availableParticipants")}</span>
+          {mode === "available" && <Check className="w-4 h-4" />}
+        </button>
+        <button
+          onClick={() => {
+            onModeChange("unavailable");
+            setIsOpen(false);
+          }}
+          className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
+            mode === "unavailable"
+              ? "bg-[#fff1f2] text-[#be123c] dark:bg-[#8813374D] dark:text-[#fda4af]"
+              : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+          }`}
+        >
+          <span>{tJoined("results.unavailableParticipants")}</span>
+          {mode === "unavailable" && <X className="w-4 h-4" />}
+        </button>
+
+        <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+
+        {granularity && (
+          <>
+            <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              {tJoined("mobileTools.view")}
+            </div>
+            {GRANULARITY_ITEMS.map((item) => (
+              <button
+                key={item.value}
+                onClick={() => {
+                  granularity.onChange(item.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-xs sm:text-sm flex items-center justify-between ${
+                  granularity.value === item.value
+                    ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                    : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+                }`}
+              >
+                <span>{tJoined(`mobileTools.${item.labelKey}`)}</span>
+                {granularity.value === item.value && (
+                  <Check className="w-4 h-4" />
+                )}
+              </button>
+            ))}
+
+            <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
+          </>
+        )}
+
+        <div className="px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          {tJoined("results.shareViaSystem")}
+        </div>
+        <button
+          onClick={() => {
+            openShareModal();
+          }}
+          className={`w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center gap-2 ${
+            isShareModalOpen
+              ? "text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20"
+              : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+          }`}
+        >
+          <Share2 className="w-4 h-4" />
+          <span>{tJoined("results.shareCurrentView")}</span>
+        </button>
+      </ToolsMenuPanel>
 
       <ShareSheet
         isOpen={isShareModalOpen}
