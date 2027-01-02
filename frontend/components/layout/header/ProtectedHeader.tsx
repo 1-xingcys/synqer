@@ -1,23 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
+import CreateEventLink from "@/components/layout/header/CreateEventLink";
 import UserMenu from "@/components/layout/header/UserMenu";
 import Logo from "@/components/layout/Logo";
 
 interface ProtectedHeaderProps {
-  children?: ReactNode;
   onMenuClick?: () => void;
   sticky?: boolean;
+  showCreateEvent?: boolean;
 }
 
-/**
- * ProtectedHeader 元件
- * 用於登入後的受保護頁面（dashboard, events 等）
- */
+/** Header for the pages behind login. */
 export default function ProtectedHeader({
-  children,
   onMenuClick,
   sticky = true,
+  showCreateEvent = true,
 }: ProtectedHeaderProps) {
   const headerPositionClass = sticky ? "sticky top-0 z-30" : "relative z-30";
 
@@ -25,14 +22,12 @@ export default function ProtectedHeader({
     <header
       className={`h-[var(--header-height)] bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 ${headerPositionClass}`}
     >
-      <div className="w-full h-full pl-3 pr-4">
+      <div className="w-full h-full pl-2 pr-4 sm:pl-3">
         <div className="flex h-full items-center justify-between">
-          {/* 左側：漢堡按鈕 + Logo */}
-          <div className="flex items-center gap-2">
-            {/* 漢堡按鈕 - 用於打開 Sidebar */}
+          <div className="flex items-center gap-1 sm:gap-2">
             <button
               onClick={onMenuClick}
-              className="px-4 py-2 mr-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="p-2.5 sm:px-4 sm:py-2 sm:mr-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               aria-label="Open menu"
             >
               <svg
@@ -49,17 +44,13 @@ export default function ProtectedHeader({
                 />
               </svg>
             </button>
-            {/* Logo - 位置與 PublicHeader 對齊 */}
             <Logo height={30} href="/" />
           </div>
 
-          {/* 中間內容（可選） */}
-          <div className="flex items-center gap-4">
-            {children || <div className="w-8 h-8" />}
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            {showCreateEvent && <CreateEventLink />}
+            <UserMenu />
           </div>
-
-          {/* 右側：使用者選單 */}
-          <UserMenu />
         </div>
       </div>
     </header>

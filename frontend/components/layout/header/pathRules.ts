@@ -17,3 +17,8 @@ export function isEventDetailPagePath(pathname?: string | null): boolean {
     !EVENTS_OVERVIEW_STATIC_SEGMENTS.has(pathSegments[1])
   );
 }
+
+/** The create form and its success page, where starting another is a detour. */
+export function isCreateEventPath(pathname?: string | null): boolean {
+  return (pathname || "").split("/").filter(Boolean)[0] === "new";
+}

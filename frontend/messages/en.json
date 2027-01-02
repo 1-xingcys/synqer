@@ -50,7 +50,7 @@
       "web": {
         "create": {
           "title": "Create the event",
-          "description": "Tap \"Create New Event\" in the sidebar on the site, then share the event link in any chat."
+          "description": "Tap \"New event\" at the top right of the site, then share the event link in any chat."
         },
         "collect": {
           "title": "Collect everyone's times",
@@ -89,10 +89,12 @@
     "logout": "Logout",
     "notAvailable": "N/A"
   },
+  "header": {
+    "createEvent": "New event"
+  },
   "dashboard": {
     "title": "Dashboard",
     "welcome": "Welcome back, {name}",
-    "createNewEvent": "Create New Event",
     "noEvents": "No events yet",
     "noEventsDescription": "Create your first event to get started",
     "hostedEvents": "Hosted Events",
