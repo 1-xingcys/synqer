@@ -181,14 +181,11 @@
     "noVoters": "No one yet",
     "participants": "Participants",
     "results": {
-      "allParticipants": "All Participants",
+      "allParticipants": "Everyone",
       "noParticipants": "No Participants",
       "oneParticipant": "1 Participant",
       "participantsSelected": "{count} Selected",
-      "searchParticipants": "Search participants...",
       "selectAll": "Select All",
-      "clearAll": "Clear",
-      "noParticipantsFound": "No participants found",
       "legendLabel": "Availability",
       "legendDescription": "of {count} selected",
       "showingAvailability": "Showing availability for {count} of {total} participants",
@@ -200,6 +197,11 @@
       "availableParticipants": "Available",
       "unavailableParticipants": "Not Available",
       "notVoted": "Not voted",
+      "filterTitle": "Whose times to show?",
+      "requiredHint": "Tap <star></star> for anyone who has to be there, then pick from {unit, select, DAY {dates} other {times}} that work for all of them",
+      "requiredCount": "{count} must attend",
+      "requireParticipant": "{name} must attend",
+      "missingRequired": "Someone who must attend can't make it",
       "applyFilter": "Apply",
       "close": "Close",
       "copyLink": "Copy Link",
@@ -213,9 +215,10 @@
       "available": "{slotCount, plural, =1 {Available} other {Available throughout}}",
       "unavailable": "{slotCount, plural, =1 {Not available} other {Not available at all}}",
       "partlyUnavailable": "Partly unavailable",
+      "requiredUnavailable": "{names} can't make all of it",
       "availableCount": "Available",
       "availableAt": "Available: {ranges}",
-      "rangeSeparator": ", "
+      "listSeparator": ", "
     },
     "viewResultsDescription": "View availability analysis",
     "notParticipant": {
@@ -289,8 +292,8 @@
         "body": "{unit, select, DAY {Tap or drag} other {Tap, or drag down,}} to see who."
       },
       "filter": {
-        "title": "Only want to see some people?",
-        "body": "Choose them here, and the numbers will follow."
+        "title": "Someone has to be there?",
+        "body": "Mark them here, then pick from {unit, select, DAY {dates} other {times}} that work for all of them. You can also show only some people."
       }
     },
     "voteGuide": {

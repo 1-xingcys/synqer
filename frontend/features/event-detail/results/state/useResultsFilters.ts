@@ -6,6 +6,7 @@ import type { Participant } from "@/lib/event/votes";
 import { eventDetailPath } from "@/lib/routing/eventRoutes";
 import type { TimeGranularity } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
+import type { ParticipantFilterValue } from "../logic/participantFilter";
 import {
   parseGranularity,
   parseSelectedParticipants,
@@ -24,7 +25,8 @@ interface UseResultsFiltersProps {
 
 /**
  * What the visitor filters the results by. Lives in the URL, so it can be
- * shared, except for the mode: everyone starts on who can come.
+ * shared, except for the mode, as everyone starts on who can come, and for who
+ * has to be there, as that is not for everyone to read.
  */
 export function useResultsFilters({
   eventId,
@@ -43,6 +45,17 @@ export function useResultsFilters({
         participants.map((p) => p.userId),
       ),
     [searchParams, participants],
+  );
+  const [required, setRequired] = useState<ReadonlySet<string>>(new Set());
+  // The URL can drop someone from the selection on its own.
+  const participantFilter = useMemo<ParticipantFilterValue>(
+    () => ({
+      selected: selectedParticipants,
+      required: new Set(
+        [...required].filter((id) => selectedParticipants.has(id)),
+      ),
+    }),
+    [selectedParticipants, required],
   );
   const [mode, setMode] = useState<ResultsAvailabilityMode>("available");
   const granularity =
@@ -78,12 +91,14 @@ export function useResultsFilters({
     [searchParams, replaceParams],
   );
 
-  const setSelectedParticipants = useCallback(
-    (selected: Set<string>) =>
+  const setParticipantFilter = useCallback(
+    ({ selected, required }: ParticipantFilterValue) => {
+      setRequired(required);
       setParam(
         RESULTS_PARAMS.selected,
         serializeSelectedParticipants(selected, participantCount),
-      ),
+      );
+    },
     [setParam, participantCount],
   );
   const setGranularity = useCallback(
@@ -109,8 +124,8 @@ export function useResultsFilters({
   }, [eventId, selectedParticipants, participantCount, granularity]);
 
   return {
-    selectedParticipants,
-    setSelectedParticipants,
+    participantFilter,
+    setParticipantFilter,
     mode,
     setMode,
     granularity,

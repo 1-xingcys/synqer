@@ -185,10 +185,7 @@
       "noParticipants": "無參與者",
       "oneParticipant": "1 位參與者",
       "participantsSelected": "已選 {count} 人",
-      "searchParticipants": "搜尋參與者...",
       "selectAll": "全選",
-      "clearAll": "清除",
-      "noParticipantsFound": "找不到參與者",
       "legendLabel": "有空人數",
       "legendDescription": "（共選 {count} 人）",
       "showingAvailability": "顯示 {count}/{total} 位參與者的時間",
@@ -200,6 +197,11 @@
       "availableParticipants": "有空",
       "unavailableParticipants": "沒空",
       "notVoted": "未投票",
+      "filterTitle": "要看誰的時間？",
+      "requiredHint": "點 <star></star> 標記一定要到的人，就能直接從他們都能到的{unit, select, DAY {日期} other {時段}}裡挑",
+      "requiredCount": "{count} 人一定要到",
+      "requireParticipant": "{name} 一定要到",
+      "missingRequired": "一定要到的人不行",
       "applyFilter": "確認",
       "close": "關閉",
       "copyLink": "複製連結",
@@ -213,9 +215,10 @@
       "available": "{slotCount, plural, =1 {可以} other {全程可以}}",
       "unavailable": "{slotCount, plural, =1 {不行} other {全程不行}}",
       "partlyUnavailable": "部分不行",
+      "requiredUnavailable": "{names} 無法全程到",
       "availableCount": "可以人數",
       "availableAt": "可以：{ranges}",
-      "rangeSeparator": "、"
+      "listSeparator": "、"
     },
     "viewResultsDescription": "查看時段分析",
     "notParticipant": {
@@ -289,8 +292,8 @@
         "body": "{unit, select, DAY {點一下或拖曳} other {點一下或往下拖曳}}，看是誰{mode, select, available {可以} other {不行}}。"
       },
       "filter": {
-        "title": "只想看某些人？",
-        "body": "在這裡選要看誰，數字會跟著變。"
+        "title": "有人一定要到？",
+        "body": "在這裡標記他們，就能直接從他們都能到的{unit, select, DAY {日期} other {時段}}裡挑。也可以只看某些人。"
       }
     },
     "voteGuide": {

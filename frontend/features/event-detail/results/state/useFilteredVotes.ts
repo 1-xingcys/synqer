@@ -6,7 +6,7 @@ import type { Vote } from "@/lib/event/votes";
 
 interface UseFilteredVotesProps {
   votes: Vote[];
-  selectedParticipants: Set<string>;
+  selectedParticipants: ReadonlySet<string>;
 }
 
 interface UseFilteredVotesResult {

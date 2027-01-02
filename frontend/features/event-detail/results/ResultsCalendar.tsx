@@ -22,6 +22,7 @@ export function ResultsCalendar({
   mode,
   maxCount,
   getCount,
+  isMissingRequired,
   getConfirmationState,
   onSelect,
   toolsMenu,
@@ -72,7 +73,12 @@ export function ResultsCalendar({
           mode === "available"
             ? t("results.availableParticipants")
             : t("results.unavailableParticipants");
-        return `${label} ${getCount([slotId], mode)}`;
+        return [
+          `${label} ${getCount([slotId], mode)}`,
+          ...(isMissingRequired([slotId])
+            ? [t("results.missingRequired")]
+            : []),
+        ].join(", ");
       }}
       onPick={selectDays}
       quickTaps={false}
@@ -88,7 +94,12 @@ export function ResultsCalendar({
 
         const inDrag = demoCells ? demoCells.has(day) : isInDrag;
         const count = getCount([slotId], mode);
-        const heat = getHeatmapClasses(count, maxCount, mode);
+        const heat = getHeatmapClasses(
+          count,
+          maxCount,
+          mode,
+          isMissingRequired([slotId]),
+        );
         const state = getConfirmationState([slotId]);
         const highlight =
           state === "none" || inDrag ? null : CONFIRMATION_STYLES[state];

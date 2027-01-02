@@ -17,6 +17,7 @@ interface SlotDetailModalProps {
   selection: ResultsSelection;
   slotUnit: EventSlotUnit;
   attendance: Attendance;
+  requiredParticipants?: ReadonlySet<string>;
   /** What can be done with the selection. Closing the sheet by default. */
   footer?: ReactNode;
 }
@@ -28,11 +29,16 @@ export function SlotDetailModal({
   selection,
   slotUnit,
   attendance,
+  requiredParticipants,
   footer,
 }: SlotDetailModalProps) {
   const t = useTranslations("joined");
   const { total, available, partial, unavailable, notVoted } = attendance;
   const slotCount = selection.slotIds.length;
+  const missingRequired = [
+    ...partial.map(({ participant }) => participant),
+    ...unavailable,
+  ].filter(({ userId }) => requiredParticipants?.has(userId));
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} className="border-gray-200">
@@ -45,7 +51,7 @@ export function SlotDetailModal({
               <span key={label} className="inline-block whitespace-pre">
                 {label}
                 {index < selection.dateLabels.length - 1 &&
-                  t("attendance.rangeSeparator")}
+                  t("attendance.listSeparator")}
               </span>
             ))}
           </h3>
@@ -75,6 +81,15 @@ export function SlotDetailModal({
 
       {/* Content: whoever is missing comes first */}
       <div className="p-5 max-h-[60vh] overflow-y-auto overscroll-contain space-y-5">
+        {missingRequired.length > 0 && (
+          <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+            {t("attendance.requiredUnavailable", {
+              names: missingRequired
+                .map(({ displayName }) => displayName)
+                .join(t("attendance.listSeparator")),
+            })}
+          </p>
+        )}
         {partial.length > 0 && (
           <>
             <AvailableCounts slotUnit={slotUnit} attendance={attendance} />

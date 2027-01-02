@@ -43,6 +43,7 @@ export function ResultsTimeGrid({
   mode,
   maxCount,
   getCount,
+  isMissingRequired,
   getConfirmationState,
   onSelect,
   granularity,
@@ -277,6 +278,7 @@ export function ResultsTimeGrid({
                         count={getCount(slotIds, mode)}
                         maxCount={maxCount}
                         mode={mode}
+                        isMissingRequired={isMissingRequired(slotIds)}
                         confirmationState={getConfirmationState(slotIds)}
                       />
                     );
@@ -292,13 +294,17 @@ export function ResultsTimeGrid({
                         const dateKey = column.key;
                         const cellCount =
                           countByCell.get(`${dateKey}::${rowIndex}`) ?? 0;
+                        const inSelection = isSelecting(rowIndex, dateIndex);
                         const colors = getHeatmapClasses(
                           cellCount,
                           maxCount,
                           mode,
+                          !inSelection &&
+                            isMissingRequired(
+                              slotIdsOfCell(row.slotIndices, dateKey),
+                            ),
                         );
                         const hasVotes = cellCount > 0;
-                        const inSelection = isSelecting(rowIndex, dateIndex);
 
                         // Check if this cell is part of selected event times
                         const confirmationState = getCellConfirmationState(

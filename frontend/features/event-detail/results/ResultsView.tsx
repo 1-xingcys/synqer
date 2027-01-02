@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { ResultsSelection, ResultsViewProps } from "./types";
 import { AddToEventTimeButton } from "./ui/AddToEventTimeButton";
-import { ParticipantFilter } from "./ui/ParticipantFilter";
+import { ParticipantFilter } from "./ui/participant-filter";
 import { HeatMapLegend } from "./ui/HeatMapLegend";
 import { ResultsTimeGrid } from "./ResultsTimeGrid";
 import { ResultsCalendar } from "./ResultsCalendar";
@@ -40,8 +40,8 @@ export default function ResultsView({
   // use the calendar. Copy takes the unit as a message argument instead.
   const isAllDay = slotUnit === "DAY";
   const {
-    selectedParticipants,
-    setSelectedParticipants,
+    participantFilter,
+    setParticipantFilter,
     mode,
     setMode,
     granularity,
@@ -52,6 +52,8 @@ export default function ResultsView({
     participants,
     defaultGranularity: isAllDay ? null : defaultGranularity,
   });
+  const { selected: selectedParticipants, required: requiredParticipants } =
+    participantFilter;
   const { copied: linkCopied, copy } = useCopyToClipboard();
 
   // Use hook for filtered votes calculation
@@ -59,13 +61,15 @@ export default function ResultsView({
     votes,
     selectedParticipants,
   });
-  const { getAttendance, getCount, votedCount } = useSlotAvailability({
-    slots,
-    slotUnit,
-    votesBySlot,
-    participants,
-    selectedParticipants,
-  });
+  const { getAttendance, getCount, isMissingRequired, votedCount } =
+    useSlotAvailability({
+      slots,
+      slotUnit,
+      votesBySlot,
+      participants,
+      selectedParticipants,
+      requiredParticipants,
+    });
   const maxCount = mode === "available" ? maxVotes : votedCount;
 
   const getConfirmationState = useCallback(
@@ -91,6 +95,7 @@ export default function ResultsView({
     mode,
     maxCount,
     getCount,
+    isMissingRequired,
     getConfirmationState,
     onSelect: setSelection,
     datesRef,
@@ -141,13 +146,14 @@ export default function ResultsView({
         className={`relative flex flex-col ${Z_INDEX.GRID_BASE} bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-3 sm:p-5 mt-3 sm:mt-4`}
       >
         {/* Filter & Legend Section */}
-        <div className="flex items-center justify-between gap-3 flex-wrap mt-1">
+        <div className="flex items-center justify-between gap-x-2 gap-y-3 flex-wrap mt-1">
           <HeatMapLegend maxVotes={maxCount} mode={mode} />
           <ParticipantFilter
+            slotUnit={slotUnit}
             triggerRef={filterRef}
             participants={participants}
-            selectedParticipants={selectedParticipants}
-            onSelectionChange={setSelectedParticipants}
+            value={participantFilter}
+            onChange={setParticipantFilter}
           />
         </div>
 
@@ -169,6 +175,7 @@ export default function ResultsView({
             selection={selection}
             slotUnit={slotUnit}
             attendance={getAttendance(selection.slotIds)}
+            requiredParticipants={requiredParticipants}
             footer={
               canAddToEventTime &&
               onAddToEventTime && (

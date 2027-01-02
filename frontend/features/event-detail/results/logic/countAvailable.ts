@@ -4,7 +4,7 @@ import type { Vote } from "@/lib/event/votes";
 export function countAvailable(
   slotIds: string[],
   votesBySlot: Record<string, Vote[]>,
-  selectedParticipants: Set<string>,
+  selectedParticipants: ReadonlySet<string>,
 ): number {
   const voters = slotIds.map(
     (id) => new Set((votesBySlot[id] ?? []).map((vote) => vote.userId)),
