@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isEventDetailPagePath } from "./pathRules";
+import { isCreateEventPath, isEventDetailPagePath } from "./pathRules";
 
 describe("Header path rules", () => {
   it("returns true for hosted detail routes", () => {
@@ -35,5 +35,13 @@ describe("Header path rules", () => {
     expect(isEventDetailPagePath("/events/voting-ended")).toBe(false);
     expect(isEventDetailPagePath("/events/confirmed")).toBe(false);
     expect(isEventDetailPagePath("/events/completed")).toBe(false);
+  });
+
+  it("recognises the create form and its success page only", () => {
+    expect(isCreateEventPath("/new")).toBe(true);
+    expect(isCreateEventPath("/new/success/event-123")).toBe(true);
+    expect(isCreateEventPath("/events/voting")).toBe(false);
+    expect(isCreateEventPath("/events/new")).toBe(false);
+    expect(isCreateEventPath(null)).toBe(false);
   });
 });

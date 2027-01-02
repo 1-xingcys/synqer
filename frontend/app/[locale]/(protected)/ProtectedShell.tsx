@@ -3,7 +3,10 @@
 import { ReactNode, useEffect } from "react";
 import { useRouter, usePathname } from "@/i18n/routing";
 import ProtectedHeader from "@/components/layout/header/ProtectedHeader";
-import { isEventDetailPagePath } from "@/components/layout/header/pathRules";
+import {
+  isCreateEventPath,
+  isEventDetailPagePath,
+} from "@/components/layout/header/pathRules";
 import Sidebar from "@/components/layout/Sidebar";
 import { SidebarProvider, useSidebar } from "@/contexts/SidebarContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +31,7 @@ function ProtectedShellContent({ children }: ProtectedShellProps) {
       <ProtectedHeader
         onMenuClick={toggle}
         sticky={!isEventDetailPagePath(pathname)}
+        showCreateEvent={!isCreateEventPath(pathname)}
       />
 
       <div className="w-full">
