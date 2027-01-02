@@ -3,17 +3,12 @@
 import { useTranslations } from "next-intl";
 import { CheckCheck, Copy, Loader2, Send, Share } from "lucide-react";
 import type { WallClock } from "@/lib/time";
+import { LINE_BUTTON_TONE, PRIMARY_BUTTON } from "../buttonStyles";
 import { VoteInviteFlexPreview } from "./VoteInviteFlexPreview";
 import { LineShareStatus } from "./useCreateEventShare";
 
-const PRIMARY_BUTTON =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
-
 const BUTTON_TONES = {
-  // LINE's own brand green, so the button reads as "this leaves the app and
-  // goes to LINE". It is the only saturated fill on the page, which is what
-  // marks it as the one thing the host is here to do.
-  line: "bg-[#06C755] text-white hover:bg-[#05B34C] dark:bg-[#0A7B39] dark:hover:bg-[#0F9B4A]",
+  line: LINE_BUTTON_TONE,
   neutral: "bg-primary text-primary-foreground hover:bg-primary/90",
   success:
     "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-600",

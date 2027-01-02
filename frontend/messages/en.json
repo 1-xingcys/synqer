@@ -1003,6 +1003,17 @@
       "shareToLineFailed": "Failed to send, please try again",
       "copyShareText": "Copy vote message",
       "shareShareText": "Share vote message",
+      "officialAccount": {
+        "sent": "Invite sent",
+        "title": "Where to start next time?",
+        "detail": "Add the official account to check the votes any time and create your next event.",
+        "add": "Add official account",
+        "failed": "Couldn't open it. Please try again.",
+        "skip": "No thanks, back to chat",
+        "addedTitle": "Synqer added",
+        "addedDetail": "Open Synqer in LINE to see results or create an event.",
+        "done": "Done, back to chat"
+      },
       "sharePreview": {
         "flexAria": "LINE message preview"
       },
