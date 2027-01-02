@@ -39,29 +39,39 @@ describe('AuthController', () => {
     expect(controller).toBeDefined();
   });
 
-  it.each([
-    [null, false],
-    [new Date('2027-01-01T00:00:00Z'), true],
-  ])(
-    'reports whether the voting guide was seen (%s)',
-    async (voteGuideSeenAt, expected) => {
-      mockUsersService.findUserById.mockResolvedValue({
-        id: 'user-1',
-        displayName: 'Voter',
-        primaryEmail: null,
-        avatarUrl: null,
-        identities: [{ provider: 'line' }],
-        voteGuideSeenAt,
-      });
+  it('reports which guides were seen', async () => {
+    const user = {
+      id: 'user-1',
+      displayName: 'Voter',
+      primaryEmail: null,
+      avatarUrl: null,
+      identities: [{ provider: 'line' }],
+    };
+    const seenAt = new Date('2027-01-01T00:00:00Z');
 
-      await expect(controller.getMe('user-1')).resolves.toEqual({
-        id: 'user-1',
-        displayName: 'Voter',
-        primaryEmail: null,
-        avatarUrl: null,
-        providers: ['line'],
-        hasSeenVoteGuide: expected,
-      });
-    },
-  );
+    mockUsersService.findUserById.mockResolvedValue({
+      ...user,
+      voteGuideSeenAt: seenAt,
+      resultsGuideSeenAt: null,
+    });
+    await expect(controller.getMe('user-1')).resolves.toEqual({
+      id: 'user-1',
+      displayName: 'Voter',
+      primaryEmail: null,
+      avatarUrl: null,
+      providers: ['line'],
+      hasSeenVoteGuide: true,
+      hasSeenResultsGuide: false,
+    });
+
+    mockUsersService.findUserById.mockResolvedValue({
+      ...user,
+      voteGuideSeenAt: null,
+      resultsGuideSeenAt: seenAt,
+    });
+    await expect(controller.getMe('user-1')).resolves.toMatchObject({
+      hasSeenVoteGuide: false,
+      hasSeenResultsGuide: true,
+    });
+  });
 });

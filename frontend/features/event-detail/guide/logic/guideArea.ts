@@ -1,6 +1,3 @@
-/** Opening the tools menu is a step that moves on by itself. */
-export type VoteGuideStep = "select" | "openTools" | "tools";
-
 export interface GuideArea {
   top: number;
   left: number;
@@ -49,3 +46,6 @@ export function isSameArea(a: GuideArea | null, b: GuideArea | null): boolean {
 export function centerOf(box: Box) {
   return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 }
+
+/** A box as it is on the screen right now. */
+export const boxOf = (element: Element): Box => element.getBoundingClientRect();

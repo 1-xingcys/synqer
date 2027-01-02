@@ -1,16 +1,11 @@
 import type { TimeGranularity } from "@/types/event";
-import type { ResultsAvailabilityMode } from "../types";
 
 export const RESULTS_PARAMS = {
   selected: "selected",
-  mode: "mode",
   granularity: "granularity",
 } as const;
 
 export const SELECTED_ALL = "all";
-
-/** How many can come is the first thing to know, whichever way people vote. */
-export const DEFAULT_RESULTS_MODE: ResultsAvailabilityMode = "available";
 
 /** Unknown ids are dropped, so an old link still opens. */
 export function parseSelectedParticipants(
@@ -29,12 +24,6 @@ export function serializeSelectedParticipants(
 ): string {
   if (selected.size === participantCount) return SELECTED_ALL;
   return Array.from(selected).sort().join(",");
-}
-
-export function parseMode(value: string | null): ResultsAvailabilityMode {
-  return value === "available" || value === "unavailable"
-    ? value
-    : DEFAULT_RESULTS_MODE;
 }
 
 export function parseGranularity(

@@ -1,33 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createMarkVoteGuideSeenMutationOptions } from "../api/voteGuideMutation";
+import { useCallback, useState } from "react";
+import { useGuideStep } from "@/features/event-detail/guide/state/useGuideStep";
 import type { DemoGridState } from "../logic/demoFrames";
-import type { VoteGuideStep } from "../logic/guideArea";
 
-/** Opens by itself once per person, and again whenever asked to. */
+/** Opening the tools menu is a step that moves on by itself. */
+export type VoteGuideStep = "select" | "openTools" | "tools";
+
 export function useVoteGuide(hasSeenVoteGuide: boolean) {
-  const queryClient = useQueryClient();
-  const { mutate: markSeen } = useMutation(
-    createMarkVoteGuideSeenMutationOptions(queryClient),
-  );
-  const [step, setStep] = useState<VoteGuideStep | null>(
-    hasSeenVoteGuide ? null : "select",
-  );
+  const { step, setStep, openGuide, closeGuide } = useGuideStep<VoteGuideStep>({
+    guide: "vote",
+    firstStep: "select",
+    hasSeen: hasSeenVoteGuide,
+  });
   const [demoGrid, setDemoGrid] = useState<DemoGridState | null>(null);
 
-  // Recorded as soon as it is shown, so leaving midway counts as well.
-  useEffect(() => {
-    if (!hasSeenVoteGuide) markSeen();
-  }, [hasSeenVoteGuide, markSeen]);
-
-  const openGuide = useCallback(() => setStep("select"), []);
   const showNextStep = useCallback(
     () => setStep((current) => (current === "select" ? "openTools" : "tools")),
-    [],
+    [setStep],
   );
-  const closeGuide = useCallback(() => setStep(null), []);
 
   return {
     step,

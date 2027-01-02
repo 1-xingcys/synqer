@@ -1,5 +1,13 @@
 import type { DemoCell } from "./demoCells";
-import { centerOf, type Box } from "./guideArea";
+import {
+  centerOf,
+  type Box,
+} from "@/features/event-detail/guide/logic/guideArea";
+import {
+  dragFrames,
+  tapFrames,
+  type HandFrame,
+} from "@/features/event-detail/guide/logic/handFrames";
 import type { SlotMatrixDragRect } from "../../time-grid/logic/slotMatrixRows";
 
 /** What the grid shows in place of its real state during the demo. */
@@ -29,21 +37,13 @@ export interface SelectDemoSpots {
 
 export type DemoGesture = "drag" | "tapDate" | "swipe" | "openTools";
 
-export interface DemoFrame {
+export interface DemoFrame extends HandFrame {
   gesture: DemoGesture;
-  x: number;
-  y: number;
-  isVisible: boolean;
-  isPressed: boolean;
   grid: DemoGridState;
-  /** How far the cells have moved up; omit for not at all. */
+  /** How far the cells have moved up, over moveMs; omit for not at all. */
   scrolledBy?: number;
-  /** How long the hand and the cells take to get here; 0 jumps. */
-  moveMs: number;
-  durationMs: number;
 }
 
-const DRAG_STEP_MS = 220;
 const SWIPE_START = 0.8;
 
 const IDLE_GRID: DemoGridState = {
@@ -60,7 +60,7 @@ export function buildSelectFrames({
   swipe,
 }: SelectDemoSpots): DemoFrame[] {
   return [
-    ...(cells.length > 0 ? dragFrames(cells) : []),
+    ...(cells.length > 0 ? dragCellsFrames(cells) : []),
     ...(date ? tapDateFrames(date) : []),
     ...(swipe ? swipeFrames(swipe) : []),
   ];
@@ -96,7 +96,7 @@ export function buildLeaveToolsFrames(button: Box): DemoFrame[] {
     .map((frame) => ({ ...frame, isVisible: false, isPressed: false }));
 }
 
-function dragFrames(cells: DemoCell[][]): DemoFrame[] {
+function dragCellsFrames(cells: DemoCell[][]): DemoFrame[] {
   const lastRow = cells.length - 1;
   const lastColumn = cells[0].length - 1;
   const path = [{ row: 0, column: 0 }];
@@ -110,51 +110,17 @@ function dragFrames(cells: DemoCell[][]): DemoFrame[] {
   }
 
   const steps = path.map((to) => ({
-    at: {
-      gesture: "drag" as const,
-      ...centerOf(cells[to.row][to.column].box),
-      isVisible: true,
-      isPressed: true,
-      moveMs: DRAG_STEP_MS,
-    },
-    grid: gridDraggedTo(cells, to),
+    box: cells[to.row][to.column].box,
+    state: gridDraggedTo(cells, to),
   }));
-  const first = steps[0];
-  const last = steps[steps.length - 1];
-  const rest = { isPressed: false, moveMs: 0 };
-  return [
-    {
-      ...first.at,
-      ...rest,
-      isVisible: false,
-      grid: IDLE_GRID,
-      durationMs: 50,
-    },
-    { ...first.at, ...rest, grid: IDLE_GRID, durationMs: 350 },
-    { ...first.at, grid: first.grid, durationMs: DRAG_STEP_MS },
-    // A cell joins once the hand is over its edge, halfway there.
-    ...steps.slice(1).flatMap(({ at, grid }, index) => [
-      {
-        ...at,
-        grid: steps[index].grid,
-        durationMs: DRAG_STEP_MS / 2,
-      },
-      { ...at, grid, durationMs: DRAG_STEP_MS / 2 },
-    ]),
-    {
-      ...last.at,
-      ...rest,
-      grid: { ...last.grid, isDragging: false, dragRect: null },
-      durationMs: 600,
-    },
-    {
-      ...last.at,
-      ...rest,
-      isVisible: false,
-      grid: IDLE_GRID,
-      durationMs: 300,
-    },
-  ];
+  const released = {
+    ...steps[steps.length - 1].state,
+    isDragging: false,
+    dragRect: null,
+  };
+  return dragFrames(steps, { idle: IDLE_GRID, released }).map(
+    ({ state, ...frame }) => ({ ...frame, gesture: "drag", grid: state }),
+  );
 }
 
 function gridDraggedTo(
@@ -183,45 +149,10 @@ function gridDraggedTo(
 }
 
 function tapDateFrames({ box, slotIds }: DemoCell): DemoFrame[] {
-  const at = { gesture: "tapDate" as const, ...centerOf(box), moveMs: 0 };
-  const grid = { ...IDLE_GRID, slotIds: new Set(slotIds) };
-  return [
-    {
-      ...at,
-      isVisible: false,
-      isPressed: false,
-      grid: IDLE_GRID,
-      durationMs: 50,
-    },
-    {
-      ...at,
-      isVisible: true,
-      isPressed: false,
-      grid: IDLE_GRID,
-      durationMs: 400,
-    },
-    {
-      ...at,
-      isVisible: true,
-      isPressed: true,
-      grid: IDLE_GRID,
-      durationMs: 200,
-    },
-    {
-      ...at,
-      isVisible: true,
-      isPressed: false,
-      grid,
-      durationMs: 700,
-    },
-    {
-      ...at,
-      isVisible: false,
-      isPressed: false,
-      grid: IDLE_GRID,
-      durationMs: 300,
-    },
-  ];
+  const tapped = { ...IDLE_GRID, slotIds: new Set(slotIds) };
+  return tapFrames(box, { idle: IDLE_GRID, tapped }).map(
+    ({ state, ...frame }) => ({ ...frame, gesture: "tapDate", grid: state }),
+  );
 }
 
 function swipeFrames({ strip, distance }: DemoSwipe): DemoFrame[] {

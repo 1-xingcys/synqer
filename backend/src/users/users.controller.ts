@@ -32,4 +32,12 @@ export class UsersController {
   async markVoteGuideSeen(@CurrentUser() userId: string): Promise<void> {
     await this.usersService.markVoteGuideSeen(userId);
   }
+
+  /** Records that the results guide was shown, so it does not open again. */
+  @Post('me/results-guide/seen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(SessionAuthGuard)
+  async markResultsGuideSeen(@CurrentUser() userId: string): Promise<void> {
+    await this.usersService.markResultsGuideSeen(userId);
+  }
 }

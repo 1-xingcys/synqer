@@ -9,7 +9,7 @@ import {
 } from '../../test/integration/support/database';
 import { UsersService } from './users.service';
 
-describe('UsersService voting guide (integration)', () => {
+describe('UsersService guides (integration)', () => {
   let moduleRef: TestingModule;
   let service: UsersService;
   let prisma: PrismaService;
@@ -43,6 +43,19 @@ describe('UsersService voting guide (integration)', () => {
     expect(firstTime).toBeInstanceOf(Date);
     expect(await seenAt(first.id)).toEqual(firstTime);
     expect(await seenAt(other.id)).toBeNull();
+  });
+
+  it('records the results guide apart from the voting guide', async () => {
+    const user = await prisma.user.create({ data: {} });
+
+    await service.markResultsGuideSeen(user.id);
+    const first = await service.findUserById(user.id);
+    await service.markResultsGuideSeen(user.id);
+    const second = await service.findUserById(user.id);
+
+    expect(first?.resultsGuideSeenAt).toBeInstanceOf(Date);
+    expect(second?.resultsGuideSeenAt).toEqual(first?.resultsGuideSeenAt);
+    expect(second?.voteGuideSeenAt).toBeNull();
   });
 
   it('backfills people who have voted, even with no slot selected', async () => {

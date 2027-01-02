@@ -73,6 +73,9 @@ what joins them together, stays at the root. `vote/` has three, and imports
 between them go one way (also enforced by ESLint): `guide/` → `time-grid/` →
 `google-calendar/`.
 
+What the voting and results guides have in common is in
+`features/event-detail/guide/`; each page's own `guide/` holds its steps.
+
 Jest only picks up `*.test.ts`, not `.tsx`, so logic worth testing has to live
 in a plain module such as `features/event-detail/vote/logic/selection.ts`.
 

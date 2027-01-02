@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle } from "lucide-react";
 import type { Participant } from "@/lib/event/votes";
@@ -8,12 +8,14 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Z_INDEX } from "@/lib/ui/zIndex";
 
 interface ParticipantFilterProps {
+  triggerRef?: Ref<HTMLButtonElement>;
   participants: Participant[];
   selectedParticipants: Set<string>;
   onSelectionChange: (selected: Set<string>) => void;
 }
 
 export function ParticipantFilter({
+  triggerRef,
   participants,
   selectedParticipants,
   onSelectionChange,
@@ -108,6 +110,7 @@ export function ParticipantFilter({
     <div className="relative" ref={dropdownRef}>
       {/* Filter Button */}
       <button
+        ref={triggerRef}
         onClick={toggleOpen}
         className={`
           flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg

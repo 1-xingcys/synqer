@@ -54,7 +54,6 @@ interface UseResultsRangeSelectionParams {
 
 interface UseResultsRangeSelectionResult {
   isDragging: boolean;
-  dragBounds: DragBounds | null;
   isInDrag: (rowIndex: number, dateIndex: number) => boolean;
   handleCellClick: (rowIndex: number, dateIndex: number) => void;
   handleTouchStart: (
@@ -193,7 +192,6 @@ export function useResultsRangeSelection({
 
   return {
     isDragging,
-    dragBounds,
     isInDrag,
     handleCellClick,
     handleTouchStart,
