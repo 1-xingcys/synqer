@@ -58,7 +58,7 @@ function buildFixture() {
     }),
   );
 
-  const paginatedDates = Array.from({ length: DATE_COUNT }, (_, dateIndex) =>
+  const dates = Array.from({ length: DATE_COUNT }, (_, dateIndex) =>
     dateKeyAt(dateIndex),
   );
 
@@ -77,7 +77,7 @@ function buildFixture() {
     );
   }
 
-  return { mergedTimeRows, paginatedDates, slotsByDate };
+  return { mergedTimeRows, dates, slotsByDate };
 }
 
 const fixture = buildFixture();
@@ -348,10 +348,10 @@ describe("buildSlotMatrixRows", () => {
 
   it("closes the drag outline on both sides of a date gap", () => {
     // Drop day index 3, so 2 and 4 become neighbouring columns.
-    const paginatedDates = fixture.paginatedDates.filter((_, i) => i !== 3);
+    const dates = fixture.dates.filter((_, i) => i !== 3);
     const rows = buildSlotMatrixRows({
       ...fixture,
-      paginatedDates,
+      dates,
       displaySelection: new Set(),
       committedDisplaySelection: new Set(),
       dragRect: { minRow: 0, maxRow: 0, minDate: 1, maxDate: 4 },

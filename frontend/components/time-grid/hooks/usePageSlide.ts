@@ -13,7 +13,7 @@ interface UsePageSlideProps {
 }
 
 interface UsePageSlideReturn {
-  /** Each slide area must hold exactly one child, the content that slides. */
+  /** The first child of each slide area is the content that slides. */
   datesSlideRef: RefObject<HTMLDivElement | null>;
   cellsSlideRef: RefObject<HTMLDivElement | null>;
   slideToPage: (page: number) => void;
@@ -86,16 +86,25 @@ function slidePart({ area, oldContent }: SlidingPart, direction: 1 | -1) {
   area.append(oldContent);
   area.style.overflow = "hidden";
 
+  // The edge of the next page is already on screen, so it only moves the rest.
+  const peek = area.querySelector<HTMLElement>("[data-page-peek]");
+  const distance = area.clientWidth - (peek?.offsetWidth ?? 0);
+  // The new page starts right where the old one showed the edge of it.
+  const oldPeek = oldContent.querySelector<HTMLElement>("[data-page-peek]");
+  if (direction === 1 && oldPeek) oldPeek.style.visibility = "hidden";
+
   const entering = newContent?.animate(
-    { transform: [`translateX(${direction * 100}%)`, "none"] },
+    { transform: [`translateX(${direction * distance}px)`, "none"] },
     SLIDE,
   );
   const leaving = oldContent.animate(
-    { transform: ["none", `translateX(${direction * -100}%)`] },
+    { transform: ["none", `translateX(${direction * -distance}px)`] },
     SLIDE,
   );
   const stop = () => {
     entering?.cancel();
+    // Left running, it would finish during the next slide and unclip that one.
+    leaving.cancel();
     oldContent.remove();
     area.style.overflow = "";
   };

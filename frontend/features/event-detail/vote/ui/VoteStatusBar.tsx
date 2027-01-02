@@ -7,10 +7,23 @@ import { getVoteStatus, type VoteStatus } from "../logic/voteStatus";
 import type { CommitFeedback } from "../types";
 import { ConfirmVoteButton } from "./ConfirmVoteButton";
 import { MarkAllAvailableButton } from "./MarkAllAvailableButton";
+import { UnseenPageActions } from "./UnseenPageActions";
 import { StatusBarFrame, type StatusBarTone } from "./StatusBarFrame";
 
-/** Long enough to swallow the second click of a double click. */
-const COMMIT_GUARD_MS = 500;
+/** Clicks closer together than this belong to one burst. */
+const REPEATED_CLICK_MS = 500;
+
+interface UnseenPagePrompt {
+  isNext: boolean;
+  onShow: () => void;
+}
+
+interface StatusBarContent {
+  tone: StatusBarTone;
+  message: string;
+  detail?: string;
+  action?: ReactNode;
+}
 
 interface VoteStatusBarProps {
   slotUnit: EventSlotUnit;
@@ -23,7 +36,8 @@ interface VoteStatusBarProps {
   onCommit: () => void;
   onMarkAllAvailable: () => void;
   isMarkingAllAvailable: boolean;
-  hasUnseenPages?: boolean;
+  /** A page to lead to before the vote is confirmed. */
+  unseenPagePrompt?: UnseenPagePrompt | null;
 }
 
 /** The line above the grid: where the vote stands, and what to do next. */
@@ -38,7 +52,7 @@ export function VoteStatusBar({
   onCommit,
   onMarkAllAvailable,
   isMarkingAllAvailable,
-  hasUnseenPages = false,
+  unseenPagePrompt = null,
 }: VoteStatusBarProps) {
   const t = useTranslations("joined");
   const status = getVoteStatus({
@@ -55,37 +69,64 @@ export function VoteStatusBar({
   const [shownStatus, setShownStatus] = useState(status);
   if (status !== "none" && status !== shownStatus) setShownStatus(status);
 
-  // The confirm button takes the place of the one that marks all available.
-  const markedAllAtRef = useRef(-Infinity);
+  // The confirm button can take the place of the one being clicked, so it only
+  // counts after a pause. Every click restarts the wait.
+  const lastClickAtRef = useRef(-Infinity);
+  const isRepeatedClick = () =>
+    performance.now() - lastClickAtRef.current < REPEATED_CLICK_MS;
+  const recordClick = () => {
+    lastClickAtRef.current = performance.now();
+  };
   const handleMarkAllAvailable = () => {
-    markedAllAtRef.current = performance.now();
+    recordClick();
     onMarkAllAvailable();
   };
+  const handleShowUnseenPage = () => {
+    recordClick();
+    unseenPagePrompt?.onShow();
+  };
   const handleCommit = () => {
-    if (performance.now() - markedAllAtRef.current < COMMIT_GUARD_MS) return;
-    onCommit();
+    const isRepeated = isRepeatedClick();
+    recordClick();
+    if (!isRepeated) onCommit();
   };
 
   const hasFailed = commitFeedback === "error";
-  const saveFailure = {
-    tone: "error" as const,
+  const saveFailure: StatusBarContent = {
+    tone: "error",
     message: t("voteSaveFailed"),
   };
-  const contents: Record<
-    Exclude<VoteStatus, "none">,
-    { tone: StatusBarTone; message: string; action?: ReactNode }
-  > = {
+  const isLeadingToPage =
+    unseenPagePrompt !== null && !isCommitting && !hasFailed;
+  const step = isLeadingToPage ? "unseen" : "confirm";
+
+  // A failed commit matters more than a change that was not saved.
+  let stagedContent: StatusBarContent = {
+    tone: "info",
+    message: t(`voteProgress.${step}.title`),
+    detail: t(`voteProgress.${step}.detail`),
+  };
+  if (hasFailed) {
+    stagedContent = { tone: "error", message: t("voteCommitFailed") };
+  } else if (hasSaveFailed) {
+    stagedContent = saveFailure;
+  }
+
+  const contents: Record<Exclude<VoteStatus, "none">, StatusBarContent> = {
     committed: { tone: "success", message: t("voteCommitSuccess") },
     staged: {
-      tone: hasFailed ? "error" : "info",
-      message: t(hasFailed ? "voteCommitFailed" : "stagedVotePending"),
-      ...(hasSaveFailed && saveFailure),
-      action: (
+      ...stagedContent,
+      action: isLeadingToPage ? (
+        <UnseenPageActions
+          isNext={unseenPagePrompt.isNext}
+          onShowPage={handleShowUnseenPage}
+          onCommit={handleCommit}
+        />
+      ) : (
         <ConfirmVoteButton
           isCommitting={isCommitting}
           hasFailed={hasFailed}
           onClick={handleCommit}
-          hasUnseenPages={hasUnseenPages}
         />
       ),
     },
@@ -105,6 +146,7 @@ export function VoteStatusBar({
         isOpen={status !== "none"}
         tone={content?.tone ?? "neutral"}
         message={content?.message ?? ""}
+        detail={content?.detail}
         action={
           content?.action && (
             <div

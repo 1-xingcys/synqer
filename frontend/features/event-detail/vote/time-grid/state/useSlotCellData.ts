@@ -19,17 +19,17 @@ interface UseSlotCellDataResult {
  */
 export function useSlotCellData({
   mergedTimeRows,
-  paginatedDates,
+  dates,
   slotsByDate,
 }: BuildSlotCellDataInput): UseSlotCellDataResult {
   const dataByCell = useMemo(
     () =>
       buildSlotCellData({
         mergedTimeRows,
-        paginatedDates,
+        dates,
         slotsByDate,
       }),
-    [mergedTimeRows, paginatedDates, slotsByDate],
+    [mergedTimeRows, dates, slotsByDate],
   );
 
   const getCellData = useCallback(

@@ -16,7 +16,7 @@ export interface SlotCellData {
 
 export interface BuildSlotCellDataInput {
   mergedTimeRows: MergedTimeRow[];
-  paginatedDates: string[];
+  dates: string[];
   slotsByDate: Record<string, TimeSlot[]>;
 }
 
@@ -32,12 +32,12 @@ export function getCellKey(rowIndex: number, dateKey: string): string {
 
 export function buildSlotCellData({
   mergedTimeRows,
-  paginatedDates,
+  dates,
   slotsByDate,
 }: BuildSlotCellDataInput): Map<string, SlotCellData> {
   const result = new Map<string, SlotCellData>();
 
-  for (const dateKey of paginatedDates) {
+  for (const dateKey of dates) {
     const slotsForDate = slotsByDate[dateKey];
 
     for (let rowIndex = 0; rowIndex < mergedTimeRows.length; rowIndex++) {

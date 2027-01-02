@@ -2,9 +2,10 @@
 
 import { Fragment, memo, type Ref } from "react";
 import { useTranslations } from "next-intl";
+import { PeekCell } from "./PeekCell";
 import { TimeSlotCell } from "./TimeSlotCell";
-import { AxisGap } from "@/components/time-grid/ui";
-import type { SlotMatrixRow } from "../logic/slotMatrixRows";
+import { AxisGap, PageWithPeek, PeekFade } from "@/components/time-grid/ui";
+import type { SlotMatrixCell, SlotMatrixRow } from "../logic/slotMatrixRows";
 import { VoteMode } from "@/types/event";
 
 interface SlotMatrixProps {
@@ -29,6 +30,9 @@ interface SlotMatrixProps {
   onClick: (rowIndex: number, dateIndex: number) => void;
   /** The box that the page of cells slides in. */
   slideAreaRef: Ref<HTMLDivElement>;
+  /** The first column of the next page, to show the edge of. */
+  peekCells: SlotMatrixCell[];
+  onPeekClick: () => void;
 }
 
 /**
@@ -57,6 +61,8 @@ export const SlotMatrix = memo(function SlotMatrix({
   onTouchEnd,
   onClick,
   slideAreaRef,
+  peekCells,
+  onPeekClick,
 }: SlotMatrixProps) {
   const tJoined = useTranslations("joined");
   // Read once here instead of in every cell.
@@ -69,47 +75,62 @@ export const SlotMatrix = memo(function SlotMatrix({
       style={
         {
           "--slot-height": slotHeight,
-          touchAction: "none",
         } as React.CSSProperties
       }
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      <div>
-        {rows.map((row) => (
-          <div key={row.rowIndex} className="flex">
-            {row.cells.map((cell) => (
-              <Fragment key={cell.key}>
-                {cell.gapBefore && <AxisGap />}
-                <TimeSlotCell
-                  slot={cell.slot}
-                  rowIndex={cell.rowIndex}
-                  dateIndex={cell.dateIndex}
-                  isSelected={cell.isSelected}
-                  isPartiallySelected={cell.isPartiallySelected}
-                  change={cell.change}
-                  isDragging={isDragging}
-                  inRectangle={cell.inRectangle}
-                  rectEdgeTop={cell.rectEdgeTop}
-                  rectEdgeBottom={cell.rectEdgeBottom}
-                  rectEdgeLeft={cell.rectEdgeLeft}
-                  rectEdgeRight={cell.rectEdgeRight}
-                  voteMode={voteMode}
-                  googleCalendarEvents={cell.googleCalendarEvents}
-                  eventSpanById={cell.eventSpanById}
-                  showGoogleCalendar={showGoogleCalendar}
-                  mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
-                  allDayLabel={allDayLabel}
-                  onMouseDown={onMouseDown}
-                  onMouseEnter={onMouseEnter}
-                  onTouchStart={onTouchStart}
-                  onClick={onClick}
-                />
-              </Fragment>
-            ))}
-          </div>
-        ))}
-      </div>
+      <PageWithPeek
+        columnCount={rows[0]?.cells.length ?? 0}
+        peek={
+          peekCells.length > 0 && (
+            <>
+              {peekCells.map((cell) => (
+                <PeekCell key={cell.key} cell={cell} voteMode={voteMode} />
+              ))}
+            </>
+          )
+        }
+        onPeekClick={onPeekClick}
+      >
+        {/* Only the cells take over swipes, so the peek still scrolls the page. */}
+        <div className="touch-none">
+          {rows.map((row) => (
+            <div key={row.rowIndex} className="flex">
+              {row.cells.map((cell) => (
+                <Fragment key={cell.key}>
+                  {cell.gapBefore && <AxisGap />}
+                  <TimeSlotCell
+                    slot={cell.slot}
+                    rowIndex={cell.rowIndex}
+                    dateIndex={cell.dateIndex}
+                    isSelected={cell.isSelected}
+                    isPartiallySelected={cell.isPartiallySelected}
+                    change={cell.change}
+                    isDragging={isDragging}
+                    inRectangle={cell.inRectangle}
+                    rectEdgeTop={cell.rectEdgeTop}
+                    rectEdgeBottom={cell.rectEdgeBottom}
+                    rectEdgeLeft={cell.rectEdgeLeft}
+                    rectEdgeRight={cell.rectEdgeRight}
+                    voteMode={voteMode}
+                    googleCalendarEvents={cell.googleCalendarEvents}
+                    eventSpanById={cell.eventSpanById}
+                    showGoogleCalendar={showGoogleCalendar}
+                    mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
+                    allDayLabel={allDayLabel}
+                    onMouseDown={onMouseDown}
+                    onMouseEnter={onMouseEnter}
+                    onTouchStart={onTouchStart}
+                    onClick={onClick}
+                  />
+                </Fragment>
+              ))}
+            </div>
+          ))}
+        </div>
+      </PageWithPeek>
+      <PeekFade isShown={peekCells.length > 0} />
     </div>
   );
 });

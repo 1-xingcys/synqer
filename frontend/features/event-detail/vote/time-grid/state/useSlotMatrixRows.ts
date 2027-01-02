@@ -13,7 +13,7 @@ import {
  */
 export function useSlotMatrixRows({
   mergedTimeRows,
-  paginatedDates,
+  dates,
   slotsByDate,
   displaySelection,
   committedDisplaySelection,
@@ -25,7 +25,7 @@ export function useSlotMatrixRows({
     () =>
       buildSlotMatrixRows({
         mergedTimeRows,
-        paginatedDates,
+        dates,
         slotsByDate,
         displaySelection,
         committedDisplaySelection,
@@ -35,7 +35,7 @@ export function useSlotMatrixRows({
       }),
     [
       mergedTimeRows,
-      paginatedDates,
+      dates,
       slotsByDate,
       displaySelection,
       committedDisplaySelection,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
 import { usePageSlide, useStickyActive } from "@/components/time-grid/hooks";
@@ -61,7 +61,8 @@ export default function VoteTimeGrid({
     currentPage,
     datesPerPage,
     setCurrentPage,
-    unseenPagesReminder,
+    unseenPage,
+    peekColumn,
   } = pagination;
 
   const {
@@ -70,6 +71,7 @@ export default function VoteTimeGrid({
     slotHeight,
     mergedTimeRows,
     slotMatrixRows,
+    peekCells,
     isDragging,
     handleGridMouseUp,
     handleMergedMouseDown,
@@ -97,6 +99,10 @@ export default function VoteTimeGrid({
     currentPage,
     setCurrentPage,
   });
+  const showNextPage = useCallback(
+    () => slideToPage(currentPage + 1),
+    [slideToPage, currentPage],
+  );
   const gridRef = useRevealOnChange(`${voteMode}-${granularity}`);
   const datesRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLButtonElement>(null);
@@ -145,7 +151,14 @@ export default function VoteTimeGrid({
               slotUnit="TIME"
               onMarkAllAvailable={markAllAvailable}
               isMarkingAllAvailable={isMarkingAllAvailable}
-              hasUnseenPages={unseenPagesReminder !== undefined}
+              unseenPagePrompt={
+                unseenPage === null
+                  ? null
+                  : {
+                      isNext: unseenPage === currentPage + 1,
+                      onShow: () => slideToPage(unseenPage),
+                    }
+              }
             />
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
@@ -154,7 +167,6 @@ export default function VoteTimeGrid({
                   currentPage={currentPage}
                   datesPerPage={datesPerPage}
                   onPageChange={slideToPage}
-                  nextHighlight={unseenPagesReminder}
                 />
               </div>
               <GridToolsMenu
@@ -183,6 +195,8 @@ export default function VoteTimeGrid({
             <div ref={datesRef}>
               <DateHeader
                 slideAreaRef={datesSlideRef}
+                peekColumn={peekColumn}
+                onPeekClick={showNextPage}
                 columns={columns.filter((column) =>
                   paginatedDates.includes(column.key),
                 )}
@@ -211,6 +225,8 @@ export default function VoteTimeGrid({
 
                 <SlotMatrix
                   slideAreaRef={cellsSlideRef}
+                  peekCells={peekCells}
+                  onPeekClick={showNextPage}
                   rows={slotMatrixRows}
                   voteMode={voteMode}
                   isDragging={isDragging}

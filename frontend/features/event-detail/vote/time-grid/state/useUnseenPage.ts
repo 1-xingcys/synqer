@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { hasUnseenPagesAhead } from "../logic/unseenPages";
+import { findUnseenPage } from "../logic/unseenPages";
 
-interface UseUnseenPagesProps {
+interface UseUnseenPageProps {
   dates: string[];
   datesPerPage: number;
   currentPage: number;
@@ -12,31 +12,27 @@ interface UseUnseenPagesProps {
   hasSelection: (date: string) => boolean;
 }
 
-/**
- * Reminds a first-time voter of later pages they have not looked at. It pulses
- * once the current page has a selection, as they may be ready to move on.
- */
-export function useUnseenPages({
+/** Finds the page a first-time voter has yet to look at. */
+export function useUnseenPage({
   dates,
   datesPerPage,
   currentPage,
   paginatedDates,
   hasVoted,
   hasSelection,
-}: UseUnseenPagesProps): "steady" | "pulsing" | undefined {
+}: UseUnseenPageProps): number | null {
   // Recorded as shown, since a resize changes the page as well.
   const [seenDates, setSeenDates] = useState<ReadonlySet<string>>(new Set());
   if (paginatedDates.some((date) => !seenDates.has(date))) {
     setSeenDates(new Set([...seenDates, ...paginatedDates]));
   }
 
-  const isUnseenAhead = hasUnseenPagesAhead({
+  if (hasVoted) return null;
+  return findUnseenPage({
     dates,
     datesPerPage,
     currentPage,
     seenDates,
     hasSelection,
   });
-  if (hasVoted || !isUnseenAhead) return undefined;
-  return paginatedDates.some(hasSelection) ? "pulsing" : "steady";
 }

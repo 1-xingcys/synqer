@@ -259,7 +259,19 @@
     "selectUnavailableMode": "選擇你不行的時間",
     "dragToSelectAvailable": "拖曳選取你「可以」的時段，或點擊日期選取整天",
     "dragToSelectUnavailable": "拖曳選取你「不行」的時段，或點擊日期選取整天",
-    "stagedVotePending": "你有尚未提交的投票",
+    "voteProgress": {
+      "unseen": {
+        "title": "還沒投完",
+        "detail": "看完所有日期再提交",
+        "submitAnyway": "直接提交",
+        "showNext": "看下一頁",
+        "showSkipped": "看漏掉的"
+      },
+      "confirm": {
+        "title": "還差一步",
+        "detail": "按「確認投票」才會提交"
+      }
+    },
     "allAvailablePrompt": {
       "question": "所有{unit, select, DAY {日期} other {時間}}都可以？",
       "action": "我都可以"

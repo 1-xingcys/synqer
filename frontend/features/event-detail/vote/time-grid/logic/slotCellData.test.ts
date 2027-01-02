@@ -28,7 +28,7 @@ const slotsByDate: Record<string, TimeSlot[]> = {
 function build() {
   return buildSlotCellData({
     mergedTimeRows,
-    paginatedDates: [DATE_A, DATE_B],
+    dates: [DATE_A, DATE_B],
     slotsByDate,
   });
 }
@@ -48,7 +48,7 @@ describe("buildSlotCellData", () => {
   it("tolerates a date whose slots are missing", () => {
     const projection = buildSlotCellData({
       mergedTimeRows,
-      paginatedDates: [DATE_A, "2026-08-09"],
+      dates: [DATE_A, "2026-08-09"],
       slotsByDate,
     });
 

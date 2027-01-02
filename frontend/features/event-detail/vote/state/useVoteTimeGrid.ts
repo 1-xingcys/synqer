@@ -14,7 +14,9 @@ import { useSlotCellData } from "../time-grid/state/useSlotCellData";
 import { useSlotMatrixRows } from "../time-grid/state/useSlotMatrixRows";
 import { useTimeGridColumns } from "@/components/time-grid/hooks/useTimeGridColumns";
 import { useMyVote } from "./useMyVote";
-import { useUnseenPages } from "../time-grid/state/useUnseenPages";
+import { usePagePeek } from "../time-grid/state/usePagePeek";
+import { useUnseenPage } from "../time-grid/state/useUnseenPage";
+import type { SlotMatrixCell } from "../time-grid/logic/slotMatrixRows";
 import { VoteMode, type TimeGranularity } from "@/types/event";
 import type { GridAxisColumn } from "@/components/time-grid/types";
 
@@ -51,8 +53,10 @@ interface UseVoteTimeGridResult {
     currentPage: number;
     datesPerPage: number;
     setCurrentPage: (page: number) => void;
-    /** How to remind of later pages, if at all. */
-    unseenPagesReminder: ReturnType<typeof useUnseenPages>;
+    /** The page to lead a first-time voter to. */
+    unseenPage: number | null;
+    /** The first column of the next page. */
+    peekColumn: GridAxisColumn | undefined;
   };
   matrix: {
     granularity: TimeGranularity;
@@ -60,6 +64,7 @@ interface UseVoteTimeGridResult {
     slotHeight: string;
     mergedTimeRows: ReturnType<typeof useMergedTimeRows>["mergedTimeRows"];
     slotMatrixRows: ReturnType<typeof useSlotMatrixRows>;
+    peekCells: SlotMatrixCell[];
     isDragging: boolean;
     handleGridMouseUp: () => void;
     handleMergedMouseDown: (
@@ -196,7 +201,7 @@ export function useVoteTimeGrid({
 
   const { getCellData } = useSlotCellData({
     mergedTimeRows,
-    paginatedDates,
+    dates: paginatedDates,
     slotsByDate,
   });
 
@@ -216,10 +221,21 @@ export function useVoteTimeGrid({
 
   const slotMatrixRows = useSlotMatrixRows({
     mergedTimeRows,
-    paginatedDates,
+    dates: paginatedDates,
     slotsByDate,
     ...shownGrid,
     getCellData,
+    getGoogleCalendarCell,
+  });
+
+  const { peekColumn, peekCells } = usePagePeek({
+    columns,
+    currentPage,
+    datesPerPage,
+    mergedTimeRows,
+    slotsByDate,
+    displaySelection: shownGrid.displaySelection,
+    committedDisplaySelection: shownGrid.committedDisplaySelection,
     getGoogleCalendarCell,
   });
 
@@ -229,7 +245,7 @@ export function useVoteTimeGrid({
 
   const hasSelection = (date: string) =>
     slotIdsOfDate(date).some((slotId) => modeDisplaySelection.has(slotId));
-  const unseenPagesReminder = useUnseenPages({
+  const unseenPage = useUnseenPage({
     dates,
     datesPerPage,
     currentPage,
@@ -263,7 +279,8 @@ export function useVoteTimeGrid({
       currentPage,
       datesPerPage,
       setCurrentPage,
-      unseenPagesReminder,
+      unseenPage,
+      peekColumn,
     },
     matrix: {
       granularity,
@@ -271,6 +288,7 @@ export function useVoteTimeGrid({
       slotHeight,
       mergedTimeRows,
       slotMatrixRows,
+      peekCells,
       isDragging,
       handleGridMouseUp: handleMergedMouseUp,
       handleMergedMouseDown,
