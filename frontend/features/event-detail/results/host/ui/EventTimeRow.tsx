@@ -90,7 +90,7 @@ export function EventTimeRow({
             {groups
               .filter(([, count]) => count > 0)
               .map(([label, count]) => `${label} ${count}`)
-              .join(t("joined.attendance.rangeSeparator"))}
+              .join(t("joined.attendance.listSeparator"))}
           </span>
         </span>
       </button>

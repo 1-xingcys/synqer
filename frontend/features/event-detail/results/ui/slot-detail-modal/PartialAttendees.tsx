@@ -52,7 +52,7 @@ export function PartialAttendees({
                     stretchesByRun,
                     slotUnit,
                     locale,
-                  }).join(t("rangeSeparator")),
+                  }).join(t("listSeparator")),
                 })}
               >
                 <TimelineRuns runs={runs}>

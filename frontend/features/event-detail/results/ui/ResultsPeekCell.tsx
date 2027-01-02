@@ -7,6 +7,7 @@ interface ResultsPeekCellProps {
   count: number;
   maxCount: number;
   mode: ResultsAvailabilityMode;
+  isMissingRequired: boolean;
   confirmationState: ConfirmationState;
 }
 
@@ -15,9 +16,10 @@ export function ResultsPeekCell({
   count,
   maxCount,
   mode,
+  isMissingRequired,
   confirmationState,
 }: ResultsPeekCellProps) {
-  const heat = getHeatmapClasses(count, maxCount, mode);
+  const heat = getHeatmapClasses(count, maxCount, mode, isMissingRequired);
   const highlight =
     confirmationState === "none"
       ? null

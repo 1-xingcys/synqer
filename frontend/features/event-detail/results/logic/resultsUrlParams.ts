@@ -19,7 +19,7 @@ export function parseSelectedParticipants(
 }
 
 export function serializeSelectedParticipants(
-  selected: Set<string>,
+  selected: ReadonlySet<string>,
   participantCount: number,
 ): string {
   if (selected.size === participantCount) return SELECTED_ALL;

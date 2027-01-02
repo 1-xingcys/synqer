@@ -30,6 +30,8 @@ export interface ResultsLayoutProps {
   /** The count drawn in the strongest colour. */
   maxCount: number;
   getCount: (slotIds: string[], mode: ResultsAvailabilityMode) => number;
+  /** Whether someone who has to be there cannot make all of the slots. */
+  isMissingRequired: (slotIds: string[]) => boolean;
   getConfirmationState: (slotIds: string[]) => ConfirmationState;
   onSelect: (selection: ResultsSelection) => void;
   toolsMenu: ReactNode;

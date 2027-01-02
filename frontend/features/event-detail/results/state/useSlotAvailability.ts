@@ -6,6 +6,7 @@ import type { Participant, Vote } from "@/lib/event/votes";
 import type { EventSlotUnit } from "@/types/event";
 import type { ResultsAvailabilityMode } from "../types";
 import { countAvailable } from "../logic/countAvailable";
+import { isMissingRequired } from "../logic/isMissingRequired";
 import { useAttendance } from "./useAttendance";
 
 interface UseSlotAvailabilityProps {
@@ -13,7 +14,8 @@ interface UseSlotAvailabilityProps {
   slotUnit: EventSlotUnit;
   votesBySlot: Record<string, Vote[]>;
   participants: Participant[];
-  selectedParticipants: Set<string>;
+  selectedParticipants: ReadonlySet<string>;
+  requiredParticipants: ReadonlySet<string>;
 }
 
 /** Who can and cannot make a set of slots, among the selected participants. */
@@ -23,6 +25,7 @@ export function useSlotAvailability({
   votesBySlot,
   participants,
   selectedParticipants,
+  requiredParticipants,
 }: UseSlotAvailabilityProps) {
   const selected = useMemo(
     () => participants.filter((p) => selectedParticipants.has(p.userId)),
@@ -54,5 +57,11 @@ export function useSlotAvailability({
     [votesBySlot, selectedParticipants, votedCount],
   );
 
-  return { getAttendance, getCount, votedCount };
+  const isMissing = useCallback(
+    (slotIds: string[]) =>
+      isMissingRequired(slotIds, votesBySlot, requiredParticipants),
+    [votesBySlot, requiredParticipants],
+  );
+
+  return { getAttendance, getCount, isMissingRequired: isMissing, votedCount };
 }

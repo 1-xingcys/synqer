@@ -88,13 +88,15 @@ export function getHeatmapColor(
   return colorMap[intensity] || colorMap[1];
 }
 
-// Get dynamic heatmap classes based on actual values
+// Get dynamic heatmap classes based on actual values. Cells that someone who has
+// to be there cannot make lose their colour, which leaves the ones to pick from.
 export function getHeatmapClasses(
   voteCount: number,
   maxVotes: number,
   mode: ResultsAvailabilityMode = "available",
+  isMissingRequired = false,
 ): { bg: string; text: string } {
-  if (maxVotes === 0 || voteCount === 0) {
+  if (isMissingRequired || maxVotes === 0 || voteCount === 0) {
     return {
       bg: "bg-gray-50 dark:bg-zinc-800/50",
       text: "text-gray-400 dark:text-zinc-500",
