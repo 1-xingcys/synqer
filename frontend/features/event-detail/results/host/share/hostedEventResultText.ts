@@ -1,10 +1,12 @@
 import { type HostedEventResultSummary } from "@/lib/event/hostedEventResultSummary";
 import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
+import { formatPartialParticipants } from "@/lib/event/formatPartialParticipants";
 
 export type HostedEventResultTextCopy = {
   title: string;
   eventLine: (eventTitle: string) => string;
   availableLine: (availableCount: number, totalExpected: number) => string;
+  partlyUnavailableLine: (names: string) => string;
   unavailableLine: (names: string) => string;
   notVotedLine: (names: string) => string;
   none: string;
@@ -49,6 +51,17 @@ export function buildHostedEventResultTextFromSummary(opts: {
     lines.push(
       opts.copy.availableLine(range.availableCount, opts.summary.totalExpected),
     );
+    if (range.partialParticipants.length > 0) {
+      lines.push(
+        opts.copy.partlyUnavailableLine(
+          formatPartialParticipants(
+            range.partialParticipants,
+            range.slotUnit,
+            opts.locale,
+          ),
+        ),
+      );
+    }
     lines.push(opts.copy.unavailableLine(unavailable));
     lines.push("");
   });

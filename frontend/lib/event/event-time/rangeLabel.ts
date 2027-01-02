@@ -78,6 +78,24 @@ export function formatMinuteRange(startMinute: number, endMinute: number) {
   return `${formatMinutesToTime(startMinute)} - ${formatMinutesToTime(endMinute)}`;
 }
 
+/** Dates without their weekday, for tight spaces: "8/1–8/2", or "8/1". */
+export function formatShortDaySpan(
+  startDay: CalendarDay,
+  endDay: CalendarDay,
+  locale: string,
+) {
+  const format = new Intl.DateTimeFormat(dateLocaleOf(locale), {
+    month: "numeric",
+    day: "numeric",
+    timeZone: NAIVE_TIME_ZONE,
+  });
+  const startLabel = format.format(calendarDayToDate(startDay));
+
+  return startDay === endDay
+    ? startLabel
+    : `${startLabel}–${format.format(calendarDayToDate(endDay))}`;
+}
+
 // A date span, collapsing a same-day range to a single label.
 export function formatDaySpanLabel(
   startDay: CalendarDay,

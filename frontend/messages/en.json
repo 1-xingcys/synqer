@@ -689,6 +689,7 @@
       "title": "[Poll Results]",
       "event": "Event: {eventTitle}",
       "available": "Available: {availableCount}/{totalExpected}",
+      "partlyUnavailable": "Partly unavailable: {names}",
       "unavailable": "Unavailable: {names}",
       "notVoted": "Not voted: {names}",
       "none": "None"

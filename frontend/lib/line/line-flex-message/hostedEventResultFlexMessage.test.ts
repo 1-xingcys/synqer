@@ -24,6 +24,7 @@ describe("hostedEventResultFlexMessage", () => {
             endMinute: 720,
             slotUnit: "TIME",
             availableCount: 2,
+            partialParticipants: [],
             unavailableParticipants: [{ name: "Alex" }],
           },
         ],
@@ -59,8 +60,16 @@ describe("hostedEventResultFlexMessage", () => {
       summary: {
         totalExpected: 3,
         ranges: [
-          { ...range, unavailableParticipants: [{ name: "Ben" }] },
-          { ...range, unavailableParticipants: [{ name: "Ben" }] },
+          {
+            ...range,
+            partialParticipants: [],
+            unavailableParticipants: [{ name: "Ben" }],
+          },
+          {
+            ...range,
+            partialParticipants: [],
+            unavailableParticipants: [{ name: "Ben" }],
+          },
         ],
         notVotedParticipants: [{ name: "Cat" }],
       },
@@ -92,6 +101,7 @@ describe("hostedEventResultFlexMessage", () => {
             endMinute: 720,
             slotUnit: "TIME",
             availableCount: 0,
+            partialParticipants: [],
             unavailableParticipants: [],
           },
         ],
@@ -115,5 +125,50 @@ describe("hostedEventResultFlexMessage", () => {
     expect(
       new TextEncoder().encode(JSON.stringify(message)).length,
     ).toBeLessThanOrEqual(28 * 1024);
+  });
+
+  it("puts people who can make part of a range above those who cannot", () => {
+    const message = buildHostedEventResultFlexMessageFromSummary({
+      eventId: "event-1",
+      eventTitle: "聚餐",
+      locale: "zh-TW",
+      summary: {
+        totalExpected: 3,
+        ranges: [
+          {
+            axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
+            startMinute: 1140,
+            endMinute: 1260,
+            slotUnit: "TIME",
+            availableCount: 1,
+            partialParticipants: [
+              {
+                name: "小安",
+                availableRanges: [
+                  {
+                    axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
+                    startMinute: 1140,
+                    endMinute: 1200,
+                  },
+                ],
+              },
+            ],
+            unavailableParticipants: [{ name: "阿傑" }],
+          },
+        ],
+        notVotedParticipants: [],
+      },
+    });
+
+    const { contents } = (
+      message.contents as { body: { contents: FlexBoxNode[] } }
+    ).body;
+    const rows = (contents[2].contents as FlexBoxNode[])
+      .slice(2)
+      .map((row) => row.contents?.map((node) => (node as FlexTextNode).text));
+    expect(rows).toEqual([
+      ["部分不行", "小安（可以 19:00–20:00）"],
+      ["不能出席", "阿傑"],
+    ]);
   });
 });

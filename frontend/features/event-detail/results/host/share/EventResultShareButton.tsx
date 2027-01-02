@@ -72,6 +72,8 @@ export function EventResultShareButton({
           availableCount,
           totalExpected,
         }),
+      partlyUnavailableLine: (names) =>
+        t("eventInfo.resultText.partlyUnavailable", { names }),
       unavailableLine: (names) =>
         t("eventInfo.resultText.unavailable", { names }),
       notVotedLine: (names) => t("eventInfo.resultText.notVoted", { names }),

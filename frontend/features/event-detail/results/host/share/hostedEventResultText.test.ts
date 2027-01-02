@@ -12,6 +12,7 @@ describe("hostedEventResultText", () => {
         eventLine: (eventTitle) => `Event: ${eventTitle}`,
         availableLine: (availableCount, totalExpected) =>
           `Available: ${availableCount}/${totalExpected}`,
+        partlyUnavailableLine: (names) => `Partly unavailable: ${names}`,
         unavailableLine: (names) => `Unavailable: ${names}`,
         notVotedLine: (names) => `Not voted: ${names}`,
         none: "None",
@@ -25,6 +26,7 @@ describe("hostedEventResultText", () => {
             endMinute: 720,
             slotUnit: "TIME",
             availableCount: 2,
+            partialParticipants: [],
             unavailableParticipants: [{ name: "Alex" }],
           },
         ],
@@ -46,6 +48,7 @@ describe("hostedEventResultText", () => {
         eventLine: (eventTitle) => `活動：${eventTitle}`,
         availableLine: (availableCount, totalExpected) =>
           `可出席：${availableCount}/${totalExpected}`,
+        partlyUnavailableLine: (names) => `部分不行：${names}`,
         unavailableLine: (names) => `不能出席：${names}`,
         notVotedLine: (names) => `Not voted: ${names}`,
         none: "無",
@@ -63,6 +66,7 @@ describe("hostedEventResultText", () => {
             endMinute: 1410,
             slotUnit: "TIME",
             availableCount: 1,
+            partialParticipants: [],
             unavailableParticipants: [],
           },
         ],
@@ -83,6 +87,7 @@ describe("hostedEventResultText", () => {
           eventLine: (eventTitle) => `Event: ${eventTitle}`,
           availableLine: (availableCount, totalExpected) =>
             `Available: ${availableCount}/${totalExpected}`,
+          partlyUnavailableLine: (names) => `Partly unavailable: ${names}`,
           unavailableLine: (names) => `Unavailable: ${names}`,
           notVotedLine: (names) => `Not voted: ${names}`,
           none: "None",
@@ -96,6 +101,7 @@ describe("hostedEventResultText", () => {
               endMinute: 720,
               slotUnit: "TIME",
               availableCount: 1,
+              partialParticipants: [],
               unavailableParticipants: [{ name: "Ben" }],
             },
             {
@@ -104,6 +110,7 @@ describe("hostedEventResultText", () => {
               endMinute: 720,
               slotUnit: "TIME",
               availableCount: 1,
+              partialParticipants: [],
               unavailableParticipants: [{ name: "Ben" }],
             },
           ],
@@ -115,5 +122,52 @@ describe("hostedEventResultText", () => {
     expect(withNotVoted.match(/Not voted/g)).toHaveLength(1);
     expect(withNotVoted.endsWith("Not voted: Cat")).toBe(true);
     expect(build([])).not.toContain("Not voted");
+  });
+
+  it("lists people who can make part of a range, with when they can", () => {
+    const build = (availableRanges: { start: number; end: number }[]) =>
+      buildHostedEventResultTextFromSummary({
+        eventTitle: "聚餐",
+        locale: "zh-TW",
+        copy: {
+          title: "已確認結果",
+          eventLine: (eventTitle) => `活動：${eventTitle}`,
+          availableLine: (availableCount, totalExpected) =>
+            `可出席：${availableCount}/${totalExpected}`,
+          partlyUnavailableLine: (names) => `部分不行：${names}`,
+          unavailableLine: (names) => `不能出席：${names}`,
+          notVotedLine: (names) => `未投票：${names}`,
+          none: "無",
+        },
+        summary: {
+          totalExpected: 3,
+          ranges: [
+            {
+              axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
+              startMinute: 1140,
+              endMinute: 1260,
+              slotUnit: "TIME",
+              availableCount: 1,
+              partialParticipants: availableRanges.map(({ start, end }) => ({
+                name: "小安",
+                availableRanges: [
+                  {
+                    axis: { axisType: "WEEKDAY", weekday: "MONDAY" },
+                    startMinute: start,
+                    endMinute: end,
+                  },
+                ],
+              })),
+              unavailableParticipants: [{ name: "阿傑" }],
+            },
+          ],
+          notVotedParticipants: [],
+        },
+      });
+
+    expect(build([{ start: 1140, end: 1200 }])).toContain(
+      "可出席：1/3\n部分不行：小安（可以 19:00–20:00）\n不能出席：阿傑",
+    );
+    expect(build([])).not.toContain("部分不行");
   });
 });

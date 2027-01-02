@@ -39,12 +39,18 @@ export type HostedResultSummaryParticipant = {
   name: string;
 };
 
+/** Someone who can make some of a confirmed range, but not all of it. */
+export type HostedResultPartialParticipant = HostedResultSummaryParticipant & {
+  availableRanges: SlotRange[];
+};
+
 export type HostedResultSummaryRange = {
   axis: AxisSpan;
   slotUnit: EventSlotUnit;
   startMinute: number;
   endMinute: number;
   availableCount: number;
+  partialParticipants: HostedResultPartialParticipant[];
   unavailableParticipants: HostedResultSummaryParticipant[];
 };
 
@@ -118,6 +124,55 @@ function mergeConfirmedSlots(
   return merged;
 }
 
+/** Who can make all, part or none of one confirmed range. */
+function classifyParticipants({
+  slotUnit,
+  rangeSlots,
+  participants,
+  attendeeIndexesBySlot,
+}: {
+  slotUnit: EventSlotUnit;
+  rangeSlots: HostedResultSlot[];
+  participants: { name: string; index: number; hasVoted: boolean }[];
+  attendeeIndexesBySlot: Map<string, Set<number>>;
+}): Pick<
+  HostedResultSummaryRange,
+  "availableCount" | "partialParticipants" | "unavailableParticipants"
+> {
+  let availableCount = 0;
+  const partialParticipants: HostedResultPartialParticipant[] = [];
+  const unavailableParticipants: HostedResultSummaryParticipant[] = [];
+
+  for (const { name, index, hasVoted } of participants) {
+    const attendedSlots = rangeSlots.filter(({ id }) =>
+      attendeeIndexesBySlot.get(id)?.has(index),
+    );
+    if (attendedSlots.length === rangeSlots.length) {
+      availableCount += 1;
+    } else if (!hasVoted) {
+      continue;
+    } else if (attendedSlots.length === 0) {
+      unavailableParticipants.push({ name });
+    } else {
+      partialParticipants.push({
+        name,
+        availableRanges: mergeConfirmedSlots(attendedSlots, slotUnit),
+      });
+    }
+  }
+
+  const byName = (
+    left: HostedResultSummaryParticipant,
+    right: HostedResultSummaryParticipant,
+  ) => left.name.localeCompare(right.name);
+
+  return {
+    availableCount,
+    partialParticipants: partialParticipants.sort(byName),
+    unavailableParticipants: unavailableParticipants.sort(byName),
+  };
+}
+
 export function buildHostedEventResultSummary(opts: {
   slotUnit: EventSlotUnit;
   confirmedSlots: HostedResultSlot[];
@@ -177,47 +232,31 @@ export function buildHostedEventResultSummary(opts: {
     attendeeIndexesBySlot.get(vote.slotId)?.add(participantIndex);
   });
 
+  const participants = Array.from(
+    expectedParticipantByIndex,
+    ([index, participant]) => ({
+      ...participant,
+      index,
+      hasVoted: opts.expectedParticipants[index].hasVoted,
+    }),
+  );
   const ranges = mergedRanges.map((range) => {
-    let attendeeIndexes: Set<number> | null = null;
-
-    range.slotIds.forEach((slotId) => {
-      const slotAttendees =
-        attendeeIndexesBySlot.get(slotId) || new Set<number>();
-
-      if (attendeeIndexes === null) {
-        attendeeIndexes = new Set(slotAttendees);
-        return;
-      }
-
-      attendeeIndexes = new Set(
-        Array.from(attendeeIndexes).filter((participantIndex) =>
-          slotAttendees.has(participantIndex),
-        ),
-      );
-    });
-
-    const availableIndexes = attendeeIndexes || new Set<number>();
-    const unavailableParticipants: HostedResultSummaryParticipant[] = [];
-
-    expectedParticipantByIndex.forEach((participant, participantIndex) => {
-      if (
-        opts.expectedParticipants[participantIndex].hasVoted &&
-        !availableIndexes.has(participantIndex)
-      ) {
-        unavailableParticipants.push(participant);
-      }
-    });
-
-    unavailableParticipants.sort((left, right) =>
-      left.name.localeCompare(right.name),
-    );
+    const slotIds = new Set(range.slotIds);
+    const { availableCount, partialParticipants, unavailableParticipants } =
+      classifyParticipants({
+        slotUnit: opts.slotUnit,
+        rangeSlots: opts.confirmedSlots.filter(({ id }) => slotIds.has(id)),
+        participants,
+        attendeeIndexesBySlot,
+      });
 
     return {
       axis: range.axis,
       slotUnit: opts.slotUnit,
       startMinute: range.startMinute,
       endMinute: range.endMinute,
-      availableCount: availableIndexes.size,
+      availableCount,
+      partialParticipants,
       unavailableParticipants,
     };
   });
