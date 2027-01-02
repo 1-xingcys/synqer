@@ -1,6 +1,6 @@
 import type { DemoCell } from "./demoCells";
 import { centerOf, type Box } from "./guideArea";
-import type { SlotMatrixDragRect } from "./slotMatrixRows";
+import type { SlotMatrixDragRect } from "../../time-grid/logic/slotMatrixRows";
 
 /** What the grid shows in place of its real state during the demo. */
 export interface DemoGridState {

@@ -67,6 +67,12 @@ A larger feature is split by responsibility. `features/event-detail/vote/` and
 `logic/` imports from none of the others. A feature of a few files does not
 need these directories.
 
+When a feature contains several distinct parts, each part gets its own
+directory, split the same way if it is large enough. What the parts share, and
+what joins them together, stays at the root. `vote/` has three, and imports
+between them go one way (also enforced by ESLint): `guide/` → `time-grid/` →
+`google-calendar/`.
+
 Jest only picks up `*.test.ts`, not `.tsx`, so logic worth testing has to live
 in a plain module such as `features/event-detail/vote/logic/selection.ts`.
 

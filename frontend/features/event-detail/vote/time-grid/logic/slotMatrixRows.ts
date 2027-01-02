@@ -3,7 +3,7 @@ import type { MergedTimeRow, TimeSlot } from "@/components/time-grid/types";
 import { axisSpanOfSlot, isAxisGap } from "@/lib/event/axisSpan";
 import type { GoogleCalendarCell } from "./googleCalendarCells";
 import type { SlotCellData } from "./slotCellData";
-import { getVoteChange, type VoteChange } from "./voteChange";
+import { getVoteChange, type VoteChange } from "../../logic/voteChange";
 
 /**
  * Everything `TimeSlotCell` renders from, and nothing else.
