@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/Dialog";
@@ -10,7 +10,6 @@ import type { ResultsSelection } from "../../types";
 import { AttendeeGroup } from "./AttendeeGroup";
 import { AvailableCounts } from "./AvailableCounts";
 import { PartialAttendees } from "./PartialAttendees";
-import { AddButtonView, CloseButtonView } from "./footerViews";
 
 interface SlotDetailModalProps {
   isOpen: boolean;
@@ -18,10 +17,8 @@ interface SlotDetailModalProps {
   selection: ResultsSelection;
   slotUnit: EventSlotUnit;
   attendance: Attendance;
-  // Host-only props for adding to event time
-  canAddToEventTime?: boolean;
-  isVotingPhase?: boolean;
-  onAddToEventTime?: (slotIds: string[]) => Promise<boolean>;
+  /** What can be done with the selection. Closing the sheet by default. */
+  footer?: ReactNode;
 }
 
 /** Who can make a selection, and when the rest of them can. */
@@ -31,34 +28,11 @@ export function SlotDetailModal({
   selection,
   slotUnit,
   attendance,
-  canAddToEventTime = false,
-  isVotingPhase = false,
-  onAddToEventTime,
+  footer,
 }: SlotDetailModalProps) {
   const t = useTranslations("joined");
-  const [isAdding, setIsAdding] = useState(false);
   const { total, available, partial, unavailable, notVoted } = attendance;
-  // A single slot has no "throughout" to speak of.
-  const hasMultipleSlots = selection.slotIds.length > 1;
-  const availableLabel = t(
-    hasMultipleSlots
-      ? "attendance.availableThroughout"
-      : "attendance.available",
-  );
-
-  const handleConfirmAdd = async () => {
-    if (!onAddToEventTime || isAdding) return;
-
-    setIsAdding(true);
-    try {
-      const success = await onAddToEventTime(selection.slotIds);
-      if (success) {
-        onClose();
-      }
-    } finally {
-      setIsAdding(false);
-    }
-  };
+  const slotCount = selection.slotIds.length;
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} className="border-gray-200">
@@ -88,7 +62,7 @@ export function SlotDetailModal({
             </span>
             /{total}
           </span>
-          {availableLabel}
+          {t("attendance.available", { slotCount })}
         </p>
         <button
           onClick={onClose}
@@ -108,16 +82,12 @@ export function SlotDetailModal({
           </>
         )}
         <AttendeeGroup
-          title={t(
-            hasMultipleSlots
-              ? "attendance.unavailableThroughout"
-              : "attendance.unavailable",
-          )}
+          title={t("attendance.unavailable", { slotCount })}
           people={unavailable}
           tone="unavailable"
         />
         <AttendeeGroup
-          title={availableLabel}
+          title={t("attendance.available", { slotCount })}
           people={available}
           tone="available"
         />
@@ -128,18 +98,21 @@ export function SlotDetailModal({
         />
       </div>
 
-      {/* Footer - Add to Event Time (for Host) or Close (mobile) */}
       <div className="px-5 py-3 border-t border-gray-100 dark:border-zinc-800">
-        {canAddToEventTime && onAddToEventTime ? (
-          <AddButtonView
-            isVotingPhase={isVotingPhase}
-            onAdd={() => void handleConfirmAdd()}
-            isLoading={isAdding}
-          />
-        ) : (
-          <CloseButtonView onClose={onClose} t={t} />
-        )}
+        {footer || <CloseButton onClose={onClose} />}
       </div>
     </BottomSheet>
+  );
+}
+
+function CloseButton({ onClose }: { onClose: () => void }) {
+  const t = useTranslations("joined");
+  return (
+    <button
+      onClick={onClose}
+      className="sm:hidden w-full py-2.5 text-sm font-medium text-gray-700 dark:text-zinc-300 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-lg transition-colors"
+    >
+      {t("results.close")}
+    </button>
   );
 }

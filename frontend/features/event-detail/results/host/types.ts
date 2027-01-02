@@ -14,8 +14,8 @@ export interface SelectedTimeRange {
   id: string;
   axis: AxisSpan;
   slotUnit: EventSlotUnit;
-  startTime: number;
-  endTime: number;
+  startMinute: number;
+  endMinute: number;
   slotIds: string[];
   isConfirmed?: boolean;
   isStaged?: boolean;

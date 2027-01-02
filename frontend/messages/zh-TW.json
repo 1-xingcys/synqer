@@ -210,11 +210,9 @@
       "shareCurrentView": "分享目前篩選結果"
     },
     "attendance": {
-      "available": "可以",
-      "unavailable": "不行",
+      "available": "{slotCount, plural, =1 {可以} other {全程可以}}",
+      "unavailable": "{slotCount, plural, =1 {不行} other {全程不行}}",
       "partlyUnavailable": "部分不行",
-      "availableThroughout": "全程可以",
-      "unavailableThroughout": "全程不行",
       "availableCount": "可以人數",
       "availableAt": "可以：{ranges}",
       "rangeSeparator": "、"

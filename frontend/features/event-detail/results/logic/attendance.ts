@@ -116,6 +116,25 @@ export function buildAttendance({
   };
 }
 
+/** Everyone who cannot make all of it, in the order the sheet lists them. */
+export function listNotFullyAvailable({
+  partial,
+  unavailable,
+  notVoted,
+}: Attendance): {
+  participant: Participant;
+  availableRatio: number | "notVoted";
+}[] {
+  return [
+    ...partial,
+    ...unavailable.map((participant) => ({ participant, availableRatio: 0 })),
+    ...notVoted.map((participant) => ({
+      participant,
+      availableRatio: "notVoted" as const,
+    })),
+  ];
+}
+
 function stretchesOf<T>(values: T[]): (Stretch & { value: T })[] {
   const stretches: (Stretch & { value: T })[] = [];
   values.forEach((value, index) => {

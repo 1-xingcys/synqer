@@ -1,15 +1,18 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { type ReactNode, useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
-import { formatLocalizedRangeLabel } from "@/lib/event/event-time";
+import type { Attendance } from "../../logic/attendance";
 import type { SelectedTimeRange } from "../types";
+import { EventTimeDetail } from "./EventTimeDetail";
+import { EventTimeRow } from "./EventTimeRow";
 
 interface EventTimeSelectorProps {
   selectedRanges: SelectedTimeRange[];
+  getAttendance: (slotIds: string[]) => Attendance;
   onRemove: (id: string) => Promise<void>;
   hasConfirmedTime: boolean;
   hasStagedChanges: boolean;
@@ -87,6 +90,7 @@ function ConfirmDialog({
 
 export function EventTimeSelector({
   selectedRanges,
+  getAttendance,
   onRemove,
   hasConfirmedTime,
   hasStagedChanges,
@@ -98,9 +102,9 @@ export function EventTimeSelector({
   isVotingPhase,
   headerAction,
 }: EventTimeSelectorProps) {
-  const locale = useLocale();
   const tHosted = useTranslations("hosted");
   const [showCommitConfirm, setShowCommitConfirm] = useState(false);
+  const [openRangeId, setOpenRangeId] = useState<string | null>(null);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
 
   const handleCommitClick = () => {
@@ -124,6 +128,9 @@ export function EventTimeSelector({
       setPendingRemoveId((current) => (current === rangeId ? null : current));
     }
   };
+
+  const openRange = selectedRanges.find((range) => range.id === openRangeId);
+  const closeRange = useCallback(() => setOpenRangeId(null), []);
 
   const isEmpty = selectedRanges.length === 0;
   const isActionPending = isPatchPending || isCommitPending || isDiscardPending;
@@ -170,45 +177,15 @@ export function EventTimeSelector({
         {/* Time ranges list */}
         <div className="space-y-2">
           {selectedRanges.map((range) => (
-            <div
+            <EventTimeRow
               key={range.id}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 border ${
-                range.isToBeRemoved
-                  ? "border-dashed bg-rose-100 dark:bg-rose-900/15 border-rose-300 dark:border-rose-800"
-                  : range.isStaged
-                    ? "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800"
-                    : "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
-              }`}
-            >
-              <div className="flex items-center gap-2 text-sm flex-wrap min-w-0">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                  {formatLocalizedRangeLabel(
-                    {
-                      ...range.axis,
-                      startMinute: range.startTime,
-                      endMinute: range.endTime,
-                      slotUnit: range.slotUnit,
-                    },
-                    locale,
-                  )}
-                </span>
-              </div>
-
-              {!range.isToBeRemoved && (
-                <button
-                  onClick={() => void handleRemoveClick(range.id)}
-                  disabled={isActionPending}
-                  className="ml-2 p-1 rounded text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={tHosted("eventTimeSelector.remove")}
-                >
-                  {pendingRemoveId === range.id ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <X className="w-4 h-4" />
-                  )}
-                </button>
-              )}
-            </div>
+              range={range}
+              attendance={getAttendance(range.slotIds)}
+              onOpen={() => setOpenRangeId(range.id)}
+              onRemove={() => void handleRemoveClick(range.id)}
+              isRemoving={pendingRemoveId === range.id}
+              isRemoveDisabled={isActionPending}
+            />
           ))}
         </div>
       </div>
@@ -236,6 +213,19 @@ export function EventTimeSelector({
               : tHosted("eventTimeSelector.save")}
           </button>
         </div>
+      )}
+
+      {openRange && (
+        <EventTimeDetail
+          range={openRange}
+          attendance={getAttendance(openRange.slotIds)}
+          onClose={closeRange}
+          onRemove={() => {
+            closeRange();
+            void handleRemoveClick(openRange.id);
+          }}
+          isRemoveDisabled={isActionPending}
+        />
       )}
 
       <ConfirmDialog

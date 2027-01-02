@@ -210,11 +210,9 @@
       "shareCurrentView": "Share current filtered results"
     },
     "attendance": {
-      "available": "Available",
-      "unavailable": "Not available",
+      "available": "{slotCount, plural, =1 {Available} other {Available throughout}}",
+      "unavailable": "{slotCount, plural, =1 {Not available} other {Not available at all}}",
       "partlyUnavailable": "Partly unavailable",
-      "availableThroughout": "Available throughout",
-      "unavailableThroughout": "Not available at all",
       "availableCount": "Available",
       "availableAt": "Available: {ranges}",
       "rangeSeparator": ", "
