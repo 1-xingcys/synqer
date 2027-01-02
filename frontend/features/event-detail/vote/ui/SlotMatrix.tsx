@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo } from "react";
+import { Fragment, memo, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { TimeSlotCell } from "./TimeSlotCell";
 import { AxisGap } from "@/components/time-grid/ui";
@@ -27,6 +27,8 @@ interface SlotMatrixProps {
   onTouchMove: (e: React.TouchEvent) => void;
   onTouchEnd: () => void;
   onClick: (rowIndex: number, dateIndex: number) => void;
+  /** The box that the page of cells slides in. */
+  slideAreaRef: Ref<HTMLDivElement>;
 }
 
 /**
@@ -54,6 +56,7 @@ export const SlotMatrix = memo(function SlotMatrix({
   onTouchMove,
   onTouchEnd,
   onClick,
+  slideAreaRef,
 }: SlotMatrixProps) {
   const tJoined = useTranslations("joined");
   // Read once here instead of in every cell.
@@ -61,7 +64,8 @@ export const SlotMatrix = memo(function SlotMatrix({
 
   return (
     <div
-      className="flex-1 border border-gray-200 dark:border-zinc-700 rounded-r-lg overflow-hidden"
+      ref={slideAreaRef}
+      className="relative flex-1 border border-gray-200 dark:border-zinc-700 rounded-r-lg overflow-hidden"
       style={
         {
           "--slot-height": slotHeight,
@@ -71,39 +75,41 @@ export const SlotMatrix = memo(function SlotMatrix({
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      {rows.map((row) => (
-        <div key={row.rowIndex} className="flex">
-          {row.cells.map((cell) => (
-            <Fragment key={cell.key}>
-              {cell.gapBefore && <AxisGap />}
-              <TimeSlotCell
-                slot={cell.slot}
-                rowIndex={cell.rowIndex}
-                dateIndex={cell.dateIndex}
-                isSelected={cell.isSelected}
-                isPartiallySelected={cell.isPartiallySelected}
-                change={cell.change}
-                isDragging={isDragging}
-                inRectangle={cell.inRectangle}
-                rectEdgeTop={cell.rectEdgeTop}
-                rectEdgeBottom={cell.rectEdgeBottom}
-                rectEdgeLeft={cell.rectEdgeLeft}
-                rectEdgeRight={cell.rectEdgeRight}
-                voteMode={voteMode}
-                googleCalendarEvents={cell.googleCalendarEvents}
-                eventSpanById={cell.eventSpanById}
-                showGoogleCalendar={showGoogleCalendar}
-                mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
-                allDayLabel={allDayLabel}
-                onMouseDown={onMouseDown}
-                onMouseEnter={onMouseEnter}
-                onTouchStart={onTouchStart}
-                onClick={onClick}
-              />
-            </Fragment>
-          ))}
-        </div>
-      ))}
+      <div>
+        {rows.map((row) => (
+          <div key={row.rowIndex} className="flex">
+            {row.cells.map((cell) => (
+              <Fragment key={cell.key}>
+                {cell.gapBefore && <AxisGap />}
+                <TimeSlotCell
+                  slot={cell.slot}
+                  rowIndex={cell.rowIndex}
+                  dateIndex={cell.dateIndex}
+                  isSelected={cell.isSelected}
+                  isPartiallySelected={cell.isPartiallySelected}
+                  change={cell.change}
+                  isDragging={isDragging}
+                  inRectangle={cell.inRectangle}
+                  rectEdgeTop={cell.rectEdgeTop}
+                  rectEdgeBottom={cell.rectEdgeBottom}
+                  rectEdgeLeft={cell.rectEdgeLeft}
+                  rectEdgeRight={cell.rectEdgeRight}
+                  voteMode={voteMode}
+                  googleCalendarEvents={cell.googleCalendarEvents}
+                  eventSpanById={cell.eventSpanById}
+                  showGoogleCalendar={showGoogleCalendar}
+                  mergedSlotIdsAttr={cell.mergedSlotIdsAttr}
+                  allDayLabel={allDayLabel}
+                  onMouseDown={onMouseDown}
+                  onMouseEnter={onMouseEnter}
+                  onTouchStart={onTouchStart}
+                  onClick={onClick}
+                />
+              </Fragment>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 });

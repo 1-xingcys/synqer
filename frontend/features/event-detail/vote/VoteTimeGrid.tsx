@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { VoteTimeGridProps } from "./types";
-import { useStickyActive } from "@/components/time-grid/hooks";
+import { usePageSlide, useStickyActive } from "@/components/time-grid/hooks";
 import { useRevealOnChange } from "./state/useRevealOnChange";
 import { useVoteGuide } from "./state/useVoteGuide";
 import { useVoteTimeGrid } from "./state/useVoteTimeGrid";
@@ -60,7 +60,7 @@ export default function VoteTimeGrid({
     paginatedDates,
     currentPage,
     datesPerPage,
-    handlePageChange,
+    setCurrentPage,
     unseenPagesReminder,
   } = pagination;
 
@@ -93,6 +93,10 @@ export default function VoteTimeGrid({
     disconnectGoogleCalendar,
     markConflictsAsUnavailable,
   } = googleCalendar;
+  const { datesSlideRef, cellsSlideRef, slideToPage } = usePageSlide({
+    currentPage,
+    setCurrentPage,
+  });
   const gridRef = useRevealOnChange(`${voteMode}-${granularity}`);
   const datesRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLButtonElement>(null);
@@ -149,7 +153,7 @@ export default function VoteTimeGrid({
                   columns={columns}
                   currentPage={currentPage}
                   datesPerPage={datesPerPage}
-                  onPageChange={handlePageChange}
+                  onPageChange={slideToPage}
                   nextHighlight={unseenPagesReminder}
                 />
               </div>
@@ -178,6 +182,7 @@ export default function VoteTimeGrid({
 
             <div ref={datesRef}>
               <DateHeader
+                slideAreaRef={datesSlideRef}
                 columns={columns.filter((column) =>
                   paginatedDates.includes(column.key),
                 )}
@@ -205,6 +210,7 @@ export default function VoteTimeGrid({
                 />
 
                 <SlotMatrix
+                  slideAreaRef={cellsSlideRef}
                   rows={slotMatrixRows}
                   voteMode={voteMode}
                   isDragging={isDragging}

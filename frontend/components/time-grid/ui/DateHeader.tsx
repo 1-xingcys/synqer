@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type Ref } from "react";
 import { useLocale } from "next-intl";
 import { isAxisGap } from "@/lib/event/axisSpan";
 import { AxisGap } from "./AxisGap";
@@ -14,6 +14,8 @@ interface DateHeaderProps {
   firstTimeLabel?: string;
   isStickyActive?: boolean;
   selectable?: boolean;
+  /** The box that the page of dates slides in. */
+  slideAreaRef?: Ref<HTMLDivElement>;
 }
 
 export function DateHeader({
@@ -23,6 +25,7 @@ export function DateHeader({
   firstTimeLabel,
   isStickyActive = false,
   selectable = true,
+  slideAreaRef,
 }: DateHeaderProps) {
   const locale = useLocale();
   const showBottomGridLine = isStickyActive;
@@ -38,66 +41,70 @@ export function DateHeader({
         )}
       </div>
       {/* Date columns */}
-      {columns.map((column, index) => {
-        const { weekday, day, month } = formatAxisHeader(column, locale);
-        const isFullySelected = isDayFullySelected?.(column.key) ?? false;
+      <div ref={slideAreaRef} className="relative flex-1 min-w-0">
+        <div className="flex">
+          {columns.map((column, index) => {
+            const { weekday, day, month } = formatAxisHeader(column, locale);
+            const isFullySelected = isDayFullySelected?.(column.key) ?? false;
 
-        const previous = columns[index - 1];
-        const gap = previous && isAxisGap(previous.axis, column.axis) && (
-          <AxisGap />
-        );
+            const previous = columns[index - 1];
+            const gap = previous && isAxisGap(previous.axis, column.axis) && (
+              <AxisGap />
+            );
 
-        const content = (
-          <>
-            <div className="text-[10px] sm:text-xs text-gray-500 dark:text-zinc-400 font-medium">
-              {weekday}
-            </div>
-            {typeof day === "number" ? (
+            const content = (
               <>
-                <div
-                  className={`text-sm sm:text-lg font-bold ${
+                <div className="text-[10px] sm:text-xs text-gray-500 dark:text-zinc-400 font-medium">
+                  {weekday}
+                </div>
+                {typeof day === "number" ? (
+                  <>
+                    <div
+                      className={`text-sm sm:text-lg font-bold ${
+                        isFullySelected
+                          ? "text-blue-600 dark:text-blue-400"
+                          : "text-gray-900 dark:text-zinc-100"
+                      }`}
+                    >
+                      {day}
+                    </div>
+                    <div className="text-[10px] sm:text-xs text-gray-400 dark:text-zinc-500">
+                      {month}
+                    </div>
+                  </>
+                ) : null}
+              </>
+            );
+
+            if (!selectable) {
+              return (
+                <Fragment key={column.key}>
+                  {gap}
+                  <div className="flex-1 min-w-0 p-1 sm:p-2 text-center rounded-t-lg mx-px sm:mx-0.5">
+                    {content}
+                  </div>
+                </Fragment>
+              );
+            }
+
+            return (
+              <Fragment key={column.key}>
+                {gap}
+                <button
+                  onClick={() => onSelectDay?.(column.key)}
+                  className={`flex-1 min-w-0 p-1 sm:p-2 text-center cursor-pointer transition-all rounded-t-lg mx-px sm:mx-0.5 ${
                     isFullySelected
-                      ? "text-blue-600 dark:text-blue-400"
-                      : "text-gray-900 dark:text-zinc-100"
+                      ? "bg-blue-100 dark:bg-blue-900/30"
+                      : "hover:bg-gray-100 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  {day}
-                </div>
-                <div className="text-[10px] sm:text-xs text-gray-400 dark:text-zinc-500">
-                  {month}
-                </div>
-              </>
-            ) : null}
-          </>
-        );
-
-        if (!selectable) {
-          return (
-            <Fragment key={column.key}>
-              {gap}
-              <div className="flex-1 min-w-0 p-1 sm:p-2 text-center rounded-t-lg mx-px sm:mx-0.5">
-                {content}
-              </div>
-            </Fragment>
-          );
-        }
-
-        return (
-          <Fragment key={column.key}>
-            {gap}
-            <button
-              onClick={() => onSelectDay?.(column.key)}
-              className={`flex-1 min-w-0 p-1 sm:p-2 text-center cursor-pointer transition-all rounded-t-lg mx-px sm:mx-0.5 ${
-                isFullySelected
-                  ? "bg-blue-100 dark:bg-blue-900/30"
-                  : "hover:bg-gray-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              {content}
-            </button>
-          </Fragment>
-        );
-      })}
+                  {content}
+                </button>
+              </Fragment>
+            );
+          })}
+        </div>
+      </div>
 
       {showBottomGridLine && (
         <div className="pointer-events-none absolute bottom-0 left-9 sm:left-14 right-0 border-b border-gray-200 dark:border-zinc-700" />
