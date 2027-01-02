@@ -292,8 +292,8 @@
         "body": "{unit, select, DAY {點一下或拖曳} other {點一下或往下拖曳}}，看是誰{mode, select, available {可以} other {不行}}。"
       },
       "filter": {
-        "title": "只想看某些人？",
-        "body": "在這裡選要看誰，數字會跟著變。"
+        "title": "有人一定要到？",
+        "body": "在這裡標記他們，就能直接從他們都能到的{unit, select, DAY {日期} other {時段}}裡挑。也可以只看某些人。"
       }
     },
     "voteGuide": {

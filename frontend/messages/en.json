@@ -292,8 +292,8 @@
         "body": "{unit, select, DAY {Tap or drag} other {Tap, or drag down,}} to see who."
       },
       "filter": {
-        "title": "Only want to see some people?",
-        "body": "Choose them here, and the numbers will follow."
+        "title": "Someone has to be there?",
+        "body": "Mark them here, then pick from {unit, select, DAY {dates} other {times}} that work for all of them. You can also show only some people."
       }
     },
     "voteGuide": {
