@@ -11,6 +11,7 @@ import {
   HostedEventDetailResponse,
 } from "@/hooks/useHostedEventDetail";
 import type { StagedConfirmation } from "@/types/event";
+import { refreshAfterConfirmation } from "./confirmationCache";
 
 interface UseEventTimeConfirmationOptions {
   eventId: string;
@@ -139,9 +140,7 @@ export function useEventTimeConfirmation({
     onError: () => {
       setConfirmError(t("hosted.confirmError"));
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey });
-    },
+    onSettled: () => refreshAfterConfirmation(queryClient, eventId),
   });
 
   const discardMutation = useMutation({

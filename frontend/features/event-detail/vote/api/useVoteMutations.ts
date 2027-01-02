@@ -6,8 +6,7 @@ import { eventDetailKeys, EventDetailResponse } from "@/hooks/useEventDetail";
 import { commitStagedVotesApi } from "./votingApi";
 import {
   createPatchStagedVotesMutationOptions,
-  requestEventDetailResync,
-  resyncEventDetailWhenSettled,
+  refreshAfterCommit,
   stagedVoteMutationKey,
   stagedVoteMutationScope,
 } from "./stagedVoteMutations";
@@ -216,11 +215,7 @@ export function useVoteMutations({
       setCommitFeedback("error");
       setCommitShareFeedback("idle");
     },
-    // Always refetch after a commit, to pick up other people's votes.
-    onSettled: () => {
-      requestEventDetailResync(queryClient, eventId);
-      resyncEventDetailWhenSettled(queryClient, eventId);
-    },
+    onSettled: () => refreshAfterCommit(queryClient, eventId),
   });
 
   // useMutation returns a fresh object every render, so depending on the
